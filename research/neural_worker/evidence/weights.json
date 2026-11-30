@@ -1,0 +1,48 @@
+{
+  "binary_sha256": "35c092de9dabe79a2f8cd54e4e9b596cff9e5a79596c740a52c1d0b4ff1776ce",
+  "compiler": "llvm-mingw 23.1.5 x86_64-w64-windows-gnu, Release",
+  "manifest_sha256": "d8e2150a8ad0c1b9480874bb03be9b3d7b80c21613b1dbf64aec907cdff45619",
+  "models": {
+    "mlp-1": "2c67579fb79eb982705db8b05568a02b40492f9db4886e1ce9c7149fe496b462",
+    "mlp-2": "cd39da56626bc8ee797533c1ae6616e8d1c881de91cd7689316d38a258d3d605",
+    "mlp-3": "5fe38a56bcb7df2376ba290edb65d006398125995d42cd37e41ecaa394badb3b"
+  },
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.15.2",
+  "training": {
+    "mlp-1": {
+      "bytes": 23909,
+      "choices": 514806,
+      "choices_per_wall_s": 17032.3,
+      "episodes": 3840,
+      "exit": 0,
+      "initialization": 1,
+      "peak_working_set_bytes": 7733248,
+      "progress_sha256": "d18f7de04cca86317b91121c55d21c0bcfe0721952a68c79e4d1174311a1c9ba",
+      "seconds": 30.2252071
+    },
+    "mlp-2": {
+      "bytes": 23904,
+      "choices": 524510,
+      "choices_per_wall_s": 17017.4,
+      "episodes": 3840,
+      "exit": 0,
+      "initialization": 2,
+      "peak_working_set_bytes": 7708672,
+      "progress_sha256": "2cef2ef404d19d16f724669dfd71839e597b64a8332f03983cfff05161afe03d",
+      "seconds": 30.8219833
+    },
+    "mlp-3": {
+      "bytes": 23941,
+      "choices": 496717,
+      "choices_per_wall_s": 17094.3,
+      "episodes": 3840,
+      "exit": 0,
+      "initialization": 3,
+      "peak_working_set_bytes": 7753728,
+      "progress_sha256": "8fb29d51c8bc1df87928d8d1f99ba4f4a48987e81f9b7e75719cd43b6756e63b",
+      "seconds": 29.0574132
+    }
+  },
+  "training_source_commit": "6b0c6a251d752134b3c4b18f2c91ca1f2bc52c05"
+}
