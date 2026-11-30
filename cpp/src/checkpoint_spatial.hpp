@@ -32,11 +32,12 @@ template<class S> void read_connectors(Reader& r,S& s,const RuntimeLimits& limit
             p=r.position();
             ensure(inside(p,s.config) && (!i || quantized(p,g).has_value()),"invalid connector waypoint");
             if (!i) continue;
-            const auto a=quantized(path.points[i-1],g);
-            const auto b=*quantized(p,g);
+            const auto previous=quantized(path.points[i-1],g);
+            const auto waypoint=*quantized(p,g);
             const bool adjusted=i==1 && depot_alignment(s) && depot_alignment_leg(p,path.points[0],home,g.quantum_m,s.config);
             if (adjusted) continue;
-            if (a && *a!=b) ensure(std::abs(a->x-b.x)+std::abs(a->y-b.y)+std::abs(a->z-b.z)==1,
+            if (previous && *previous!=waypoint)
+                ensure(std::abs(previous->x-waypoint.x)+std::abs(previous->y-waypoint.y)+std::abs(previous->z-waypoint.z)==1,
                                    "connector skips a geometry waypoint");
             else ensure(i==1 && p!=path.points[0] && within_distance(p,path.points[0],g.quantum_m,true),
                         "invalid local connector attachment");
