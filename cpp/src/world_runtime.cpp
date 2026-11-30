@@ -248,10 +248,10 @@ void WorldRuntime::resolve_actions(Transaction& tx, const std::vector<ScheduledE
             // Away from the communal handoff, sample only liquid that can
             // enter this worker's crop. Dry components remain at the source.
             if (private_sampling_trip(s,ant)) {
-                if (!food.initial.carbs_ug || !food.initial.water_ug) sample={};
+                if (!liquid_food_source(s,food.initial)) sample={};
                 else { sample.protein_ug=0; sample.other_ug=0; }
             }
-            if (crop_exchange(s) && food.initial.carbs_ug && food.initial.water_ug && s.physiology.contains(ant.id)) {
+            if (crop_exchange(s) && liquid_food_source(s,food.initial) && s.physiology.contains(ant.id)) {
                 const auto& p=s.physiology.at(ant.id);
                 const auto space=p.config.crop_capacity_ug-p.crop.total_ug();
                 const auto owed=ant.carried_food.carbs_ug+ant.carried_food.water_ug;

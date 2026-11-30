@@ -228,9 +228,9 @@ template <typename S> void validate_surface_evidence(const S& s) {
                 ensure(social_crop(s) && audit_agents.contains(e.actor) &&
                        audit_agents.at(e.actor).last_collected == e.resource && remaining.contains(e.resource),
                        "social crop intake lacks a preceding collection from the same source");
-                if (tracks_trip_load(s) && e.transferred.carbs_ug) audit_agents.at(e.actor).current_trip_liquid=true;
+                if (tracks_trip_load(s) && paid_liquid_sample(s,e)) audit_agents.at(e.actor).current_trip_liquid=true;
                 const auto& source = s.foods.rows[s.foods.index.at(e.resource)].initial;
-                ensure(source.water_ug && source.carbs_ug && !e.transferred.protein_ug &&
+                ensure(liquid_food_source(s,source) && !e.transferred.protein_ug &&
                        e.transferred.total_ug() == e.transferred.water_ug + e.transferred.carbs_ug,
                        "social crop intake requires a liquid food component");
             }
@@ -255,7 +255,14 @@ template <typename S> void validate_surface_evidence(const S& s) {
                 const auto& link=s.connectors.at(e.actor);
                 const auto depot=s.colonies.rows[s.colonies.index.at(e.colony)].nest_position;
                 const bool retained=!sustained_supply(s) || last_connector_origin.at(e.actor)==e.id;
+                const bool nearby_refill=reachable_refill(s) && reanchored && audit_agents.at(e.actor).collections &&
+                    (foraging_supply(s) ?
+                       liquid_food_source(s,s.foods.rows[s.foods.index.at(audit_agents.at(e.actor).last_collected)].initial) :
+                       s.foods.rows[s.foods.index.at(audit_agents.at(e.actor).last_collected)].initial.carbs_ug!=0) &&
+                    within_distance(e.position,routes.at(e.actor).points[routes.at(e.actor).anchor],
+                                    s.care_profile->perception_radius_m,true);
                 ensure((retained && link.points[0]==e.position) ||
+                       nearby_refill ||
                        (sealed_chamber(s) && within_contact(e.position,depot,s.config)) ||
                        (soil_delivered.contains(e.actor) && at_worked_site(s,e.actor,e.position)),"connector lacks local origin evidence");
                 if (retained) ensure(navigation_cell(s,link.entrance())==home,"connector reaches the wrong surface cell");
@@ -295,6 +302,17 @@ template <typename S> void validate_surface_evidence(const S& s) {
                 }
             }
             auto& f = audit_agents.at(e.actor); ++f.decisions; ++counts.decisions; f.mode = e.mode;
+            if (chamber_arrival(s) && connector && e.mode==BehaviorMode::Rest && e.reason==DecisionReason::NestContact) {
+                auto& route=routes.at(e.actor);
+                const auto depot=s.colonies.rows[s.colonies.index.at(e.colony)].nest_position;
+                ensure(route.cursor>route.anchor && route.points[route.cursor]==e.position &&
+                       !cargo.at(e.actor).total_ug() && f.path_size==1 &&
+                       (within_contact(e.position,depot,s.config) || (f.last_collected.value &&
+                        liquid_food_source(s,s.foods.rows[s.foods.index.at(f.last_collected)].initial) &&
+                        within_distance(e.position,depot,2*s.config.contact_distance_m,true))),
+                       "crop handoff has no local connector berth");
+                route.anchor=route.cursor;
+            }
             ensure(e.payload == f.decisions, "individual RNG/decision counter mismatch");
             if (e.forgot_memory) { f.memory = {}; f.memory_size = 0; ++counts.memory_failures; }
             if (e.mode == BehaviorMode::Collect) ++counts.collection_attempts;
@@ -343,6 +361,8 @@ template <typename S> void validate_surface_evidence(const S& s) {
                 if (e.mode==BehaviorMode::Return && cursor==route.anchor) audit_agents.at(e.actor).current_trip_liquid=false;
             } else if (active && (!spatial || old!=to)) {
                 auto& f = audit_agents.at(e.actor); ensure(f.enabled && e.mode == f.mode, "movement behavior evidence mismatch");
+                const bool loaded=cargo[e.actor].total_ug() ||
+                    (foraging_supply(s) && f.current_trip_liquid && f.mode==BehaviorMode::Return);
                 f.heading = direction(*old, *to); ++f.trip_moves; ++counts.moves;
                 if (e.mode == BehaviorMode::Return) ++counts.return_moves;
                 else if (e.mode == BehaviorMode::FollowMemory) ++counts.memory_moves;
@@ -361,13 +381,13 @@ template <typename S> void validate_surface_evidence(const S& s) {
                 if (e.deposited_units > 0) {
                     // The exact saturated arithmetic below validates quantity; subtraction can
                     // round slightly above deposit_units even for a valid addition.
-                    ensure(p.trails_enabled && cargo[e.actor].total_ug(), "deposit without carried food");
+                    ensure(p.trails_enabled && loaded, "deposit without carried food");
                     const TrailKey key{e.colony, *to}; const auto it = audit_trails.find(key);
                     const auto old_amount = it == audit_trails.end() ? 0 : trail_at(s,key.cell,it->second,e.time,portable);
                     const auto next = next_trail(p,old_amount,portable);
                     ensure(e.deposited_units == next-old_amount, "invalid saturated deposit evidence");
                     audit_trails[key] = {next, e.time}; counts.deposited_units += e.deposited_units;
-                } else if (p.trails_enabled && cargo[e.actor].total_ug()) {
+                } else if (p.trails_enabled && loaded) {
                     const TrailKey key{e.colony, *to}; const auto it = audit_trails.find(key);
                     ensure(it != audit_trails.end(), "missing deposit evidence");
                     const auto old_amount=trail_at(s,key.cell,it->second,e.time,portable);

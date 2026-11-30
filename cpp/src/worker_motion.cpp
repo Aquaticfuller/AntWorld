@@ -1,14 +1,19 @@
 #include "care_internal.hpp"
 #include "social_internal.hpp"
 #include "worker_motion.hpp"
+#include "founding_internal.hpp"
+#include "navigation_memo.hpp"
 #include "anatomy.hpp"
 #include "spatial_navigation.hpp"
+#include "behavior_rng.hpp"
+#include <queue>
 #include <set>
 
 namespace antworld {
 using namespace detail;
 namespace {
 constexpr std::array<Cell,8> horizontal_steps{{{1,0},{1,1},{0,1},{-1,1},{-1,0},{-1,-1},{0,-1},{1,-1}}};
+constexpr std::array<std::uint8_t,4> vertical_tangents{1,3,5,7};
 
 bool physically_overlaps(PositionM a,PositionM b,double width) {
     const auto limit=width-arithmetic_margin(position_scale(a,b),width);
@@ -119,7 +124,7 @@ std::uint8_t detail::body_travel_heading(const GeometryView& view,const AntState
     if (to.y!=ant.position.y) {
         // Near the floor or ceiling a vertical body can run out of turning
         // room. Use a tangential body on the same wall before the next step.
-        for (const auto tangent:std::array<std::uint8_t,4>{1,3,5,7})
+        for (const auto tangent:vertical_tangents)
             if (anatomy_sweep(view,ant,to,previous,tangent)) return tangent;
     }
     return next;
@@ -280,7 +285,7 @@ std::optional<std::pair<PositionM,EntityId>> WorldRuntime::local_contact_step(co
     return best;
 }
 
-std::optional<std::pair<PositionM,EntityId>> WorldRuntime::carrier_yield_step(const AntState& ant) const {
+std::optional<std::pair<PositionM,EntityId>> WorldRuntime::carrier_yield_step(const AntState& ant,bool floor_escape) const {
     const auto& s=*state_;
     if (!s.geometry || !s.surface || !integrated_care(s) || ant.position.y>=s.surface->config.origin_m.y) return {};
     const auto& g=s.geometry->config;
@@ -308,19 +313,55 @@ std::optional<std::pair<PositionM,EntityId>> WorldRuntime::carrier_yield_step(co
         }
         if (!sweeps_body(other.position,next,ant.position,ant.position,width) &&
             !(carrier && anatomical_sweep_hits(*carrier,next,*query_body({s.world,ant.id})))) continue;
+        const auto clears_return=[&](PositionM to) {
+            if (sweeps_body(other.position,next,to,to,width) || !clear_worker_site(ant,to)) return false;
+            if (!carrier) return true;
+            auto shifted=ant;
+            shifted.position=to;
+            const auto heading=segment_heading(s,ant.id,ant.position,to);
+            const auto pose=body_pose(shifted,heading,attachment(view,shifted,heading));
+            return !anatomical_sweep_hits(*carrier,next,pose);
+        };
         // The worker can vacate a nearby blocked path. Active work keeps its lease.
-        const auto steps=carrier?g.reach_q:4;
+        auto steps=carrier?g.reach_q:4;
+        if (surface_traffic(s) && carrier) {
+            const auto self=*query_body({s.world,ant.id});
+            const auto stride=std::min(reach,portable_care_distance(self.mouth_m,self.abdomen_tip_m));
+            // ENGINEERING_FIXTURE. A yield may need a body length of
+            // clearance. The shorter oral contact reach is not a walking cap.
+            steps=std::max(steps,static_cast<std::int32_t>(stride/g.quantum_m));
+        }
         for (int length=1;length<=steps;++length) for (const auto direction:horizontal_steps) {
             const auto to=physical({origin->x+direction.x*length,origin->y,origin->z+direction.z*length},g);
-            if (sweeps_body(other.position,next,to,to,width) || !clear_worker_site(ant,to)) continue;
-            if (carrier) {
-                auto repositioned=ant;
-                repositioned.position=to;
-                const auto facing=segment_heading(s,ant.id,ant.position,to);
-                if (anatomical_sweep_hits(*carrier,next,body_pose(repositioned,facing,attachment(view,repositioned,facing))))
-                    continue;
+            if (clears_return(to)) return std::pair{to,other.id};
+        }
+        // ENGINEERING_FIXTURE. A worker immediately below a blocked return
+        // can take a supported step down when the horizontal exits are shut.
+        // Both bodies still have to pass the ordinary physical checks.
+        if (supported_return_yield(s) && ant.caste==Caste::Worker && carrier && next.y<other.position.y &&
+            spatially_clear(other.position,next,body_half(other.id)) && clear_body_motion(other,next)) {
+            for (const int drop:{1,2}) {
+                const auto to=snap_micro(translated(ant.position,{0,-drop*g.quantum_m,0}));
+                if (clears_return(to)) return std::pair{to,other.id};
             }
-            return std::pair{to,other.id};
+        }
+        // ENGINEERING_FIXTURE. An occupied horizontal leg can have no
+        // side berth. A nearby worker may yield up its current support
+        // surface if the whole movement clears both bodies and the terrain.
+        if (chamber_return_clearance(s) && ant.caste==Caste::Worker && carrier && next.y==other.position.y &&
+            spatially_clear(other.position,next,body_half(other.id)) && clear_body_motion(other,next)) {
+            for (int rise=1;rise<=steps;++rise) {
+                const auto to=snap_micro(translated(ant.position,{0,rise*g.quantum_m,0}));
+                if (clears_return(to)) return std::pair{to,other.id};
+            }
+        }
+        // ENGINEERING_FIXTURE. Opposed workers on a shaft wall may have no
+        // horizontal berth. A climbing worker can abandon its blocked
+        // departure via a verified route back to the floor, one step at a time.
+        if (floor_escape && crop_load && next.y<other.position.y &&
+            spatially_clear(other.position,next,body_half(other.id)) && clear_body_motion(other,next)) {
+            if (const auto step=query_chamber_floor_step({s.world,ant.id}); step && step->y<ant.position.y)
+                return std::pair{*step,other.id};
         }
     }
     return {};
@@ -333,30 +374,72 @@ std::optional<PositionM> WorldRuntime::surface_berth_yield(const AntState& ant) 
     const auto reach=s.care_profile->perception_radius_m;
     const auto body=*query_body({s.world,ant.id});
     const auto mover_half=body_half(ant.id);
-    for (const auto ref:query_neighborhood({s.world,ant.id},reach).ants) {
+    const auto looking_for_crop=liquid_berth_yield(s);
+    const auto own_route=s.connectors.find(ant.id);
+    const bool entering=cross_level_yield(s) && own_route!=s.connectors.end() && own_route->second.returning &&
+        own_route->second.cursor+1==own_route->second.size && ant.position!=own_route->second.entrance();
+    // Index entries are body centers. In the new policy, the rest of a
+    // visible worker can be in range before its center reaches that radius.
+    const auto padding=distance(body.center_m,body.mouth_m)+worker_segments.front().forward_offset_m;
+    for (const auto ref:query_neighborhood({s.world,ant.id},looking_for_crop?reach+padding:reach).ants) {
         const auto other=*query_ant(ref);
+        const bool below_raster=other.position.y<navigation_height(s);
+        const bool on_lip=connector_lip_yield(s) && berth_cell && other.position.y>=s.surface->config.origin_m.y;
         if (other.id==ant.id || other.stage!=LifeStage::Adult || other.colony!=ant.colony ||
-            other.position.y<navigation_height(s) || !other.carried_food.total_ug() ||
-            !spatially_clear(body.mouth_m,query_body(ref)->mouth_m)) continue;
+            (!entering && below_raster && !on_lip) || (!looking_for_crop && !other.carried_food.total_ug())) continue;
+        const auto peer=*query_body(ref);
+        const bool mouth_visible=spatially_clear(body.mouth_m,peer.mouth_m);
+        if (!mouth_visible && !entrance_queue_clearance(s)) continue;
         const auto route=s.connectors.find(ref.id);
         const auto forager=s.foragers.find(ref.id);
-        if (route==s.connectors.end() || route->second.cursor+1!=route->second.size ||
-            forager==s.foragers.end() || !forager->second.enabled || forager->second.mode!=BehaviorMode::Rest) continue;
-        const auto entrance=route->second.entrance();
+        if (route==s.connectors.end() || forager==s.foragers.end() || !forager->second.enabled ||
+            forager->second.mode!=BehaviorMode::Rest) continue;
+        const auto& link=route->second;
+        // ENGINEERING_FIXTURE. An incoming worker can clear the next
+        // supported step of a visible worker leaving the shaft. The lip
+        // between the terrain and surface raster can include level steps.
+        // Keep both private connectors and finish only the admitted sidestep.
+        const bool climber=entering && !link.returning && link.cursor && link.cursor+1<link.size &&
+            other.position==link.points[link.cursor] &&
+            (link.points[link.cursor+1].y>other.position.y ||
+             (horizontal_lip_yield(s) && on_lip && below_raster && link.points[link.cursor+1].y==other.position.y));
+        // ENGINEERING_FIXTURE. A body at the raster can obstruct an ingress
+        // after the returning worker has passed the exact entrance point.
+        const bool returning_at_lip=on_lip && link.returning && link.cursor && link.cursor+1<link.size &&
+            other.position==link.points[link.cursor];
+        if (!climber && !returning_at_lip && (below_raster || link.cursor+1!=link.size)) continue;
+        // A paid liquid cargo inside the crop can be blocked by the same
+        // occupied entrance as an external load.
+        const bool crop_return=looking_for_crop && route->second.returning &&
+            (forager->second.current_trip_liquid || (return_lane_yield(s) && experienced_liquid_collector(s,other.id))) &&
+            founding_gift_supply(s.founding->profile,*query_physiology(ref)).total_ug();
+        if (!climber && !other.carried_food.total_ug() && !crop_return) continue;
+        // At a shaft edge a body segment can still be locally visible
+        // when the soil occludes its mouth. Contact and movement have
+        // their own checks below.
+        if (!mouth_visible || (looking_for_crop && !within_distance(ant.position,other.position,reach,true))) {
+            const auto sensed=std::any_of(peer.segments.begin(),peer.segments.begin()+peer.segment_count,[&](const BodySegment& part) {
+                const auto point=lobe_center(peer,part);
+                return within_distance(body.mouth_m,point,reach,true) && spatially_clear(body.mouth_m,point);
+            });
+            if (!sensed) continue;
+        }
+        const auto goal=climber ? link.points[link.cursor+1] :
+            returning_at_lip ? link.points[link.cursor-1] : link.entrance();
         const auto half=body_half(other.id);
-        if (other.position==entrance || !spatially_clear(other.position,entrance,half) ||
-            !clear_body_motion(other,entrance)) continue;
-        const auto heading=segment_heading(s,other.id,other.position,entrance);
+        if (other.position==goal || !spatially_clear(other.position,goal,half) ||
+            !clear_body_motion(other,goal)) continue;
+        const auto heading=segment_heading(s,other.id,other.position,goal);
         const auto carrier=body_pose(other,heading,attachment(view,other,heading));
         const auto width=(mover_half+half)*s.geometry->config.quantum_m;
         const auto blocks=[&](const BodyPose& pose) {
-            return !center_sweep_clears(other.position,entrance,pose.center_m,width) ||
-                anatomical_sweep_hits(carrier,entrance,pose);
+            return !center_sweep_clears(other.position,goal,pose.center_m,width) ||
+                anatomical_sweep_hits(carrier,goal,pose);
         };
         if (!blocks(body)) continue;
         // ENGINEERING_FIXTURE. Vacate the swept corridor without changing
         // either private return trace or assigning the carrier a new target.
-        for (const double stride:{.001,.002,.003,.004}) for (std::uint8_t d=1;d<=8;++d) {
+        for (const double stride:surface_yield_strides_m) for (std::uint8_t d=1;d<=8;++d) {
             auto shifted=ant;
             shifted.position=snap_micro(translated(ant.position,scale(body_heading(d),stride)));
             if (navigation_cell(s,shifted.position)!=berth_cell ||
@@ -458,6 +541,125 @@ bool WorldRuntime::clear_worker_site(const AntState& ant,PositionM site,bool app
     return true;
 }
 
+std::optional<PositionM> WorldRuntime::query_chamber_floor_step(AntRef ref) const {
+    const auto& s=*state_;
+    const auto ant=query_ant(ref);
+    if (!anatomical_nest(s) || !s.geometry || !s.care_profile || !s.surface || !ant ||
+        ant->stage!=LifeStage::Adult || ant->caste!=Caste::Worker ||
+        ant->carried_food.total_ug() || s.carriers.contains(ref.id) ||
+        ant->position.y>=s.surface->config.origin_m.y) return {};
+    const auto view=geometry_view(s,limits_);
+    const auto facing=std::max<std::uint8_t>(1,actor_facing(s,ref.id));
+    const auto support=support_normal(view,ant->position,body_heading(facing),.00125);
+    if (!support || *support==floor_normal) return {};
+    auto clearance=route_clearance(s,*ant,true,false,false,[&](EntityId id){return body_half(id);},
+        [&](EntityId id){return query_worker_motion({s.world,id});});
+    if (known_route_failure(s,clearance)) return {};
+
+    // ENGINEERING_FIXTURE. Search a bounded neighborhood of supported body
+    // poses. A position can be reachable in one heading and blocked in
+    // another at a ceiling lip. Execute only the first leg and reassess.
+    const auto reach=s.care_profile->perception_radius_m;
+    const auto half=body_half(ref.id);
+    const auto peers=query_neighborhood(ref,reach+.007).ants;
+    const auto& g=s.geometry->config;
+    auto* terrain=floor_terrain_memo(s);
+    struct Occupant { BodyPose pose; double width; };
+    std::vector<std::optional<Occupant>> shapes(terrain?peers.size():0);
+    const auto legal=[&](const AntState& from,PositionM to,std::uint8_t heading,const auto& admit)
+            -> std::optional<std::uint8_t> {
+        if (to.y>=s.surface->config.origin_m.y || !within_distance(ant->position,to,reach,true)) return {};
+        FloorTerrainMemo::Leg scratch;
+        auto& step=floor_terrain_leg(terrain,from,to,half,heading,false,scratch,[&] {
+            FloorTerrainMemo::Leg result;
+            if (clear_care_segment(from.position,to,half)) result.heading=body_travel_heading(view,from,to,heading);
+            return result;
+        });
+        if (!step.heading || !admit(*step.heading)) return {};
+        const auto arrival=*step.heading;
+        if (from.position==ant->position) {
+            if (!clear_resting_site(from,to)) return {};
+        } else {
+            if (!step.swept) {
+                if (anatomy_sweep(view,from,to,heading,arrival)) step.start_up=attachment(view,from,arrival);
+                step.swept=true;
+            }
+            if (!step.start_up) return {};
+            const auto mover=body_pose(from,arrival,*step.start_up);
+            for (std::size_t i=0;i<peers.size();++i) {
+                std::optional<Occupant> temporary;
+                auto& other=terrain?shapes[i]:temporary;
+                if (!other) {
+                    const auto peer=peers[i];
+                    if (query_ant(peer)->stage!=LifeStage::Adult) continue;
+                    const auto width=(half+body_half(peer.id))*g.quantum_m;
+                    other=Occupant{*query_body(peer),width};
+                }
+                if (anatomical_sweep_hits(mover,to,other->pose) ||
+                    !center_sweep_clears(from.position,to,other->pose.center_m,other->width)) return {};
+            }
+        }
+        return arrival;
+    };
+    const auto pitch=4*micro_step_m;
+    const auto locate=[&](PointQ p) {
+        return snap_micro(translated(ant->position,{p.x*pitch,p.y*pitch,p.z*pitch}));
+    };
+    using Pose=std::pair<PointQ,std::uint8_t>;
+    struct Step { int depth; PositionM first; };
+    using Work=std::tuple<int,int,Pose>;
+    std::priority_queue<Work,std::vector<Work>,std::greater<Work>> pending;
+    const Pose origin{PointQ{},facing};
+    std::map<Pose,Step> known{{origin,{0,{}}}};
+    pending.emplace(0,0,origin);
+    const auto budget=std::min<std::size_t>(limits_.navigation_nodes,4096);
+    const bool stable_floor=stable_chamber_floor(s);
+    const auto floor_berth=s.colonies.rows[s.colonies.index.at(ant->colony)].nest_position.y;
+    while (!pending.empty()) {
+        // The stable search admits poses in nondecreasing depth. Once
+        // full, all further edges either revisit a shortest pose or would
+        // add an entry the original budget already rejects.
+        if (stable_floor && known.size()>=budget) break;
+        const auto [_,depth,pose]=pending.top();
+        pending.pop();
+        const auto step=known.at(pose);
+        if (step.depth!=depth || depth==32) continue;
+        const auto [p,heading]=pose;
+        auto from=*ant;
+        if (depth) from.position=locate(p);
+        for (const int dy:{-1,0,1}) for (int dx=-1;dx<=1;++dx) for (int dz=-1;dz<=1;++dz) {
+            if (!dy && !dx && !dz) continue;
+            const PointQ q{p.x+dx,p.y+dy,p.z+dz};
+            const auto to=locate(q);
+            if (stable_floor) {
+                const auto visited=[&](std::uint8_t arrival) { return known.contains({q,arrival}); };
+                // These are all headings the terrain check can return.
+                if (visited(movement_facing(from.position,to)) && visited(heading) &&
+                    (from.position.y==to.y || std::all_of(vertical_tangents.begin(),vertical_tangents.end(),visited))) continue;
+            }
+            // A visited arrival cannot become the first accepted pose.
+            // Resolve the actual heading before doing the occupancy sweep.
+            const auto admit=[&](std::uint8_t arrival) {
+                const auto previous=known.find({q,arrival});
+                return previous!=known.end() ? previous->second.depth>depth+1 : known.size()<budget;
+            };
+            const auto arrival=legal(from,to,heading,admit);
+            if (!arrival) continue;
+            const Pose next{q,*arrival};
+            const auto first=depth ? step.first : to;
+            // Keep the floor destination independent of the actor's latest
+            // height. A relative drop can select the opposite first leg on
+            // every replan next to a wall-to-floor transition.
+            const bool floor_candidate=stable_floor ? to.y<=floor_berth : q.y<=-2;
+            if (floor_candidate && support_normal(view,to,body_heading(*arrival),.00125)==floor_normal) return first;
+            known.insert_or_assign(next,Step{depth+1,first});
+            pending.emplace(stable_floor ? depth+1 : depth+1+q.y,depth+1,next);
+        }
+    }
+    record_route_failure(s,std::move(clearance));
+    return {};
+}
+
 std::optional<PositionM> WorldRuntime::worker_depot_step(const AntState& ant,std::optional<PositionM> familiar_site) const {
     const auto& s=*state_;
     if (!s.geometry || !integrated_care(s)) return {};
@@ -557,6 +759,29 @@ std::optional<PositionM> WorldRuntime::worker_depot_step(const AntState& ant,std
                 return physical(first,g);
             if (nodes.size()==budget) break;
             nodes.push_back({q,first});
+        }
+    }
+    return {};
+}
+
+std::optional<PositionM> WorldRuntime::local_scout_step(const AntState& ant) const {
+    const auto& s=*state_;
+    const auto actor=s.autonomy.find(ant.id);
+    if (ant.stage!=LifeStage::Adult || ant.caste!=Caste::Worker || actor==s.autonomy.end() ||
+        !actor->second.enabled || ant.carried_food.total_ug() || s.carriers.contains(ant.id)) return {};
+    // ENGINEERING_FIXTURE. An unsuccessful care review can lead to a short
+    // search of a new stance. The worker uses its heading and current body
+    // clearance; it has no target beyond its local sensory range.
+    const auto facing=actor->second.facing;
+    auto rng=individual_rng(s.seed ^ UINT64_C(0x4c4f43414c53434f),ant.id,actor->second.decisions);
+    const auto origin=facing && facing<=8 ? static_cast<int>(facing)-1 : static_cast<int>(bounded_draw(rng,8));
+    const auto side=bounded_draw(rng,2) ? 1 : -1;
+    for (const auto length : {.002,.001,.0005}) {
+        for (const auto turn : {0,1,-1,2,-2,3,-3,4}) {
+            const auto direction=static_cast<std::uint8_t>(1+(origin+side*turn+8)%8);
+            const auto site=snap_micro(translated(ant.position,scale(body_heading(direction),length)));
+            if (within_distance(ant.position,site,s.care_profile->perception_radius_m,true) &&
+                clear_worker_site(ant,site)) return site;
         }
     }
     return {};

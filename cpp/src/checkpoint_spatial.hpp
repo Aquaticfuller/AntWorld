@@ -1,4 +1,5 @@
 #pragma once
+#include "anatomy.hpp"
 #include "checkpoint_codec.hpp"
 #include "spatial_navigation.hpp"
 
@@ -24,6 +25,8 @@ template<class S> void read_connectors(Reader& r,S& s,const RuntimeLimits& limit
         ensure(s.foragers.contains(id) && path.size && path.size<=s.surface->behavior.route_capacity &&
             path.cursor<path.size && (path.size>1 || !path.returning),"invalid connector record");
         const auto& g=s.geometry->config;
+        const auto a=s.ants.get(s.ants.index.at(id));
+        const auto home=s.colonies.rows[s.colonies.index.at(a.colony)].nest_position;
         for (std::uint32_t i=0;i<path.size;++i) {
             auto& p=path.points[i];
             p=r.position();
@@ -31,6 +34,8 @@ template<class S> void read_connectors(Reader& r,S& s,const RuntimeLimits& limit
             if (!i) continue;
             const auto a=quantized(path.points[i-1],g);
             const auto b=*quantized(p,g);
+            const bool adjusted=i==1 && depot_alignment(s) && depot_alignment_leg(p,path.points[0],home,g.quantum_m,s.config);
+            if (adjusted) continue;
             if (a && *a!=b) ensure(std::abs(a->x-b.x)+std::abs(a->y-b.y)+std::abs(a->z-b.z)==1,
                                    "connector skips a geometry waypoint");
             else ensure(i==1 && p!=path.points[0] && within_distance(p,path.points[0],g.quantum_m,true),
@@ -38,12 +43,12 @@ template<class S> void read_connectors(Reader& r,S& s,const RuntimeLimits& limit
             for (std::uint32_t j=0;j<i;++j) ensure(path.points[j]!=p,"connector loops");
         }
         const auto& f=s.foragers.at(id);
-        const auto a=s.ants.get(s.ants.index.at(id));
-        const auto home=s.colonies.rows[s.colonies.index.at(a.colony)].nest_position;
         const auto in_transit=path.cursor+1<path.size;
         const bool contact_home=s.ecological && s.ecological->founding_habitat &&
             within_contact(path.points[0],home,s.config);
-        ensure((path.points[0]==home || contact_home || at_worked_site(s,id,path.points[0])) && navigation_cell(s,path.entrance())==f.path[0] &&
+        const bool learned_berth=reachable_refill(s) && experienced_liquid_collector(s,id);
+        ensure((path.points[0]==home || contact_home || at_worked_site(s,id,path.points[0]) || learned_berth) &&
+            navigation_cell(s,path.entrance())==f.path[0] &&
             (!in_transit || f.path_size==1) && (!f.enabled || !in_transit || a.position==path.points[path.cursor]) &&
             (!path.returning || path.cursor || a.carried_food.total_ug()) &&
             s.connectors.emplace(id,path).second,"connector owner or physical endpoint mismatch");
@@ -53,11 +58,33 @@ template<class S> void read_connectors(Reader& r,S& s,const RuntimeLimits& limit
                 ensure(!path.returning || path.cursor,"inbound connector move below depot");
                 const auto target=path.returning && !in_transit && a.position!=path.entrance()?path.entrance():
                     path.points[path.returning?path.cursor-1:path.cursor+1];
-                ensure(event.destination==target,"pending connector movement has no local waypoint");
-            } else ensure(event.kind==ScheduledEvent::Kind::Rest ||
-                (event.kind==ScheduledEvent::Kind::DeliverFood && path.returning &&
-                 (!path.cursor || (anatomical_handoff(s) && event.payload==wall_delivery_payload && in_transit))),
-                "action incompatible with connector transit");
+                bool local_step=false;
+                if (return_lane_yield(s) && path.returning && !in_transit &&
+                    (a.position!=path.entrance() || (entrance_queue_clearance(s) && f.mode==BehaviorMode::Explore)) &&
+                    navigation_cell(s,a.position)==f.path[0] &&
+                    navigation_cell(s,event.destination)==f.path[0]) {
+                    if (f.mode==BehaviorMode::Explore) {
+                        // The connector cursor stays at the surface during an in-cell yield.
+                        for (const auto stride:surface_yield_strides_m) for (std::uint8_t d=1;d<=8;++d)
+                            local_step |= event.destination==snap_micro(translated(a.position,scale(body_heading(d),stride)));
+                    } else if (return_approach(s) && f.mode==BehaviorMode::Return && event.destination!=a.position) {
+                        const auto remaining=displacement(target,a.position);
+                        for (const auto fraction:entrance_approach_fractions)
+                            local_step |= event.destination==snap_micro(translated(a.position,scale(remaining,fraction)));
+                    }
+                }
+                ensure(event.destination==target || local_step,"pending connector movement has no local waypoint");
+            } else {
+                // The autonomous motor can pause a connector traversal to
+                // ingest a measured dose from its own collected cargo.
+                const bool cargo_meal=sustained_supply(s) && event.kind==ScheduledEvent::Kind::IngestCargo &&
+                    f.mode==BehaviorMode::Rest && f.last_collected.value && s.physiology.contains(id) &&
+                    event.requested_ug && event.requested_ug<=a.carried_food.total_ug();
+                ensure(cargo_meal || event.kind==ScheduledEvent::Kind::Rest ||
+                    (event.kind==ScheduledEvent::Kind::DeliverFood && path.returning &&
+                     (!path.cursor || (anatomical_handoff(s) && event.payload==wall_delivery_payload && in_transit))),
+                    "action incompatible with connector transit");
+            }
         }
     }
 }

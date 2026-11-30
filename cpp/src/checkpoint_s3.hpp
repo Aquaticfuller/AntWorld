@@ -74,6 +74,7 @@ template <typename S> void validate_physiology_evidence(const S& s, const Runtim
     FoodMass accounted = sum(sum(s.m.ledger.available, s.m.ledger.carried), s.m.ledger.stored);
     for (const auto& [id,r]:s.resource_cycles) { (void)id; accounted=sum(accounted,r.remaining); }
     std::optional<WorldEvent> boundary_fact;
+    std::optional<std::pair<EntityId,SimTime>> integrated_boundary;
     for (const auto& e : s.journal) {
         const bool expected_founding_fact = founding.before(e);
         const bool follows_boundary=boundary_fact.has_value();
@@ -128,7 +129,18 @@ template <typename S> void validate_physiology_evidence(const S& s, const Runtim
         } else if (audit.contains(e.actor)) {
             auto& p = audit.at(e.actor); const auto prior_stage = stages.at(e.actor);
             const bool enrolled = founding.enrolled(e.actor);
-            if (enrolled && !expected_founding_fact && !follows_boundary &&
+            if (crop_uptake_fact(e)) {
+                ensure(enrolled && !e.source.value && e.stage==prior_stage && e.position==positions.at(e.actor) &&
+                       e.transferred.total_ug(), "invalid integrated crop settlement");
+                if (e.time==founding.next(e.actor,p,prior_stage)) integrated_boundary=std::pair{e.actor,e.time};
+                const auto flow=founding.settle(e.actor,p,prior_stage,e.time);
+                ensure(flow.taken==e.transferred && flow.released_water_ug==e.random_value,
+                       "crop flow disagrees with elapsed time or stock");
+                continue;
+            }
+            const bool follows_crop=integrated_boundary==std::optional{std::pair{e.actor,e.time}};
+            integrated_boundary.reset();
+            if (enrolled && !expected_founding_fact && !follows_boundary && !follows_crop &&
                 (e.kind == FactKind::PhysiologyUpdated || e.kind == FactKind::StageChanged || e.kind==FactKind::FoundingLipidMobilized ||
                 e.kind==FactKind::FoundingBoundaryUptake ||
                 (e.kind == FactKind::AntDied && e.payload)))
@@ -142,8 +154,22 @@ template <typename S> void validate_physiology_evidence(const S& s, const Runtim
                 p.active_work=e.payload ? e.source : ScheduledId{};
             } else if (e.kind == FactKind::FoundressWaterIngested || e.kind==FactKind::WorkerWaterIngested) {
                 const auto& resource=s.foods.rows[s.foods.index.at(e.resource)];
-                const auto need=sustained_supply(s) ? wick_shortfall(founding.profile(),p,e.kind==FactKind::FoundressWaterIngested) :
+                auto need=sustained_supply(s) ? wick_shortfall(founding.profile(),p,e.kind==FactKind::FoundressWaterIngested) :
                     deficit(p.config.hydration_capacity_ug-p.hydration_ug,p.crop.water_ug);
+                if (!need && e.kind==FactKind::WorkerWaterIngested && chamber_arrival(s)) {
+                    const auto queen=s.founding->founder;
+                    if (audit.contains(queen) && stages.at(queen)==LifeStage::Adult &&
+                        s.ants.get(s.ants.index.at(queen)).colony==e.colony &&
+                        within_distance(e.position,positions.at(queen),2*s.care_profile->perception_radius_m,true)) {
+                        // Match the assistance allowance with a read-only
+                        // projection of the foundress at the time of the sip.
+                        auto recipient=audit.at(queen);
+                        auto reserve=founding.reserves.at(queen);
+                        settle_founding(founding.profile(),recipient,reserve,LifeStage::Adult,true,e.time,crop_uptake_mode(s));
+                        need=deficit(std::min(s.ecological->water_sip_ug,wick_shortfall(founding.profile(),recipient,true)),
+                                     founding_gift_supply(founding.profile(),p).water_ug);
+                    }
+                }
                 ensure(sip_source(s,resource.position,resource.initial) &&
                        positions.at(e.actor)==e.position &&
                        (sustained_supply(s) ? within_distance(e.position,resource.position,s.care_profile->perception_radius_m,true) :
@@ -165,7 +191,7 @@ template <typename S> void validate_physiology_evidence(const S& s, const Runtim
             } else if (e.kind == FactKind::PhysiologyUpdated) {
                 if (enrolled && follows_boundary && e.time!=p.next_absorption)
                     ensure(e.transferred==FoodMass{}, "founding boundary duplicated an uptake");
-                else if (enrolled) founding.pulse(p,e,prior_stage,spatial_waits.contains(e.id));
+                else if (enrolled) founding.pulse(p,e,prior_stage,spatial_waits.contains(e.id),follows_crop);
                 else ensure(p.body_energy_nj && p.hydration_ug && e.time == p.next_absorption && e.transferred == absorb(p, prior_stage),
                     "invalid absorption evidence");
             } else if (e.kind==FactKind::ReproductionAttempt) {
@@ -183,7 +209,7 @@ template <typename S> void validate_physiology_evidence(const S& s, const Runtim
                             !surface_care_clear(s,e.position,position) || !founding.clear(e.position,position,0,e.id)) continue;
                         auto child=audit.at(id);
                         auto reserve=founding.reserves.at(id);
-                        settle_founding(founding.profile(),child,reserve,stage,false,e.time);
+                        settle_founding(founding.profile(),child,reserve,stage,false,e.time,crop_uptake_mode(s));
                         reserve_for_brood(demand,founding.profile(),child,reserve,stage,provision_callow_water(s));
                         if (protected_founding(s) && stage==LifeStage::Larva)
                             urgent_larva|=urgent_larval_upkeep(founding.profile(),child,reserve);
@@ -210,7 +236,7 @@ template <typename S> void validate_physiology_evidence(const S& s, const Runtim
                     auto reserves=founding.reserves.at(e.actor);
                     ensure(!mobilize_founding_larval_lipid(founding.profile(),probe,reserves,prior_stage),
                            "R2 death omitted payable larval mobilization");
-                    if (founding_boundary_enabled(founding.profile(),prior_stage)) {
+                    if (!rate_limited_uptake(s) && founding_boundary_enabled(founding.profile(),prior_stage)) {
                         auto clock=founding.clocks.contains(e.actor)?founding.clocks.at(e.actor):FoundingUptakeClock{};
                         ensure(!founding_boundary_uptake(probe,clock).total_ug(),"adult death omitted payable crop uptake");
                     }
@@ -297,8 +323,8 @@ template <typename S> void validate_physiology_evidence(const S& s, const Runtim
         const bool enrolled = founding.enrolled(id);
         if (enrolled) {
             auto left = founding.reserves.at(id), right = s.founding_reserves.at(id);
-            settle_founding(founding.profile(), expected, left, ant.stage, founding.founder(id), s.m.now);
-            settle_founding(founding.profile(), actual, right, ant.stage, founding.founder(id), s.m.now);
+            settle_founding(founding.profile(),expected,left,ant.stage,founding.founder(id),s.m.now,crop_uptake_mode(s));
+            settle_founding(founding.profile(),actual,right,ant.stage,founding.founder(id),s.m.now,crop_uptake_mode(s));
             ensure(left == right, "F1 reserve row disagrees with history");
         } else {
             settle(expected, ant.stage, s.m.now); settle(actual, ant.stage, s.m.now);

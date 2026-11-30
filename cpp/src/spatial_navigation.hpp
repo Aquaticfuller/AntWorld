@@ -4,6 +4,15 @@
 #include "ecological_internal.hpp"
 
 namespace antworld::detail {
+inline constexpr std::array<double,4> surface_yield_strides_m{.001,.002,.003,.004};
+inline constexpr std::array<double,3> entrance_approach_fractions{.75,.5,.25};
+inline constexpr double depot_alignment_limit_m=.0005;
+
+inline bool depot_alignment_leg(PositionM from,PositionM to,PositionM depot,double quantum,const WorldConfig& config) {
+    return from.y==to.y && to.y!=depot.y && within_contact(from,depot,config) && within_contact(to,depot,config) &&
+        !within_distance(from,to,quantum,true) && within_distance(from,to,depot_alignment_limit_m,true);
+}
+
 inline bool mixed_navigation(const auto& s) {
     return s.config.continuous_spatial_motion && s.surface && s.geometry;
 }
@@ -44,12 +53,33 @@ inline bool at_worked_site(const auto& s,EntityId id,PositionM site) {
         dig->second.path_size && within_contact(site,physical(dig->second.path[0],s.geometry->config),s.config);
 }
 
+inline bool pure_water_stock(FoodMass food) {
+    return food.water_ug && food.total_ug()==food.water_ug;
+}
+inline bool liquid_food_source(const auto& s,FoodMass food) {
+    return food.water_ug && (food.carbs_ug || (foraging_supply(s) && pure_water_stock(food)));
+}
+inline bool experienced_liquid_collector(const auto& s,EntityId id) {
+    const auto trip=s.foragers.find(id);
+    if (trip==s.foragers.end() || !trip->second.collections || !trip->second.last_collected.value) return false;
+    const auto source=s.foods.index.find(trip->second.last_collected);
+    if (source==s.foods.index.end()) return false;
+    const auto food=s.foods.rows[source->second].initial;
+    return liquid_food_source(s,food);
+}
+
+inline bool paid_liquid_sample(const auto& s,const WorldEvent& fact) {
+    return fact.kind==FactKind::CargoIngested && fact.resource.value &&
+        (fact.transferred.carbs_ug || (reachable_refill(s) && fact.transferred.water_ug));
+}
+
 inline bool private_sampling_trip(const auto& s,const AntState& ant) {
     if (!worked_exit(s)) return false;
     const auto link=s.connectors.find(ant.id);
     const auto home=s.colonies.rows[s.colonies.index.at(ant.colony)].nest_position;
-    return link!=s.connectors.end() && !within_contact(link->second.points[0],home,s.config) &&
-        at_worked_site(s,ant.id,link->second.points[0]);
+    if (link==s.connectors.end() || within_contact(link->second.points[0],home,s.config)) return false;
+    return at_worked_site(s,ant.id,link->second.points[0]) ||
+        (reachable_refill(s) && experienced_liquid_collector(s,ant.id));
 }
 
 // The taste and origin of this worker's last trip survive a local feeding
@@ -63,7 +93,9 @@ inline std::optional<PositionM> remembered_liquid_berth(const auto& s,const AntS
         trip->second.path_size!=1 || !trip->second.last_collected.value ||
         !trip->second.collections || ant.position.y>=navigation_height(s)) return {};
     const auto food=s.foods.index.find(trip->second.last_collected);
-    if (food==s.foods.index.end() || !s.foods.rows[food->second].initial.carbs_ug) return {};
+    if (food==s.foods.index.end()) return {};
+    const auto stock=s.foods.rows[food->second].initial;
+    if (foraging_supply(s) ? !liquid_food_source(s,stock) : !stock.carbs_ug) return {};
     return route->second.points[0];
 }
 

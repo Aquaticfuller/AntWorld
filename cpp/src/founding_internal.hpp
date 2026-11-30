@@ -33,12 +33,13 @@ inline FoodMass social_crop_intake(const auto& s,const AntState& ant,const Physi
     const auto& trip=s.foragers.at(ant.id);
     if (!trip.enabled || !trip.last_collected.value) return {};
     const auto stock=s.foods.rows[s.foods.index.at(trip.last_collected)].initial;
-    if (!stock.carbs_ug || !stock.water_ug) return {};
+    if (!liquid_food_source(s,stock)) return {};
     const auto& cargo=ant.carried_food;
     const bool inbound=s.connectors.contains(ant.id) && s.connectors.at(ant.id).returning;
     // A purely liquid last portion retains its return itinerary in the
     // connector before the external load disappears.
-    if (!inbound && !cargo.protein_ug && !private_sampling_trip(s,ant)) return {};
+    if (!inbound && !cargo.protein_ug && !private_sampling_trip(s,ant) &&
+        !(foraging_supply(s) && pure_water_stock(stock))) return {};
     const auto filled=p.crop.carbs_ug+p.crop.water_ug;
     const auto room=p.config.crop_capacity_ug-p.crop.total_ug();
     const FoodMass liquid{cargo.carbs_ug,0,cargo.water_ug,0};
@@ -221,11 +222,75 @@ inline void validate_founding(const FoundingProfile& f) {
     (void)integrate_founding(f.water_ug_per_day, duration(f.maintenance_floor), carry);
 }
 
-inline void settle_founding(const FoundingProfile& f, PhysiologyState& p, FoundingReserve& r, LifeStage stage,
-                            bool queen, SimTime at) {
+inline std::uint64_t crop_for_sharing(const FoundingProfile&, const PhysiologyState&, bool);
+inline std::uint64_t deficit(std::uint64_t required,std::uint64_t owned);
+enum class CropUptakeMode { Pulse, Elapsed, Regulated };
+inline CropUptakeMode crop_uptake_mode(const auto& world) {
+    if (foraging_supply(world)) return CropUptakeMode::Regulated;
+    return rate_limited_uptake(world) ? CropUptakeMode::Elapsed : CropUptakeMode::Pulse;
+}
+struct CropFlow {
+    FoodMass taken;
+    std::uint64_t released_water_ug{};
+    bool operator==(const CropFlow&) const = default;
+};
+inline constexpr std::uint64_t integrated_crop_uptake=UINT64_C(1)<<16;
+inline bool crop_uptake_fact(const WorldEvent& e) {
+    return e.kind==FactKind::PhysiologyUpdated && e.payload==integrated_crop_uptake;
+}
+inline bool valid_crop_uptake_fact(const WorldEvent& e,bool regulated) {
+    return e.actor.value && e.colony.value && !e.source.value && !e.resource.value &&
+        (!e.random_value || (regulated && e.stage==LifeStage::Adult && e.random_value<=e.transferred.water_ug)) &&
+        (e.stage==LifeStage::Larva || e.stage==LifeStage::Adult) && e.outcome==Outcome::Success &&
+        e.action==DiagnosticAction::Record && e.transferred.total_ug() && !e.transferred.other_ug &&
+        (e.stage==LifeStage::Larva || !e.transferred.protein_ug);
+}
+
+// ENGINEERING_FIXTURE. The original rates limit elapsed-time flow from food
+// that is already present. Record whole micrograms and keep the sub-unit
+// remainder. This is a compartment model with finite body capacity.
+inline CropFlow integrate_crop(const FoundingProfile& f, PhysiologyState& p, LifeStage stage,
+                               bool queen, SimTime elapsed, bool regulated) {
+    if (!elapsed.milliseconds || (stage!=LifeStage::Adult && stage!=LifeStage::Larva)) return {};
+    const auto& c=p.config;
+    const auto share=stage==LifeStage::Adult && !queen ? crop_for_sharing(f,p,false) : 0;
+    const auto flow=[&](std::uint64_t crop, std::uint64_t room, std::uint64_t rate, std::uint64_t& remainder) {
+        if (!crop) { remainder=0; return std::uint64_t{}; }
+        return std::min({crop,room,pulse_allowance(rate,elapsed,remainder)});
+    };
+    CropFlow flux;
+    auto& dose=flux.taken;
+    dose.carbs_ug=flow(p.crop.carbs_ug-share,(c.energy_capacity_nj-p.body_energy_nj)/c.carbohydrate_yield_nj_per_ug,
+                      c.carb_absorption_ug_per_s,p.carb_remainder);
+    const auto hydration_room=c.hydration_capacity_ug-p.hydration_ug;
+    auto water_room=hydration_room;
+    if (regulated && stage==LifeStage::Adult) {
+        // ENGINEERING_FIXTURE. Finite throughput through the digestive tract.
+        // Keep one mouthful available for sharing. Water in excess of body
+        // capacity passes to the existing unrecovered-water ledger.
+        const auto keep=std::min(c.crop_capacity_ug,c.transfer_limit_ug);
+        water_room=std::max(hydration_room,deficit(p.crop.water_ug,keep));
+    }
+    dose.water_ug=flow(p.crop.water_ug,water_room,c.water_absorption_ug_per_s,p.water_remainder);
+    flux.released_water_ug=deficit(dose.water_ug,hydration_room);
+    if (stage==LifeStage::Larva)
+        dose.protein_ug=flow(p.crop.protein_ug,c.larval_protein_requirement_ug-p.tissue_protein_ug,
+                            c.protein_absorption_ug_per_s,p.protein_remainder);
+    p.crop=subtract(p.crop,dose);
+    p.oxidized_carbs_ug=add(p.oxidized_carbs_ug,dose.carbs_ug);
+    p.body_energy_nj=add(p.body_energy_nj,multiply(dose.carbs_ug,c.carbohydrate_yield_nj_per_ug));
+    p.hydration_ug=add(p.hydration_ug,dose.water_ug-flux.released_water_ug);
+    p.lost_water_ug=add(p.lost_water_ug,flux.released_water_ug);
+    p.tissue_protein_ug=add(p.tissue_protein_ug,dose.protein_ug);
+    return flux;
+}
+
+inline CropFlow settle_founding(const FoundingProfile& f, PhysiologyState& p, FoundingReserve& r, LifeStage stage,
+                                bool queen, SimTime at, CropUptakeMode mode=CropUptakeMode::Pulse) {
     if (at < p.updated_at) throw std::logic_error("F1 physiology time reversal");
-    if (stage == LifeStage::Dead) return;
-    const auto dt = static_cast<std::uint64_t>(at.milliseconds-p.updated_at.milliseconds);
+    if (stage == LifeStage::Dead) return {};
+    const SimTime elapsed{at.milliseconds-p.updated_at.milliseconds};
+    const auto dt = static_cast<std::uint64_t>(elapsed.milliseconds);
     const auto rates = founding_rates(f, p, stage, queen);
     const auto used = std::min(p.body_energy_nj, integrate_founding(rates.energy, dt, r.energy_remainder));
     const auto lost = std::min(p.hydration_ug, integrate_founding(rates.water, dt, r.water_remainder));
@@ -238,6 +303,7 @@ inline void settle_founding(const FoundingProfile& f, PhysiologyState& p, Foundi
         p.stage_progress.milliseconds += std::min(remaining, static_cast<std::int64_t>(dt));
     }
     p.updated_at = at;
+    return mode==CropUptakeMode::Pulse ? CropFlow{} : integrate_crop(f,p,stage,queen,elapsed,mode==CropUptakeMode::Regulated);
 }
 
 inline SimTime next_founding_physiology(const FoundingProfile& f, const PhysiologyState& p, const FoundingReserve& r,
@@ -378,7 +444,7 @@ inline FoundingDeadline founding_deadline(const auto& s,const PhysiologyState& p
     const auto new_inputs=[&](std::int64_t dt) {
         auto future=p;
         auto reserve=r;
-        settle_founding(f,future,reserve,stage,queen,after(p.updated_at,dt));
+        settle_founding(f,future,reserve,stage,queen,after(p.updated_at,dt),crop_uptake_mode(s));
         return founding_need_inputs(s,future,reserve,stage,queen)&~current;
     };
     auto right=ordinary.milliseconds-p.updated_at.milliseconds-1;

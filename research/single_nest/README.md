@@ -121,6 +121,264 @@ Direct black garden ant studies support claustral founding, active maternal care
 
 ## Test sustained supply
 
+**Reachable meal offers · Physics 142** applies the same two-body route
+check at selection and execution. A worker can choose another local
+action when the first leg belongs to its intended recipient. A paired
+seed-2 replay restored some sugar intake. Dehydration remained in that
+replay. [Supply recovery and limits](SURFACE_SUPPLY_RECOVERY.md)
+
+**Chamber return step-aside · Physics 141** admits a supported downward
+step by an idle blocker when the existing horizontal yield cannot clear
+the next leg. In the paired cut the sugar carrier descended two more
+checked steps. The first six hours recorded no oral delivery from that
+carrier. [Supply recovery and limits](SURFACE_SUPPLY_RECOVERY.md)
+
+**Yield at a blocked entrance · Physics 140** lets a waiting worker make
+room when its proposed move is blocked and a locally visible loaded
+worker is already on the upper return route. The witnessed carrier
+descended and paid a 100 µg mouth-to-mouth sugar transfer to the queen.
+This is an opt-in experiment. The same-state replay and the independent
+day-zero experiments are reported separately.
+[Supply recovery and limits](SURFACE_SUPPLY_RECOVERY.md)
+
+**Yield while waiting to dig · Physics 132** lets a worker that has no paid
+digging action, no soil parcel and no other physical work make room for a
+locally sensed loaded return. Actual soil work and transport retain their
+normal action ownership.
+
+**Finish the refill approach · Physics 131** gives a completed local refill
+move its own follow-up review. A standing recruitment cue cannot send the
+worker straight back to the handoff during that review. A new cue and
+other local needs can still be checked by their own wake.
+
+**Clear a feeding passage · Physics 130** gives a worker stalled on a local
+return a chance to make a checked sidestep for a nearby meal. The donor and
+foundress must still walk, meet at the mouth, and pay for the actual
+transfer. Start a new world with this model to compare it against earlier
+versions. Existing saves retain their own model.
+
+**Drinking after a blocked departure · Physics 157** lets an idle
+worker abandon a physically blocked underground departure when it can
+reach a sensed wick. A paid drink and ordinary oral contact can bring
+water to the foundress. The seed-2 terminal replay is documented in
+[Surface traffic and founding supply recovery](SURFACE_SUPPLY_RECOVERY.md).
+
+**Crop-loaded entrance yielding · Physics 156** also lets a worker
+with a paid liquid crop yield at the surface when a proposed return
+step is occupied. The sidestep must clear the existing inward sweep
+of a locally sensed worker. Both workers retain their own route and
+food. The paired replay, including actual oral water receipt, is in
+[Surface traffic and founding supply recovery](SURFACE_SUPPLY_RECOVERY.md).
+
+**Find room near the wick · Physics 155** adds a checked short step
+when the foundress senses the wet wick and the complete mouth route
+is blocked. She can recheck access after moving. Drinking and worker
+feeding still debit their real sources.
+
+**Local food and return paths · Physics 154** lets a sensed food cue
+use a collision-checked landing within its next local step. On a
+blocked return, a worker that collected food can reach an earlier,
+currently accessible bend of its own trace. The connector and actual
+oral transfer still run through the ordinary checks. See
+[the two-part replay](SURFACE_SUPPLY_RECOVERY.md#food-approach-and-a-reachable-return-trace).
+
+**Local clearance at food contact · Physics 153** checks room for the
+loaded body when a worker reaches the food. A blocked worker can take a
+local collision-checked step and try collection from the new stance.
+Ordinary approaches to food still use the previous route checks.
+[The paired controls](SURFACE_SUPPLY_RECOVERY.md#room-to-pick-up-food)
+include the broader Physics 152 experiment and its failed first trip.
+
+**Cross-level sugar handoff · Physics 151** also checks a supported
+change of height when a worker at another level can pay a real sugar
+request from the foundress. The contact and crop debit remain required.
+[The matched replay](SURFACE_SUPPLY_RECOVERY.md#sugar-delivery-across-a-supported-change-of-height)
+records the half-millimeter step and the first paid dose.
+
+**Entrance queue clearance · Physics 150** also handles a blocked
+returner that has reached the connector's exact entrance. A marked
+surface sidestep keeps the connector cursor in place. A nearby body
+segment can provide a cue when the terrain obscures the worker's mouth.
+[The paired replays](SURFACE_SUPPLY_RECOVERY.md#local-entrance-clearance-at-and-below-the-raster)
+follow two seed-2 entrance queues through real return and feeding.
+
+**Loaded entrance clearance · Physics 149** lets a loaded returner
+step aside before its first committed inward leg when its body blocks
+the next visible worker on the connector. The same collision checks
+apply, and it keeps its cargo and route. The paired seed-3 replay in
+[the supply study](SURFACE_SUPPLY_RECOVERY.md#loaded-worker-waiting-at-an-uncommitted-entrance)
+records the resumed descent and the sugar gift to the foundress.
+
+**Shaft lip clearance · Physics 148** lets a surface returner yield
+to the checked level step of a worker near the top of the shaft.
+The matched seed-2 replay records a real sidestep, an underground
+return and a paid sugar transfer. Select this candidate under
+**Colony setup**. [Supply recovery replays and limits](SURFACE_SUPPLY_RECOVERY.md)
+
+**Return passage clearance · Physics 147** lets a returner with no
+external cargo backtrack along its own connector after a blocked
+review. The move must pass the normal terrain, support and body checks.
+The paired replay shows resumed exterior pickup, an actual return
+and water delivered by mouth. Select this candidate under **Colony setup**.
+[Supply recovery replays and limits](SURFACE_SUPPLY_RECOVERY.md)
+
+**Reachable surface food · Physics 146** checks actual clearance when a
+forager senses a resource in its current raster cell. The matched
+experiment records a new pickup, intake from cargo, return and a
+positive sugar-and-water transfer to the queen. Select this opt-in model
+under **Colony setup**. [Supply recovery replays and limits](SURFACE_SUPPLY_RECOVERY.md)
+
+**Return with owned sugar · Physics 145** lets a feeder-blocked worker
+return with sugar it already holds in its crop, even if its latest
+pickup was plain water. The seed-2 matched replay confirms a real return
+and 288 µg of oral sugar delivered by that worker. This model is an
+opt-in candidate under **Colony setup**.
+[Supply recovery replays and limits](SURFACE_SUPPLY_RECOVERY.md)
+
+**Chamber passage clearance · Physics 143** lets an idle worker clear a
+horizontal return leg with a supported upward motion when no lateral
+berth is open. The matched seed-2 replay shows food delivery followed by
+actual mouth contact and absorption. **Checked climb for refill · Physics
+144** additionally checks for an executable departure before a worker
+with a partial sugar crop climbs toward its remembered berth. Select
+either model under **Colony setup**. Use seed **2**, **Nearby food and
+water** and the wetted wick for the supply study. The existing default
+and earlier saved worlds keep their own physics.
+[Supply recovery replays and limits](SURFACE_SUPPLY_RECOVERY.md)
+
+**Cross-level water handoff · Physics 138** lets a worker with a payable
+water offer find a supported route to a thirsty foundress when the planar
+approach is blocked. It keeps the ordinary contact and resource checks.
+The matched seed-2 experiment records the initial 12 µg gift after the
+real 0.25 mm lift. [Supply recovery and limits](SURFACE_SUPPLY_RECOVERY.md)
+
+**Checked refill departure · Physics 137** checks an alternative wall
+stance during an actual refill continuation. At the seed-2 conflict it
+replaces repeated floor returns with a legal step to a usable departure
+position. This is an opt-in engineering experiment. The same-state
+replay and day-zero runs have separate evidence.
+[Supply recovery and limits](SURFACE_SUPPLY_RECOVERY.md)
+
+**Checked route to the wick · Physics 135** uses a bounded, body-checked
+route to the wick for a worker responding to a local water need. It can
+reach and debit the finite wick where the original approach kept reversing.
+[Replay and longer observations](SURFACE_SUPPLY_RECOVERY.md)
+
+**Adjust the unloading stance · Physics 134** lets a worker with paid dry
+food try a short body-checked approach to the same depot when its last
+step is blocked. A seed-2 replay shows actual placement of 126 µg of dry
+protein, followed by 276 µg of crop sugar transferred to the foundress.
+[Replay and longer observations](SURFACE_SUPPLY_RECOVERY.md)
+
+**Clear an opposing shaft queue · Physics 133** adds a supported retreat
+when two workers are stopped in opposite directions on a shaft and the
+climbing worker cannot yield sideways. It uses the existing paid movement
+and mouth-to-mouth transfer. In the matched replay a worker descended and
+transferred 287 µg of carbohydrate after the other worker retreated.
+[Replay and longer observations](SURFACE_SUPPLY_RECOVERY.md)
+
+**Yield inside the chamber · Physics 129** lets an incoming worker near
+its own berth yield when it blocks another paid return and has no active
+move or external load.
+
+**Clear the route to the wick · Physics 128** allows the foundress to sense
+the wick near her head. A worker stalled close to its own chamber berth can
+make a checked sidestep when it opens a drinking route. The foundress still
+walks to the wick and debits its finite water at contact.
+
+**Approach a blocked entrance · Physics 127** tests the clear prefix of a
+return leg to a known entrance when the full segment is blocked by another
+body. The worker keeps the actual cargo and connector until arrival.
+
+**Yield across the entrance · Physics 126** lets a returning worker sidestep
+when its body blocks a visible worker climbing into the surface entrance.
+The move preserves both workers' known routes, uses the existing collision
+and time checks, and may still leave other legs of the delivery blocked.
+
+**Back away from a blocked passage · Physics 125** tests a short, body-checked
+retreat along a worker's own passage. The worker can finish that retreat
+before choosing new local work when the ordinary forward and reverse
+steps both fail. The model includes the Physics 124 traffic yield rule.
+
+**Yield in the nest passage · Physics 124** is an opt-in test of a local
+traffic conflict. A worker that has stopped on its outward passage can use
+the existing body-checked sidestep to make room for a nearby loaded return.
+A paired replay follows the departing worker, the loaded return, the protein
+delivery and the subsequent mouth-to-mouth carbohydrate transfer.
+[Supply replays and continuation results](SURFACE_SUPPLY_RECOVERY.md)
+
+**Turn toward the wick · Physics 123** tests a separate occlusion. If the
+usual approach fails, the foundress can take a short legal step that turns
+her mouth toward the existing finite wick. The ordinary source ledger
+records any water she actually takes.
+
+**Wet wick access · Physics 122** is an opt-in treatment for tested local
+water blockages. A worker can clear a reachable drinking stance for a
+nearby dehydrating foundress. A matched replay records the worker
+sidestepping, the queen walking to the wick and the actual water debit.
+The long-run supply experiment is separate from that replay.
+
+**Return lane yielding · Physics 121** allows a blocked returning carrier
+to make a short local sidestep without losing its return trace.
+**Blocked entrance return ·
+Physics 120** separately tests an existing paid crop returning down a
+usable entrance when all surface steps from that entrance are blocked.
+The two treatments retain separate compact and SQLite model identities.
+Use the same nearby feeder and wet wick when comparing them with
+Physics 119. [Matched replays and long-run evidence](SURFACE_SUPPLY_RECOVERY.md)
+
+**Local water cue · Physics 119** is an opt-in treatment for interrupted
+foundress supply. **Stable chamber floor route · Physics 117** gives a
+descending worker a stable floor target. **Complete mouth-to-mouth feeding
+· Physics 118** lets an adult donor finish a scheduled gift while contact
+holds. Physics 119 also lets a worker seek a payable wick sip when it
+senses the foundress's water need from a nearby part of her body. Review
+both the successful local replays and the remaining long-run results in
+the [supply recovery report](SURFACE_SUPPLY_RECOVERY.md).
+
+**Chamber floor delivery · Physics 116** includes the checked liquid-return
+routes, wick access and refill changes. A returning worker that reaches the
+chamber floor can leave a blocked connector from a checked feeding berth.
+It still needs to reach mouth contact before transferring any liquid.
+**Reachable wick intake · Physics 115** isolates the queen's wick priority.
+
+**Verified refill departure · Physics 114** is an opt-in version of the
+seed-2 supply recovery experiment. A worker can continue a refill when a
+checked local step reaches a usable departure instead of repeatedly climbing
+up and down the same wall. Choose **Nearby feeder · 1.5 mg carbohydrate/day
+for 730 days** and **Protected wick · 1.5 mL of water** to use the trial
+fixture.
+[Matched replays and continuation evidence](SURFACE_SUPPLY_RECOVERY.md)
+
+**Liquid crop entrance clearance · Physics 113** extends local yielding at
+the entrance to workers carrying paid liquid in their crops.
+**Shaft to chamber food return · Physics 112** allows a checked chamber
+handoff and a paid local wick sip for an observable water shortage.
+
+**Surface traffic and food return · Physics 111** adds locally checked
+alternate approaches for blocked surface traffic and body-scale clearance for
+inbound carriers. The [supply recovery report](SURFACE_SUPPLY_RECOVERY.md)
+records the seed-2 starvation replays and matched controls.
+
+**Chamber descent and feeding · Physics 109** continues the supply trial
+with a supported route from the chamber ceiling to the floor. The
+[chamber return report](CHAMBER_FLOOR_RETURN.md) records the paired
+seed-2 replay and the segmented 730-day procedure.
+
+**Chamber descent and refill routing · Physics 110** also resolves
+conflicting approaches to a familiar refill berth and a depleted depot.
+
+**Local feeding approach and food supply · Physics 108** is the opt-in
+continuation experiment for seed 2. It connects paid liquid intake,
+local recruitment, a physically reachable food choice and an approach to
+the queen's mouth. In **Save and load**, the `physics-108-seed-2-day-0`
+compact save starts with one queen. The `physics-108-seed-2-matched-cut-day-45`
+save starts after the first worker has collected food. It is a matched
+experimental continuation from a Physics 107 state. Choose **Worker feeds
+the queen** and **Next occurrence** to inspect the next real transfer.
+The [supply-cycle report](FOUNDING_SUPPLY_CYCLE.md) gives the matched
+results, control runs and reproduction commands.
+
 The **Local water and repeat foraging · Physics 47** option under **Colony
 setup** opens a separate model for testing sustained supply. Select **Extended
 supply · 730 days** and **Protected wick · 1.5 mL of water** to reproduce the

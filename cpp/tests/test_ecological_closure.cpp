@@ -1,5 +1,6 @@
 #include "ecological_recruitment_fixture.hpp"
 #include "wp6b_fixture.hpp"
+#include "../src/founding_internal.hpp"
 #include "../src/surface_internal.hpp"
 #include "antworld/storage/store.hpp"
 #include <algorithm>
@@ -82,6 +83,43 @@ void local_causality() {
                 !has(b,FactKind::FoodDelivered,receiver),"disabled response activated the worker");
         require(!has(c,FactKind::FoodDelivered,receiver),"depleted food reappeared");
     }
+}
+
+void crop_water_flow() {
+    const FoundingProfile profile;
+    PhysiologyState start;
+    start.crop={20,0,980,0};
+    start.body_energy_nj=start.config.energy_capacity_nj;
+    start.hydration_ug=start.config.hydration_capacity_ug-25;
+    const auto uptake=[&](PhysiologyState& p, LifeStage stage, SimTime elapsed, bool regulated) {
+        return detail::integrate_crop(profile,p,stage,true,elapsed,regulated);
+    };
+
+    auto old=start;
+    const auto limited=uptake(old,LifeStage::Adult,{1000},false);
+    require(limited.taken.water_ug==25 && !limited.released_water_ug && old.crop.water_ug==955,
+            "legacy hydration capacity changed");
+
+    auto regulated=start;
+    const auto flow=uptake(regulated,LifeStage::Adult,{1000},true);
+    require(flow.taken==FoodMass{0,0,100,0} && flow.released_water_ug==75 &&
+            regulated.hydration_ug==regulated.config.hydration_capacity_ug &&
+            regulated.crop==FoodMass{20,0,880,0} && regulated.lost_water_ug==75,
+            "adult crop turnover did not account for body and released water");
+
+    auto split=start;
+    (void)uptake(split,LifeStage::Adult,{449},true);
+    (void)uptake(split,LifeStage::Adult,{551},true);
+    require(split==regulated,"crop turnover changed under split integration");
+    (void)uptake(regulated,LifeStage::Adult,{20'000},true);
+    require(regulated.crop.water_ug==regulated.config.transfer_limit_ug &&
+            start.crop.water_ug+start.hydration_ug==
+                regulated.crop.water_ug+regulated.hydration_ug+regulated.lost_water_ug,
+            "adult turnover drained the sharing allowance or lost the water ledger");
+
+    auto larva=start;
+    const auto larval_flow=uptake(larva,LifeStage::Larva,{1000},true);
+    require(larval_flow==limited && larva==old,"adult excess-water rule changed larval uptake");
 }
 
 void authority() {
@@ -319,6 +357,7 @@ int main(int argc,char** argv) {
         if (name=="trail") trail_evidence();
         else if (name=="exposure") exposure_decay();
         else if (name=="scout") local_causality();
+        else if (name=="crop_water_flow") crop_water_flow();
         else if (name=="restore") authority();
         else if (name=="activity") paid_motion();
         else if (name=="soil") soil_handling();

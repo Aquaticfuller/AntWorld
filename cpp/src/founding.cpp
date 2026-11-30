@@ -83,7 +83,7 @@ std::optional<FoundingReserve> WorldRuntime::query_founding(AntRef ref) const {
     auto reserve = s.founding_reserves.at(ref.id);
     auto p = s.physiology.at(ref.id);
     const auto stage = s.ants.get(s.ants.index.at(ref.id)).stage;
-    settle_founding(s.founding->profile, p, reserve, stage, founding_foundress(ref.id), s.m.now);
+    settle_founding(s.founding->profile,p,reserve,stage,founding_foundress(ref.id),s.m.now,crop_uptake_mode(s));
     return reserve;
 }
 

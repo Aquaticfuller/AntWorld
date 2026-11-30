@@ -8,6 +8,12 @@
 
 namespace antworld {
 using namespace detail;
+namespace {
+bool closer_to_refill_berth(PositionM from,PositionM to,PositionM berth) {
+  const auto gap=[&](PositionM site) { return std::llround(portable_care_distance(site,berth)*1e6); };
+  return gap(to)<gap(from);
+}
+}
 void WorldRuntime::set_autonomy(AntRef ref, bool enabled) {
   Transaction tx(*state_, limits_);
   change_autonomy(tx, ref, enabled);
@@ -121,6 +127,7 @@ std::optional<MealAccess> WorldRuntime::query_meal_access(AntRef ref,bool extend
       if (wick_probe && !d.at_wick) {
           const auto step=wick_approach(a,*wick);
           if (step!=a.position) d.wick_first_step=step;
+          else d.wick_first_step=wick_turn_step(a,*wick);
       }
   }
   d.payable_sugar_ug=founding_gift_supply(s.founding->profile,p).carbs_ug;
@@ -252,7 +259,8 @@ void WorldRuntime::notify_intake_clearance(Transaction& tx,const AntState& worke
     const auto tip=query_body(ref)->mouth_m;
     if (!within_distance(mouth,tip,reach,true) || !spatially_clear(mouth,tip)) continue;
     if (const auto wick=local_wick_contact(queen,*query_physiology(ref))) {
-      if (mouth_at_supply(queen,depot_mouth_target(queen,*wick)) || wick_approach(queen,*wick)!=queen.position)
+      if (mouth_at_supply(queen,depot_mouth_target(queen,*wick)) || wick_approach(queen,*wick)!=queen.position ||
+          wick_turn_step(queen,*wick))
         request_autonomy_review(tx,queen.id,thirst_wake);
     }
     if (mouth_clearance(s)) {
@@ -287,9 +295,9 @@ bool WorldRuntime::notify_refill_progress(Transaction& tx,const AntState& before
   const auto p=*query_physiology({s.world,worker.id});
   if (p.config.crop_capacity_ug-p.crop.total_ug()<p.config.transfer_limit_ug) return false;
   const auto berth=s.connectors.at(worker.id).points[0];
-  const auto gap=[&](PositionM site) { return std::llround(portable_care_distance(site,berth)*1e6); };
-  if (gap(worker.position)>=gap(before.position)) return false;
-  request_autonomy_review(tx,worker.id,local_stimulus_wake);
+  if (!closer_to_refill_berth(before.position,worker.position,berth) &&
+      !(checked_refill_launch(s) && can_forage(worker))) return false;
+  request_autonomy_review(tx,worker.id,refill_continuation(s) ? refill_arrival_wake : local_stimulus_wake);
   return true;
 }
 void WorldRuntime::resolve_autonomy_wakes(
@@ -326,6 +334,22 @@ void WorldRuntime::resolve_autonomy_wakes(
     Choice choice{};
     choice.event = wake;
     choice.behavior = p.behavior;
+    if (complete_oral_offer(s) && p.active_work && p.behavior_event.value && *p.active_work==p.behavior_event) {
+      const auto pending=s.queue_index.find(p.behavior_event);
+      if (pending!=s.queue_index.end()) {
+        const auto& action=s.queue.at(pending->second);
+        if (action.kind==ScheduledEvent::Kind::Trophallaxis) {
+          const auto recipient=query_ant({s.world,EntityId{action.payload}});
+          // A local review can arrive just after the approach has reserved
+          // a meal. Let the finite bout pay or fail at its existing boundary.
+          if (recipient && recipient->stage==LifeStage::Adult && meal_in_reach(ant,*recipient)) {
+            inspect_decision(wake,{},1,static_cast<std::uint64_t>(choice.behavior));
+            choices.push_back(std::move(choice));
+            continue;
+          }
+        }
+      }
+    }
     const auto &colony = s.colonies.rows[s.colonies.index.at(ant.colony)];
     const auto buffer = s.ecological && s.ecological->founding_habitat ?
         s.ecological->founding_habitat->pantry_buffer_ug : 0;
@@ -359,24 +383,76 @@ void WorldRuntime::resolve_autonomy_wakes(
       if (const auto reserve=query_founding({s.world,ant.id}))
         urgent=founding_resupply_shortfall(s.founding->profile,p,*reserve,false,timing->check_interval).total_ug()!=0;
     }
+    const auto* stopped_connector=[&]() -> const SurfaceConnector* {
+      if (!connector_yield(s) || ant.caste!=Caste::Worker || p.behavior!=IndividualBehavior::Forage ||
+          ant.carried_food.total_ug() || s.carriers.contains(ant.id)) return nullptr;
+      const auto route=s.connectors.find(ant.id);
+      if (route==s.connectors.end()) return nullptr;
+      const auto& link=route->second;
+      const auto& forage=s.foragers.at(ant.id);
+      // ENGINEERING_FIXTURE. An outbound worker that has yet to reach the
+      // surface can give up the blocked departure. Keep its crop and prior
+      // route memory. The existing yield action checks the nearby carrier
+      // and pays for the sidestep before releasing the space.
+      return forage.enabled && forage.mode==BehaviorMode::Rest && forage.path_size==1 &&
+          (!link.returning || wick_passage(s)) && link.cursor && link.cursor+1<link.size &&
+          ant.position==link.points[link.cursor] ? &link : nullptr;
+    }();
+    const auto* stopped_departure=stopped_connector && !stopped_connector->returning ? stopped_connector : nullptr;
+    const auto* stopped_return=stopped_connector && stopped_connector->returning ? stopped_connector : nullptr;
+    // An inbound worker near its own berth can have stopped against an
+    // occupied leg while blocking a second return. It can yield without
+    // losing the liquid in its crop or moving the other worker.
+    const auto return_yield=chamber_traffic(s) && stopped_return &&
+        within_distance(ant.position,stopped_return->points[0],2*s.config.contact_distance_m,true);
+    const bool free_for_traffic=!care_owned(s,ant.id) && !active_expenditure(p);
+    const bool idle_excavator=[&] {
+      if (!idle_excavation_yield(s) || p.behavior!=IndividualBehavior::Excavate || !free_for_traffic ||
+          ant.carried_food.total_ug() || s.carriers.contains(ant.id) ||
+          excavation==s.excavators.end() || !excavation->second.enabled) return false;
+      const auto action=excavation->second.action;
+      // A task label does not reserve space indefinitely. Keep actual soil
+      // work, displacement and cargo outside this waiting-worker case.
+      return !action.value || s.queue.at(s.queue_index.at(action)).kind==ScheduledEvent::Kind::Rest;
+    }();
+    const bool floor_escape=opposed_connector_yield(s) && stopped_departure &&
+        stopped_departure->points[stopped_departure->cursor+1].y>ant.position.y;
     const auto giving_way = yield_to_loaded(s) &&
-        (ant.caste==Caste::Worker || (sustained_supply(s) && founding_foundress(ant.id))) && stationary && can_switch &&
-        !care_owned(s,ant.id) && !active_expenditure(p) ? carrier_yield_step(ant) : std::nullopt;
+        (ant.caste==Caste::Worker || (sustained_supply(s) && founding_foundress(ant.id))) &&
+        ((stationary && can_switch) || stopped_departure || return_yield || idle_excavator) && free_for_traffic ?
+        carrier_yield_step(ant,floor_escape) : std::nullopt;
+    const auto retreat=connector_backoff(s) && stopped_departure && free_for_traffic && !giving_way ?
+        blocked_departure_step(ant,*stopped_departure) : std::nullopt;
     bool at_wick=false;
+    bool turn_to_wick=false;
     std::optional<PositionM> wick_step;
-    if (sustained_supply(s) && stationary && can_switch && !care_owned(s,ant.id) && !giving_way) {
+    const bool own_wick_priority=wick_intake_priority(s) && founding_foundress(ant.id);
+    // An idle worker below ground can leave a blocked departure to use a
+    // sensed wick. Active motion and externally carried loads stay owned.
+    const bool blocked_wick_departure=blocked_departure_drink(s) && stopped_departure && !active_expenditure(p) &&
+        ant.position.y<s.surface->config.origin_m.y &&
+        !clear_worker_traffic(ant,stopped_departure->points[stopped_departure->cursor+1],body_half(ant.id));
+    if (sustained_supply(s) && ((stationary && can_switch) || blocked_wick_departure) &&
+        !care_owned(s,ant.id) && (!giving_way || own_wick_priority)) {
+      // A queen can take an already legal route to a payable wick when
+      // she has a water shortfall. Traffic still owns all occupied sweeps.
       if (const auto wick=local_wick_contact(ant,p)) {
         at_wick=mouth_at_supply(ant,depot_mouth_target(ant,*wick));
         if (!at_wick) {
           const auto step=wick_approach(ant,*wick);
           if (step!=ant.position) wick_step=step;
+          else {
+            wick_step=wick_turn_step(ant,*wick);
+            turn_to_wick=wick_step.has_value();
+          }
         }
       }
     }
     const bool return_review=wake.payload==completed_return_wake || wake.payload==carbohydrate_delivery_wake;
     const bool stimulated=wake.payload>=local_stimulus_wake;
     const bool need_search=wake.payload==hunger_wake || wake.payload==thirst_wake;
-    const bool focused=stimulated && stimulus_meal_priority(s) && !need_search;
+    const bool cue_review=responsive_foraging(s) && wake.payload==recruitment_wake;
+    const bool focused=stimulated && stimulus_meal_priority(s) && !need_search && !cue_review;
     const bool regular_work=!wake.payload || (stimulated && !focused);
     const bool returned=social_crop(s) && return_review && p.behavior==IndividualBehavior::Forage && foraging_home;
     const bool can_provision=!at_wick && !wick_step && local_founding_feeding(s) && local_founding_provisioning(s,ant.id) &&
@@ -385,14 +461,32 @@ void WorldRuntime::resolve_autonomy_wakes(
     auto food_offer=can_provision ? local_food_offer(ant,true) : std::nullopt;
     const bool can_feed_brood=can_provision && !food_offer &&
         ingredient_min(founding_gift_supply(s.founding->profile,p),local_provisioning_shortfall(ant)).total_ug();
-    if (social_crop(s) && can_provision && !food_offer && !can_feed_brood)
+    const bool checked_local_offers=social_crop(s) && can_provision && !food_offer && !can_feed_brood;
+    if (checked_local_offers)
       food_offer=local_food_offer(ant);
+    // A tentative offer can point at a recipient on a different support
+    // plane. The ordinary mouth approach cannot execute that crossing.
+    const bool already_at_meal=food_offer && food_offer->first==ant.position;
+    const auto floor_return=chamber_floor_return(s) && (stationary || (chamber_arrival(s) && returned)) &&
+        can_provision && !already_at_meal && !can_feed_brood &&
+        experienced_liquid_collector(s,ant.id) ? query_chamber_floor_step({s.world,ant.id}) : std::nullopt;
+    // A stalled return next to its own chamber berth may yield for
+    // drinking. No cargo is dropped and active motion keeps its lease.
+    const bool may_clear_wick=stationary ? can_switch : stopped_return && ant.position.y==colony.nest_position.y &&
+        within_contact(ant.position,stopped_return->points[0],s.config);
     std::optional<PositionM> intake_yield;
-    if (wick_clearance(s) && ant.caste==Caste::Worker && stationary && can_switch &&
-        !urgent && !at_wick && !wick_step && !giving_way && !can_feed_brood &&
+    const bool auxiliary_sip=wick_lane_yield(s) && at_wick && ant.caste==Caste::Worker &&
+        !wick_shortfall(s.founding->profile,p,false);
+    if (wick_clearance(s) && ant.caste==Caste::Worker && may_clear_wick &&
+        !urgent && (!at_wick || auxiliary_sip) && !wick_step && !giving_way && !can_feed_brood &&
         !care_owned(s,ant.id) && !active_expenditure(p)) {
       if (!food_offer) intake_yield=wick_yield_step(ant);
-      if (!intake_yield && mouth_clearance(s)) intake_yield=mouth_yield_step(ant);
+      const bool meal_lane=mouth_passage(s) && return_yield;
+      if (!intake_yield && !at_wick && mouth_clearance(s) && (stationary || meal_lane))
+        intake_yield=mouth_yield_step(ant,meal_lane);
+      // A worker at the wick can make room instead of loading a sip for a
+      // founder who can only reach that same source once the berth clears.
+      if (intake_yield && auxiliary_sip) at_wick=false;
     }
     std::optional<PositionM> chamber_step;
     const auto nursery_arrival_m=founding_nutrition(s)==FoundingNutrition::NurseryArrival ?
@@ -453,7 +547,12 @@ void WorldRuntime::resolve_autonomy_wakes(
         !care_owned(s,ant.id) && !active_expenditure(p) ? local_donor(ant) : std::nullopt;
     // ENGINEERING_FIXTURE: a bounded share of idle local work reviews samples
     // an understocked handoff even when other brood work is simultaneously available.
-    const bool review_exit=departure_review(s) && regular_work && ready &&
+    // A local recovery step resets the generic program clock. A worker
+    // without an exterior route can still inspect the work face between
+    // owned actions, even if several recovery steps followed one another.
+    const bool finding_first_exit=foraging_access(s) && ant.caste==Caste::Worker && stationary && can_switch &&
+        !care_owned(s,ant.id) && !active_expenditure(p) && !s.foragers.contains(ant.id);
+    const bool review_exit=departure_review(s) && regular_work && (ready || finding_first_exit) &&
         ((a.decisions+ant.id.value)%4==0 ||
          (work_face_search(s) && ant.caste==Caste::Worker && s.geometry_edits.empty() &&
           shallow_soil_cap(ant.position)));
@@ -474,13 +573,19 @@ void WorldRuntime::resolve_autonomy_wakes(
       const bool visible=within_distance(mouth,patch,s.care_profile->perception_radius_m,true) &&
           spatially_clear(mouth,patch);
       const auto opened=!s.geometry_edits.empty();
-      const bool refill_fits=refill_crop_room(s) ? p.config.crop_capacity_ug-p.crop.total_ug()>=p.config.transfer_limit_ug :
+      const auto free_crop=p.config.crop_capacity_ug-p.crop.total_ug();
+      // ENGINEERING_FIXTURE. A collector can leave room for a partial liquid
+      // load and refill a low sugar crop before its body exhausts that fuel.
+      const auto refill_room=responsive_foraging(s) ? std::max<std::uint64_t>(1,p.config.transfer_limit_ug/4) :
+          p.config.transfer_limit_ug;
+      const bool refill_fits=refill_crop_room(s) ? free_crop>=refill_room :
                                              p.crop.carbs_ug<p.config.transfer_limit_ug;
       const bool refill_known=familiar_liquid_exit(s,ant) ||
           (remembered_refill(s) && remembered_liquid_berth(s,ant));
       const bool sugar_empty=remembered_refill(s) && !p.crop.carbs_ug;
       // Reserve a refill for a depleted sugar crop or a current shortfall.
       const bool refill_wanted=!demand_refill(s) || sugar_empty ||
+          (responsive_foraging(s) && p.crop.carbs_ug<p.config.transfer_limit_ug && !can_feed_brood && !food_offer) ||
           founding_resupply_shortfall(s.founding->profile,p,s.founding_reserves.at(ant.id),false,
                                       p.config.absorption_period).total_ug()!=0;
       if (refill_wanted && refill_known && refill_fits &&
@@ -494,6 +599,24 @@ void WorldRuntime::resolve_autonomy_wakes(
           refill_trip=foraging_home && can_forage(ant);
           if (!refill_trip && ant.position!=origin) {
             refill_approach=worker_depot_step(ant,origin);
+          }
+        }
+      }
+      // ENGINEERING_FIXTURE. A partial crop refill can conflict with a
+      // return to the floor. Check the departure before climbing. A blocked
+      // climb leaves the worker free to reconsider other local work.
+      if (checked_refill_climb(s) && p.crop.carbs_ug && refill_approach &&
+          refill_approach->y>ant.position.y) {
+        auto stance=ant;
+        stance.position=*refill_approach;
+        if (!can_forage(stance)) {
+          refill_approach.reset();
+          for (const double rise:{.0005,.001,.0015,.002}) {
+            stance.position=snap_micro({ant.position.x,ant.position.y+rise,ant.position.z});
+            if (stance.position.y>=s.surface->config.origin_m.y ||
+                !clear_resting_site(ant,stance.position) || !can_forage(stance)) continue;
+            refill_approach=stance.position;
+            break;
           }
         }
       }
@@ -593,13 +716,72 @@ void WorldRuntime::resolve_autonomy_wakes(
             }
           }
         }
-        if (depleted_handoff && !resupply && !at_depot && !roof_stance) resupply_step=worker_depot_step(ant);
+        // A worker already in its familiar departure area does not abandon
+        // that refill for an empty generic handoff. Otherwise the two reviews
+        // can send it back and forth between those stances after every step.
+        const bool stay_at_refill=refill_handoff(s) && refill_known && refill_wanted && foraging_home;
+        if (depleted_handoff && !resupply && !at_depot && !roof_stance) {
+          if (!stay_at_refill) resupply_step=worker_depot_step(ant);
+          else if (surface_traffic(s) && !refill_trip && !refill_approach && !can_forage(ant)) {
+            // Perceiving a familiar berth is not the same as being able to leave.
+            // Accept a paid repositioning only if it opens a local connector.
+            if (const auto next=worker_depot_step(ant)) {
+              auto stance=ant;
+              stance.position=*next;
+              if (can_forage(stance)) resupply_step=next;
+            }
+          }
+        }
+      }
+      if (finding_first_exit && review_exit && !urgent && !food_offer && !can_feed_brood &&
+          !at_meal && !meal_step && !resupply && !roof_stance && excavation!=s.excavators.end() &&
+          excavation->second.path_size==1 && excavation->second.digs) {
+        const auto face=physical(excavation->second.path[0],s.geometry->config);
+        // Soil removal can leave a partial shaft. Revisit the worker's own
+        // work face while it remains perceptible and still contains soil.
+        if (within_distance(ant.position,face,s.care_profile->perception_radius_m,true) &&
+            spatially_clear(ant.position,face) && shallow_soil_cap(face)) {
+          if (ant.position==face) roof_stance=face;
+          else roof_stance=worker_depot_step(ant,face);
+        }
       }
       if (!resupply && !resupply_step && !roof_stance && (urgent || ready) && (opened || a.knows_depot) &&
           (visible || a.knows_depot) && !foraging_home) {
         // Previously visited stores can cue a search even out of sight.
         // The worker only tastes their inventory after returning to it.
         resupply_step=worker_depot_step(ant);
+      }
+    }
+    bool leaving_from_wall=false;
+    if (refill_wall_departure(s) && floor_return && !returned && !at_meal && !meal_step) {
+      leaving_from_wall=refill_trip;
+      if (!leaving_from_wall && refill_approach) {
+        // A checked departure has priority over sending this worker back
+        // down. A remembered position alone can cause a wall/floor cycle.
+        auto next=ant;
+        next.position=*refill_approach;
+        leaving_from_wall=can_forage(next);
+        // ENGINEERING_FIXTURE. A completed refill leg can lead to a
+        // different starting height on the same reachable wall. Look for a
+        // usable connector before descending or revisiting an old berth.
+        if (!leaving_from_wall && checked_refill_launch(s) && wake.payload==refill_arrival_wake &&
+            !p.crop.carbs_ug && !food_offer) {
+          for (const double rise:{.0005,.001,.0015,.002}) {
+            next.position=snap_micro({ant.position.x,ant.position.y+rise,ant.position.z});
+            if (next.position.y>=s.surface->config.origin_m.y ||
+                !clear_resting_site(ant,next.position) || !can_forage(next)) continue;
+            refill_approach=next.position;
+            leaving_from_wall=true;
+            break;
+          }
+        }
+        // Keep making confirmed progress when the ordinary refill route
+        // takes several legal steps to reach a usable departure stance.
+        if (!leaving_from_wall && multi_leg_refill(s) && wake.payload==refill_arrival_wake &&
+            !p.crop.carbs_ug && !food_offer) {
+          const auto berth=s.connectors.at(ant.id).points[0];
+          leaving_from_wall=closer_to_refill_berth(ant.position,*refill_approach,berth);
+        }
       }
     }
     if (integrated_care(s) && care_owned(s,ant.id)) {
@@ -610,7 +792,7 @@ void WorldRuntime::resolve_autonomy_wakes(
       choice.drink=at_wick;
       choice.resting_site=wick_step;
       choice.transit=CareAct::DepotApproach;
-      choice.meal_steps=s.care_profile->motion->search_steps;
+      if (!turn_to_wick) choice.meal_steps=s.care_profile->motion->search_steps;
       inspect_decision(wake,{},1,static_cast<std::uint64_t>(choice.behavior));
     } else if (solicitation) {
       if (solicitation->first==ant.position) choice.solicitation=solicitation->second;
@@ -625,7 +807,12 @@ void WorldRuntime::resolve_autonomy_wakes(
       choice.resting_site=intake_yield;
       choice.transit=CareAct::NestReposition;
       inspect_decision(wake,{},1,static_cast<std::uint64_t>(choice.behavior));
-    } else if (refill_trip || refill_approach) {
+    } else if (floor_return && !leaving_from_wall) {
+      if (returned) choice.behavior=IndividualBehavior::Rest;
+      choice.resting_site=floor_return;
+      choice.transit=CareAct::DepotApproach;
+      inspect_decision(wake,{},1,static_cast<std::uint64_t>(choice.behavior));
+    } else if ((refill_trip || refill_approach) && !(rate_limited_uptake(s) && (at_meal || meal_step))) {
       if (refill_trip) choice.behavior=IndividualBehavior::Forage;
       else {
         choice.resting_site=refill_approach;
@@ -687,6 +874,10 @@ void WorldRuntime::resolve_autonomy_wakes(
       choice.resting_site=giving_way->first;
       choice.contact_target=giving_way->second;
       choice.transit=CareAct::YieldToCarrier;
+      inspect_decision(wake,{},1,static_cast<std::uint64_t>(choice.behavior));
+    } else if (retreat) {
+      choice.behavior=IndividualBehavior::Rest;
+      choice.resting_site=retreat;
       inspect_decision(wake,{},1,static_cast<std::uint64_t>(choice.behavior));
     } else if (food_search_step) {
       choice.resting_site=food_search_step;
@@ -755,7 +946,7 @@ void WorldRuntime::resolve_autonomy_wakes(
       if (worker_motor(s) && at_depot && !urgent && choice.behavior==IndividualBehavior::Rest)
         choice.resting_site=local_resting_site(ant);
       inspect_decision(wake,local,1,static_cast<std::uint64_t>(choice.behavior));
-    } else if (can_switch && ready && !focused) {
+    } else if (can_switch && (ready || cue_review) && !focused) {
       const auto sample = sample_contacts(
           {s.world, ant.id}, a.decisions ^ UINT64_C(0x45434f4c4f4759));
       choice.sample = {0, sample.candidates_examined, sample.bucket_queries,
@@ -832,7 +1023,10 @@ void WorldRuntime::resolve_autonomy_wakes(
         soil=s.excavators.at(ant.id).digs!=0;
       if (s.long_term && s.long_term->demand_feedback) {
         const auto self=signaled_need(p,ant.stage);
-        forage=forage && (low_pantry || unmet || (self.total_ug() && ingredient_min(stock,self)!=self));
+        const bool spare_collection=responsive_foraging(s) &&
+            p.config.crop_capacity_ug-p.crop.total_ug()>=p.config.transfer_limit_ug &&
+            ((a.decisions+ant.id.value)%4==0 || local_provisioning_shortfall(ant,available).protein_ug);
+        forage=forage && (spare_collection || low_pantry || unmet || (self.total_ug() && ingredient_min(stock,self)!=self));
         const bool exit_work=buffer && !forage_possible &&
             ((at_depot && low_pantry && shallow_soil_cap(ant.position)) ||
              (roof_stance && *roof_stance==ant.position) || (at_dig_origin && low_pantry && shallow_soil_cap(ant.position)));
@@ -880,11 +1074,12 @@ void WorldRuntime::resolve_autonomy_wakes(
         // the instant it leaves a cue. A local responder can still work toward
         // one additional load of carbohydrate above that threshold.
         const bool room_for_recruitment = !buffer || low_pantry || unmet ||
+            (responsive_foraging(s) && p.config.crop_capacity_ug-p.crop.total_ug()>=p.config.transfer_limit_ug) ||
             stock.carbs_ug < buffer ||
             stock.carbs_ug-buffer < ant.carrying_capacity_ug;
-        if (s.ecological && s.ecological->recruitment && forage_possible && !urgent && room_for_recruitment &&
+        if (!foraging_supply(s) && s.ecological && s.ecological->recruitment && forage_possible && !urgent && room_for_recruitment &&
             p.behavior != IndividualBehavior::Forage &&
-            (!s.foragers.contains(ant.id) || !s.foragers.at(ant.id).collections)) {
+            (reachable_refill(s) || !s.foragers.contains(ant.id) || !s.foragers.at(ant.id).collections)) {
           const auto consider=[&](EntityId scout,const auto& cue) {
             if (scout==ant.id || cue.fact<=choice.cue ||
                 s.m.now.milliseconds-cue.time.milliseconds>=s.ecological->cue_lifetime.milliseconds ||
@@ -941,12 +1136,17 @@ void WorldRuntime::resolve_autonomy_wakes(
     } else {
       inspect_decision(wake, {}, 1, static_cast<std::uint64_t>(choice.behavior));
     }
+    // A provisional oral approach can fail when the other body owns the
+    // first leg. Keep the already verified sidestep through this pass.
+    const bool yielding_wick=auxiliary_sip && intake_yield.has_value();
     const bool free_to_offer=!choice.resting_site || (local_founding_feeding(s) &&
+        !yielding_wick &&
         (choice.transit==CareAct::NestReposition || choice.transit==CareAct::EntrancePatrol));
     if (local_traffic(s) && ant.caste==Caste::Worker && can_switch && !urgent && !choice.care && free_to_offer &&
         !care_owned(s,ant.id) && !active_expenditure(p) && (p.behavior==IndividualBehavior::Rest || p.behavior==IndividualBehavior::Paused) &&
         (choice.behavior==IndividualBehavior::Rest || choice.behavior==IndividualBehavior::Paused)) {
-      if (const auto offer=local_food_offer(ant)) {
+      // This decision still uses the same state as the earlier offer search.
+      if (const auto offer=checked_local_offers ? food_offer : local_food_offer(ant)) {
         choice.contact_target=offer->second;
         if (offer->first==ant.position) {
           choice.resting_site.reset();
@@ -976,6 +1176,68 @@ void WorldRuntime::resolve_autonomy_wakes(
         if (within_distance(ant.position,end,s.care_profile->perception_radius_m,true) &&
             clear_worker_site(ant,end,true)) {
           choice.resting_site=end;
+          choice.transit=CareAct::DepotApproach;
+        }
+      }
+    }
+    if (responsive_foraging(s) && regular_work && stationary && can_switch &&
+        !care_owned(s,ant.id) && !active_expenditure(p) && !choice.care && !choice.resting_site &&
+        !choice.drink && !choice.worker_meal && !choice.contact_target.value &&
+        (choice.behavior==IndividualBehavior::Paused || choice.behavior==IndividualBehavior::Rest) &&
+        (urgent || (a.decisions+ant.id.value)%4==0))
+      choice.resting_site=local_scout_step(ant);
+    if (rate_limited_uptake(s) && !foraging_supply(s) && cue_review && ant.caste==Caste::Worker && !foraging_home &&
+        stationary && can_switch && !urgent && !care_owned(s,ant.id) && !active_expenditure(p) &&
+        !choice.care && !choice.resting_site && !choice.drink && !choice.worker_meal &&
+        !choice.contact_target.value && (reachable_refill(s) || !s.foragers.contains(ant.id) || !s.foragers.at(ant.id).collections)) {
+      // Walk toward a locally sensed handoff. Recruitment is still resolved
+      // only at contact, from an accessible departure berth.
+      for (const auto& [scout,cue]:s.recruitment_signals) {
+        if (scout==ant.id || s.m.now.milliseconds-cue.time.milliseconds>=s.ecological->cue_lifetime.milliseconds ||
+            !within_distance(ant.position,cue.position,s.care_profile->perception_radius_m,true) ||
+            !spatially_clear(ant.position,cue.position)) continue;
+        const auto peer=query_ant({s.world,scout});
+        if (!peer || !peer->alive() || peer->colony!=ant.colony) continue;
+        if (const auto step=worker_depot_step(ant,cue.position)) {
+          choice.resting_site=step;
+          choice.transit=CareAct::DepotApproach;
+          break;
+        }
+      }
+    }
+    // Finish checking the just-selected refill berth before considering a
+    // different handoff. A fresh cue can still schedule its own review.
+    if (foraging_supply(s) && wake.payload!=refill_arrival_wake && s.ecological->recruitment && ant.caste==Caste::Worker &&
+        stationary && can_switch && !urgent && !care_owned(s,ant.id) && !active_expenditure(p) &&
+        !choice.drink && !choice.worker_meal && !choice.contact_target.value &&
+        !food_offer && !can_feed_brood && !wick_step && !meal_step && !giving_way && !yielding_wick &&
+        choice.behavior!=IndividualBehavior::Forage && config.forage_weight &&
+        p.config.crop_capacity_ug-p.crop.total_ug()>=p.config.transfer_limit_ug) {
+      EntityId scout;
+      EventId cue_id;
+      for (const auto& [source,cue]:s.recruitment_signals) {
+        if (source==ant.id || cue.fact<=cue_id ||
+            s.m.now.milliseconds-cue.time.milliseconds>=s.ecological->cue_lifetime.milliseconds ||
+            !within_recruitment_range(s,ant.position,cue.position) || !spatially_clear(ant.position,cue.position)) continue;
+        const auto peer=query_ant({s.world,source});
+        if (peer && peer->alive() && peer->colony==ant.colony) { scout=source; cue_id=cue.fact; }
+      }
+      if (cue_id.value) {
+        if (foraging_home && can_forage(ant)) {
+          choice.scout=scout;
+          choice.cue=cue_id;
+          auto response=individual_rng(s.seed ^ UINT64_C(0x524543525549544d),ant.id,a.decisions);
+          if (bounded_draw(response,1000000)<s.ecological->cue_response_ppm) {
+            choice.behavior=IndividualBehavior::Forage;
+            choice.care=false;
+            choice.resting_site.reset();
+            choice.recruited=true;
+          }
+        } else if (const auto step=worker_depot_step(ant)) {
+          // Receive a local signal, then find a berth by the usual route
+          // checks. The cue carries neither a food coordinate nor a route.
+          choice.care=false;
+          choice.resting_site=step;
           choice.transit=CareAct::DepotApproach;
         }
       }

@@ -8,6 +8,16 @@
 
 namespace antworld {
 using namespace detail;
+namespace {
+void record_crop_uptake(auto& tx,const AntState& ant,const CropFlow& flow) {
+    if (!flow.taken.total_ug()) return;
+    WorldEvent f;
+    f.kind=FactKind::PhysiologyUpdated; f.actor=ant.id; f.colony=ant.colony;
+    f.stage=ant.stage; f.position=ant.position; f.payload=integrated_crop_uptake;
+    f.transferred=flow.taken; f.random_value=flow.released_water_ug;
+    tx.fact(f);
+}
+}
 void WorldRuntime::enable_physiology(AntRef ref, const PhysiologySeed& seed, const PhysiologyConfig& config) {
     auto& s = *state_; const auto ant = query_ant(ref);
     if (!ant || !ant->alive() || s.m.now != SimTime{} || s.m.watermark || s.physiology.contains(ref.id))
@@ -42,10 +52,12 @@ void WorldRuntime::enable_physiology(AntRef ref, const PhysiologySeed& seed, con
 void WorldRuntime::synchronize_physiology(Transaction& tx, EntityId id) {
     auto& s = *state_; if (!s.physiology.contains(id)) return;
     auto p = s.physiology.at(id);
-    const auto stage = s.ants.get(s.ants.index.at(id)).stage;
+    const auto ant = s.ants.get(s.ants.index.at(id));
+    const auto stage = ant.stage;
     if (s.founding && s.founding_reserves.contains(id)) {
         auto reserve = s.founding_reserves.at(id);
-        settle_founding(s.founding->profile, p, reserve, stage, founding_foundress(id), s.m.now);
+        record_crop_uptake(tx,ant,settle_founding(s.founding->profile,p,reserve,stage,founding_foundress(id),
+                                               s.m.now,crop_uptake_mode(s)));
         tx.set_founding(id, reserve);
     } else settle(p, stage, s.m.now);
     tx.physiology.set(id, p);
@@ -74,11 +86,13 @@ void WorldRuntime::stop_physiology(Transaction& tx, EntityId id, DeathCause caus
     auto& s = *state_; if (!s.physiology.contains(id)) return;
     auto p = s.physiology.at(id);
     // Lifecycle fixtures may interrupt before the next physiological boundary.
-    const auto stage = s.ants.get(s.ants.index.at(id)).stage;
+    const auto ant = s.ants.get(s.ants.index.at(id));
+    const auto stage = ant.stage;
     if (stage != LifeStage::Dead) {
         if (s.founding && s.founding_reserves.contains(id)) {
             auto reserve = s.founding_reserves.at(id);
-            settle_founding(s.founding->profile, p, reserve, stage, founding_foundress(id), s.m.now);
+            record_crop_uptake(tx,ant,settle_founding(s.founding->profile,p,reserve,stage,founding_foundress(id),
+                                                   s.m.now,crop_uptake_mode(s)));
             tx.set_founding(id, reserve);
         } else settle(p, stage, s.m.now);
     }
@@ -129,7 +143,8 @@ void WorldRuntime::execute_physiology(Transaction& tx, const ScheduledEvent& e) 
     if (s.founding && s.founding_reserves.contains(e.actor)) {
         reserve = s.founding_reserves.at(e.actor);
         if (local_needs(s)) needs_before=founding_need_inputs(s,p,*reserve,ant.stage,queen);
-        settle_founding(s.founding->profile, p, *reserve, ant.stage, queen, s.m.now);
+        record_crop_uptake(tx,ant,settle_founding(s.founding->profile,p,*reserve,ant.stage,queen,
+                                               s.m.now,crop_uptake_mode(s)));
         tx.set_founding(e.actor, *reserve);
     } else settle(p, ant.stage, s.m.now);
     p.physiology_event = {};
@@ -149,7 +164,7 @@ void WorldRuntime::execute_physiology(Transaction& tx, const ScheduledEvent& e) 
     if (reserve && founding_boundary_enabled(s.founding->profile,ant.stage)) {
         const auto it=s.founding_uptake_clocks.find(e.actor);
         clock=it==s.founding_uptake_clocks.end()?FoundingUptakeClock{}:it->second;
-        const auto dose=founding_boundary_uptake(p,*clock);
+        const auto dose=rate_limited_uptake(s) ? FoodMass{} : founding_boundary_uptake(p,*clock);
         if (dose.total_ug()) {
             f.kind=FactKind::FoundingBoundaryUptake;
             f.transferred=dose;
@@ -171,7 +186,10 @@ void WorldRuntime::execute_physiology(Transaction& tx, const ScheduledEvent& e) 
         if (emitted_pulse) {
             const auto sharing_ug=sustained_supply(s) && ant.stage==LifeStage::Adult ?
                 crop_for_sharing(s.founding->profile,p,queen) : 0;
-            f.transferred = clock ? founding_pulse(p,*clock,ant.stage,sharing_ug) : absorb(p,ant.stage);
+            if (rate_limited_uptake(s)) {
+                p.next_absorption=after(p.next_absorption,p.config.absorption_period.milliseconds);
+                if (clock) *clock={s.m.now,s.m.now};
+            } else f.transferred = clock ? founding_pulse(p,*clock,ant.stage,sharing_ug) : absorb(p,ant.stage);
             if (clock) tx.set_founding_uptake(e.actor,*clock);
             tx.fact(f);
             const auto amount = convert_founding_lipid(s.founding->profile, p, *reserve, ant.stage, queen);
@@ -605,7 +623,7 @@ std::optional<PhysiologyState> WorldRuntime::query_physiology(AntRef ref) const 
     auto p = s.physiology.at(ref.id);
     if (s.founding && s.founding_reserves.contains(ref.id)) {
         auto reserve = s.founding_reserves.at(ref.id);
-        settle_founding(s.founding->profile, p, reserve, ant->stage, founding_foundress(ref.id), s.m.now);
+        settle_founding(s.founding->profile,p,reserve,ant->stage,founding_foundress(ref.id),s.m.now,crop_uptake_mode(s));
     } else settle(p, ant->stage, s.m.now);
     return p;
 }

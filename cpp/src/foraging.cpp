@@ -1,5 +1,7 @@
 #include "state.hpp"
+#include "anatomy.hpp"
 #include "behavior_rng.hpp"
+#include "care_internal.hpp"
 #include "spatial_navigation.hpp"
 #include "ecological_internal.hpp"
 #include "founding_internal.hpp"
@@ -140,6 +142,7 @@ void WorldRuntime::resolve_wakes(Transaction& tx, const std::vector<ScheduledEve
         BehaviorDecision decision;
         PositionM destination;
         bool connector_return{},connector_clock{},dock_here{},wall_delivery{},leave_berth{};
+        bool depot_alignment_step{};
         std::uint64_t cargo_meal_ug{};
     };
     std::vector<Ready> ready(0); ready.reserve(wakes.size());
@@ -159,6 +162,10 @@ void WorldRuntime::resolve_wakes(Transaction& tx, const std::vector<ScheduledEve
                 r.decision.action=loaded?ActionKind::DeliverFood:ActionKind::Rest;
                 r.decision.mode=loaded?BehaviorMode::Deliver:BehaviorMode::Rest;
                 r.decision.reason=loaded?DecisionReason::NestContact:DecisionReason::NoLegalStep;
+                if (loaded && depot_alignment(s)) {
+                    const auto depot=s.colonies.rows[s.colonies.index.at(ant.colony)].nest_position;
+                    r.wall_delivery=depot_alignment_leg(link->points[1],ant.position,depot,s.geometry->config.quantum_m,s.config);
+                }
                 return;
             }
             const auto at_entrance=link->cursor+1==link->size;
@@ -216,6 +223,33 @@ void WorldRuntime::resolve_wakes(Transaction& tx, const std::vector<ScheduledEve
                     r.wall_delivery=off_floor;
                     return;
                 }
+                if (depot_alignment(s) && link->cursor==1 && !chamber_bound && !can_unload && off_floor && center_contact &&
+                    ant.carried_food.protein_ug==ant.carried_food.total_ug() && spatially_clear(ant.position,depot)) {
+                    // ENGINEERING_FIXTURE. The last vertical leg may be
+                    // occupied. Check a short lateral placement at the same
+                    // pantry with the loaded body and the actual mouth reach.
+                    const auto view=geometry_view(s,limits_);
+                    const auto quantum=s.geometry->config.quantum_m;
+                    constexpr auto rings=static_cast<int>(depot_alignment_limit_m/micro_step_m);
+                    for (int ring=1;ring<=rings;++ring) for (int x=-ring;x<=ring;++x) for (int z=-ring;z<=ring;++z) {
+                        if (std::max(std::abs(x),std::abs(z))!=ring) continue;
+                        auto stance=ant;
+                        stance.position=snap_micro(translated(ant.position,{x*micro_step_m,0,z*micro_step_m}));
+                        if (!depot_alignment_leg(ant.position,stance.position,depot,quantum,s.config) ||
+                            !clear_worker_site(ant,stance.position,true) || !spatially_clear(stance.position,depot)) continue;
+                        const auto facing=segment_heading(s,ant.id,ant.position,stance.position);
+                        const auto pose=body_pose(stance,facing,attachment(view,stance,facing));
+                        const auto patch=feeding_patch_point(pose.mouth_m,depot);
+                        const auto tip=variable_conditions(s) && spatially_clear(depot,patch) ? patch : depot;
+                        if (!supply_in_reach(pose,tip) || !spatially_clear(pose.mouth_m,tip)) continue;
+                        r.destination=stance.position;
+                        r.decision.action=ActionKind::Move;
+                        r.decision.mode=BehaviorMode::Return;
+                        r.decision.reason=DecisionReason::NestContact;
+                        r.depot_alignment_step=true;
+                        return;
+                    }
+                }
             }
             if (spatially_clear(ant.position,r.destination,body_half(ant.id))) {
                 r.decision.action=ActionKind::Move;
@@ -244,19 +278,71 @@ void WorldRuntime::resolve_wakes(Transaction& tx, const std::vector<ScheduledEve
         } else if (link && (link->returning || link->cursor+1<link->size)) connector(link->returning);
         else {
             r.local=sense({s.world,e.actor});
+            std::optional<std::pair<ResourceId,PositionM>> pickup_stance;
             if (private_sampling_trip(s,ant)) {
                 auto& cues=r.local;
                 const auto end=cues.food.begin()+cues.food_count;
                 cues.food_count=static_cast<std::uint32_t>(std::remove_if(cues.food.begin(),end,[&](const FoodCue& cue) {
                     const auto& source=s.foods.rows[s.foods.index.at(cue.resource)];
-                    return !source.remaining.carbs_ug || !source.remaining.water_ug;
+                    return !liquid_food_source(s,source.remaining);
                 })-cues.food.begin());
+            }
+            if (checked_surface_food(s) && !loaded) {
+                // Distance zero means the food shares the raster cell.
+                // A blocked physical approach must not eclipse the other
+                // local choices. Check this cue again at the next wake.
+                auto& cues=r.local;
+                const auto half=body_half(ant.id);
+                const auto end=cues.food.begin()+cues.food_count;
+                const auto admitted=std::remove_if(cues.food.begin(),end,[&](const FoodCue& cue) {
+                    if (cue.distance_cells) return false;
+                    const auto& food=s.foods.rows[s.foods.index.at(cue.resource)];
+                    const PositionM approach{food.position.x,ant.position.y,food.position.z};
+                    const bool at_food=within_contact(ant.position,food.position,s.config) &&
+                        spatially_clear(ant.position,food.position);
+                    if (s.geometry && loaded_pickup_stance(s) && (!contact_pickup_stance(s) || at_food)) {
+                        // CollectFood validates the footprint after pickup. A worker
+                        // that can touch the food may lack room to take the load.
+                        const auto loaded_half=s.geometry->config.loaded_half_q;
+                        const auto can_pick_up=[&](PositionM site) {
+                            auto stance=ant;
+                            stance.position=site;
+                            return within_contact(site,food.position,s.config) &&
+                                spatially_clear(site,food.position) && spatially_clear(site,site,loaded_half) &&
+                                clear_worker_traffic(stance,site,loaded_half);
+                        };
+                        if (can_pick_up(ant.position)) return false;
+                        const auto try_stance=[&](PositionM site) {
+                            if (site==ant.position || navigation_cell(s,site)!=cue.cell ||
+                                !can_pick_up(site) || !spatially_clear(ant.position,site,half) ||
+                                !clear_worker_traffic(ant,site,half)) return false;
+                            pickup_stance.emplace(cue.resource,site);
+                            return true;
+                        };
+                        // Local pose search in the observed food cell.
+                        for (const auto steps:{1,2,4,8,16}) {
+                            for (std::uint8_t direction=1;direction<=8;++direction) {
+                                const auto offset=scale(body_heading(direction),steps*micro_step_m);
+                                if (try_stance(snap_micro(translated(ant.position,offset)))) return false;
+                            }
+                        }
+                        return !try_stance(approach);
+                    }
+                    if (at_food) return false;
+                    return !within_contact(approach,food.position,s.config) ||
+                        !spatially_clear(ant.position,approach,half) ||
+                        !spatially_clear(approach,food.position) || !clear_worker_traffic(ant,approach,half);
+                });
+                cues.food_count=static_cast<std::uint32_t>(admitted-cues.food.begin());
             }
             const auto decide=[&](const ForagerState& routes,const LocalObservation& cues) {
                 if (local_crop_return(s) && !loaded && local_founding_provisioning(s,ant.id) &&
                     routes.trip_moves && routes.last_collected.value && (!tracks_trip_load(s) || routes.current_trip_liquid) &&
-                    cues.current!=routes.path[0] && s.foods.rows[s.foods.index.at(routes.last_collected)].initial.carbs_ug &&
-                    founding_gift_supply(s.founding->profile,*query_physiology({s.world,ant.id})).carbs_ug) {
+                    cues.current!=routes.path[0] &&
+                    (foraging_supply(s) ? liquid_food_source(s,s.foods.rows[s.foods.index.at(routes.last_collected)].initial) :
+                       s.foods.rows[s.foods.index.at(routes.last_collected)].initial.carbs_ug!=0) &&
+                    ((reachable_refill(s) && routes.current_trip_liquid) ||
+                     founding_gift_supply(s.founding->profile,*query_physiology({s.world,ant.id})).carbs_ug)) {
                     // A liquid social load is internal. Retrace the worker's own outbound path.
                     auto returning=routes;
                     returning.mode=BehaviorMode::Return;
@@ -264,12 +350,62 @@ void WorldRuntime::resolve_wakes(Transaction& tx, const std::vector<ScheduledEve
                 }
                 return choose_behavior(s.seed,e.actor,loaded,routes,cues,config,s.ecological.has_value());
             };
-            r.decision=[&] {
+            const auto pick_surface_action=[&] {
                 if (!local_founding_feeding(s) || loaded || !local_founding_provisioning(s,ant.id))
                     return decide(f,r.local);
                 const auto p=*query_physiology({s.world,ant.id});
                 const auto needs=founding_resupply_shortfall(s.founding->profile,p,*query_founding({s.world,ant.id}),
                                                             false,p.config.absorption_period);
+                if (foraging_supply(s) && !f.current_trip_liquid && f.mode!=BehaviorMode::Return) {
+                    const auto room=p.config.crop_capacity_ug-p.crop.total_ug();
+                    auto routes=f;
+                    if (!room && private_sampling_trip(s,ant)) {
+                        if (link && r.local.current==f.path[0]) {
+                            connector(true);
+                            return r.decision;
+                        }
+                        routes.mode=BehaviorMode::Return;
+                        return decide(routes,r.local);
+                    }
+                    // ENGINEERING_FIXTURE. A bounded portion of outings
+                    // samples another kind of food. A short-lived objective
+                    // uses this worker's own intake count and sensed food.
+                    const bool water=needs.water_ug || (!needs.carbs_ug && room && f.collections%4==2);
+                    const bool protein=!needs.carbs_ug && !water && f.collections%4==1 &&
+                        !private_sampling_trip(s,ant);
+                    if ((water || protein) && f.trip_moves<config.route_capacity/2) {
+                        const auto suitable=[&](FoodMass stock) {
+                            return water ? pure_water_stock(stock) : stock.protein_ug && !stock.carbs_ug && !stock.water_ug;
+                        };
+                        auto cues=r.local;
+                        const auto end=cues.food.begin()+cues.food_count;
+                        const auto found=std::remove_if(cues.food.begin(),end,[&](const FoodCue& cue) {
+                            return !suitable(s.foods.rows[s.foods.index.at(cue.resource)].remaining);
+                        });
+                        cues.food_count=static_cast<std::uint32_t>(found-cues.food.begin());
+                        if (routes.last_collected.value && !suitable(s.foods.rows[s.foods.index.at(routes.last_collected)].initial))
+                            routes.memory_size=0;
+                        return decide(routes,cues);
+                    }
+                }
+                if (rate_limited_uptake(s) && (needs.water_ug || needs.carbs_ug)) {
+                    // An empty crop is not a cue for an arbitrary dry load.
+                    // Only currently sensed sources can qualify by available
+                    // ingredients. Memory contains the last source's type.
+                    const auto satisfies=[&](FoodMass contents) {
+                        return needs.water_ug ? contents.water_ug!=0 : contents.carbs_ug!=0;
+                    };
+                    auto cues=r.local;
+                    const auto end=cues.food.begin()+cues.food_count;
+                    const auto matching=std::remove_if(cues.food.begin(),end,[&](const FoodCue& cue) {
+                        return !satisfies(s.foods.rows[s.foods.index.at(cue.resource)].remaining);
+                    });
+                    cues.food_count=static_cast<std::uint32_t>(matching-cues.food.begin());
+                    auto routes=f;
+                    if (routes.last_collected.value && !satisfies(s.foods.rows[s.foods.index.at(routes.last_collected)].initial))
+                        routes.memory_size=0;
+                    return decide(routes,cues);
+                }
                 if ((!needs.carbs_ug && !sustained_supply(s)) || needs.water_ug) return decide(f,r.local);
                 // Water need takes priority for a dehydrating worker.
                 // Hydrated workers can continue searching beyond pure water.
@@ -284,12 +420,58 @@ void WorldRuntime::resolve_wakes(Transaction& tx, const std::vector<ScheduledEve
                 auto routes=f;
                 if (routes.last_collected.value && pure_water(routes.last_collected)) routes.memory_size=0;
                 return decide(routes,cues);
-            }();
+            };
+            r.decision=pick_surface_action();
+            const auto half=body_half(ant.id);
+            const auto alternate_landing=[&](Cell cell,PositionM direct,double stride) -> std::optional<PositionM> {
+                for (std::uint8_t direction=1;direction<=8;++direction) {
+                    const auto site=snap_micro(translated(direct,scale(body_heading(direction),stride)));
+                    if (navigation_cell(s,site)==cell && spatially_clear(ant.position,site,half) &&
+                        clear_worker_traffic(ant,site,half)) return site;
+                }
+                return {};
+            };
+            std::optional<PositionM> landing;
+            if (surface_traffic(s) && r.decision.action==ActionKind::Move && !r.connector_clock) {
+                const auto direct=navigation_waypoint(s,ant.id,r.decision.destination);
+                if (!clear_worker_traffic(ant,direct,half)) {
+                    if (r.decision.mode==BehaviorMode::Return ||
+                        (surface_food_return(s) && r.decision.reason==DecisionReason::LocalFood)) {
+                        // ENGINEERING_FIXTURE. The trace identifies a cell.
+                        // Try a physically clear stance within that cell.
+                        landing=alternate_landing(r.decision.destination,direct,s.surface->config.cell_size_m/4);
+                    }
+                    if (!landing && r.decision.mode!=BehaviorMode::Return) {
+                        // A food cue whose only observed first step is occupied
+                        // cannot monopolize every wake. Re-evaluate the remaining
+                        // local choices without revealing new food or drawing RNG state.
+                        auto& local=r.local;
+                        const auto steps_end=local.steps.begin()+local.step_count;
+                        const auto clear_end=std::remove_if(local.steps.begin(),steps_end,[&](const LocalStep& step) {
+                            return !clear_worker_traffic(ant,navigation_waypoint(s,ant.id,step.cell),half);
+                        });
+                        local.step_count=static_cast<std::uint32_t>(clear_end-local.steps.begin());
+                        const auto food_end=local.food.begin()+local.food_count;
+                        local.food_count=static_cast<std::uint32_t>(std::remove_if(local.food.begin(),food_end,[&](const FoodCue& food) {
+                            return food.distance_cells && std::none_of(local.steps.begin(),clear_end,[&](const LocalStep& step) {
+                                return step.direction==food.first_step;
+                            });
+                        })-local.food.begin());
+                        r.decision=pick_surface_action();
+                    }
+                }
+            }
             if (link && r.decision.action==ActionKind::DeliverFood) connector(true);
-            else if (r.decision.action==ActionKind::Move) r.destination=navigation_waypoint(s,ant.id,r.decision.destination);
+            else if (r.decision.action==ActionKind::Move && !r.connector_return)
+                r.destination=landing.value_or(navigation_waypoint(s,ant.id,r.decision.destination));
             else if (s.config.continuous_spatial_motion && r.decision.action==ActionKind::CollectFood) {
                 const auto& food=s.foods.rows[s.foods.index.at(r.decision.resource)];
-                if (!within_contact(ant.position,food.position,s.config)) {
+                if (pickup_stance && pickup_stance->first==r.decision.resource) {
+                    r.destination=pickup_stance->second;
+                    r.decision.action=ActionKind::Move;
+                    r.decision.mode=BehaviorMode::Explore;
+                    r.decision.reason=DecisionReason::LocalFood;
+                } else if (!within_contact(ant.position,food.position,s.config)) {
                     r.destination={food.position.x,ant.position.y,food.position.z};
                     const bool reach=within_contact(r.destination,food.position,s.config) &&
                         spatially_clear(ant.position,r.destination,body_half(ant.id)) &&
@@ -307,6 +489,31 @@ void WorldRuntime::resolve_wakes(Transaction& tx, const std::vector<ScheduledEve
                     r.decision.reason=DecisionReason::HomeTrace;
                 }
             }
+            if (surface_food_return(s) && !r.connector_clock && f.path_size>2 &&
+                (loaded || f.current_trip_liquid) && (r.decision.action==ActionKind::Rest ||
+                 (r.decision.mode==BehaviorMode::Return && !clear_worker_traffic(ant,r.destination,half)))) {
+                // A blocked predecessor need not hide a different,
+                // presently reachable stretch of this worker's own trace.
+                const auto end=r.local.steps.begin()+r.local.step_count;
+                for (auto i=f.path_size-2;i>0;--i) {
+                    const auto cell=f.path[i-1];
+                    if (std::none_of(r.local.steps.begin(),end,[&](const LocalStep& step){return step.cell==cell;}))
+                        continue;
+                    const auto direct=navigation_waypoint(s,ant.id,cell);
+                    std::optional<PositionM> site;
+                    for (const double fraction:{0.,.1,.25,.375}) {
+                        site=alternate_landing(cell,direct,fraction*s.surface->config.cell_size_m);
+                        if (site) break;
+                    }
+                    if (!site) continue;
+                    r.destination=*site;
+                    r.decision.action=ActionKind::Move;
+                    r.decision.destination=cell;
+                    r.decision.mode=BehaviorMode::Return;
+                    r.decision.reason=DecisionReason::HomeTrace;
+                    break;
+                }
+            }
         }
         // An outbound collector at its own entrance can carry an already
         // paid social crop home when the approach to a local feeder is busy.
@@ -320,14 +527,18 @@ void WorldRuntime::resolve_wakes(Transaction& tx, const std::vector<ScheduledEve
             spatially_clear(ant.position,link->points[link->cursor-1],body_half(ant.id)) &&
             clear_worker_traffic(ant,link->points[link->cursor-1],body_half(ant.id)))
             connector(true);
+        const bool blocked_at_entrance=blocked_surface_retreat(s) && link && ant.position==link->entrance() &&
+            f.path_size==1 && r.decision.action==ActionKind::Rest && r.decision.reason==DecisionReason::NoLegalStep;
         if (blocked_feeder_return(s) && link && !r.connector_return && !link->returning && link->cursor+1==link->size &&
             !loaded && f.last_collected.value && local_founding_provisioning(s,ant.id) &&
-            r.decision.action==ActionKind::Move && r.decision.reason==DecisionReason::LocalFood &&
-            !clear_worker_traffic(ant,r.destination,body_half(ant.id)) &&
-            s.foods.rows[s.foods.index.at(f.last_collected)].initial.carbs_ug &&
+            (blocked_at_entrance || (r.decision.action==ActionKind::Move && r.decision.reason==DecisionReason::LocalFood &&
+             !clear_worker_traffic(ant,r.destination,body_half(ant.id)))) &&
+            (payable_blocked_return(s) || s.foods.rows[s.foods.index.at(f.last_collected)].initial.carbs_ug) &&
             founding_gift_supply(s.founding->profile,*query_physiology({s.world,ant.id})).carbs_ug) {
-            // A failed local pickup approach need not strand a worker carrying
-            // usable sugar from an earlier trip. Retrace its own live ingress.
+            // Return the usable remnant of a paid cargo when a local pickup
+            // or all available steps from the entrance are blocked.
+            // A pure-water pickup can be the latest source of a worker
+            // that still has paid sugar from an earlier collection.
             const auto at_entrance=ant.position==link->entrance();
             const auto steps_end=r.local.steps.cbegin()+r.local.step_count;
             const auto home_on_trace=f.path_size==2 && std::any_of(r.local.steps.cbegin(),steps_end,
@@ -337,30 +548,111 @@ void WorldRuntime::resolve_wakes(Transaction& tx, const std::vector<ScheduledEve
                 spatially_clear(ant.position,to,body_half(ant.id)) && clear_worker_traffic(ant,to,body_half(ant.id)))
                 connector(true);
         }
-        if (berth_yield(s) && link && !r.connector_return && !link->returning && link->cursor+1==link->size &&
-            ant.position==link->entrance() && !loaded) {
-            if (const auto step=surface_berth_yield(ant)) {
+        // ENGINEERING_FIXTURE. A worker can keep proposing the same surface
+        // move even when its body cannot execute it. Treat that occupied
+        // leg as waiting when considering a checked ingress sidestep.
+        const bool blocked_on_raster=surface_conflict_yield(s) && link && !link->returning &&
+            link->cursor+1==link->size && !loaded && f.mode==BehaviorMode::Rest &&
+            r.decision.action==ActionKind::Move && !r.connector_return &&
+            navigation_cell(s,ant.position)==f.path[0] &&
+            !clear_worker_traffic(ant,r.destination,body_half(ant.id));
+        // An occupied return step is still a Move proposal here. The
+        // transaction will turn it into a wait. Let a crop-only carrier
+        // clear a visible nestmate's shaft lip before claiming its own.
+        const bool blocked_crop_return=paid_return_yield(s) && f.current_trip_liquid &&
+            r.decision.action==ActionKind::Move && r.decision.mode==BehaviorMode::Return &&
+            !r.connector_return && !clear_worker_traffic(ant,r.destination,body_half(ant.id));
+        const bool waiting_at_surface=liquid_berth_yield(s) &&
+            (r.decision.action==ActionKind::Rest || blocked_on_raster || blocked_crop_return) &&
+            navigation_cell(s,ant.position).has_value();
+        // A loaded worker can be waiting to enter before a return step
+        // succeeds and marks the connector as inbound. Allow the same
+        // checked clearance movement while retaining the real cargo.
+        const bool blocked_entry_intent=loaded_entrance_yield(s) && loaded && f.mode==BehaviorMode::Rest;
+        const bool waiting_to_enter=return_lane_yield(s) && link && (link->returning || blocked_entry_intent) &&
+            link->cursor+1==link->size &&
+            (ant.position!=link->entrance() || (entrance_queue_clearance(s) && link->returning)) &&
+            navigation_cell(s,ant.position)==f.path[0] && r.connector_return && !r.cargo_meal_ug &&
+            (r.decision.action==ActionKind::Rest || (r.decision.action==ActionKind::Move &&
+             !clear_worker_traffic(ant,r.destination,body_half(ant.id))));
+        const auto approach_entrance=[&]() -> std::optional<PositionM> {
+            if (!return_approach(s) || !waiting_to_enter) return {};
+            const auto entrance=link->entrance();
+            const auto half=body_half(ant.id);
+            if (!spatially_clear(ant.position,entrance,half)) return {};
+            const auto remaining=displacement(entrance,ant.position);
+            // ENGINEERING_FIXTURE. Advance along the clear prefix of a
+            // known surface leg before waiting for a nearby body to move.
+            // Stop short of the entrance until its whole sweep is clear.
+            for (const double fraction:entrance_approach_fractions) {
+                const auto site=snap_micro(translated(ant.position,scale(remaining,fraction)));
+                if (site==ant.position || site==entrance || navigation_cell(s,site)!=f.path[0] ||
+                    !spatially_clear(ant.position,site,half) || !clear_worker_traffic(ant,site,half)) continue;
+                return site;
+            }
+            return {};
+        };
+        if (waiting_to_enter ||
+            (berth_yield(s) && link && !r.connector_return && !link->returning && link->cursor+1==link->size &&
+             (ant.position==link->entrance() || waiting_at_surface) && !loaded)) {
+            auto step=surface_berth_yield(ant);
+            const bool yielding=step.has_value();
+            if (!step) step=approach_entrance();
+            if (step) {
+                // These short surface movements retain the return
+                // trace, cursor and all cargo.
+                if (waiting_to_enter) {
+                    r.connector_clock=false;
+                    r.connector_return=false;
+                }
                 r.destination=*step;
                 r.decision.action=ActionKind::Move;
-                r.decision.mode=BehaviorMode::Explore;
-                r.decision.reason=DecisionReason::Search;
+                r.decision.mode=yielding?BehaviorMode::Explore:BehaviorMode::Return;
+                r.decision.reason=yielding?DecisionReason::Search:DecisionReason::HomeTrace;
             }
         }
         // A return to the chamber can end at a valid contact berth when the
         // remaining connector is blocked and a local recipient can be reached.
         if (chamber_contact_return(s) && link && link->returning && link->cursor && link->cursor+1<link->size &&
-            !loaded && f.path_size==1 && f.current_trip_liquid && local_founding_provisioning(s,ant.id) &&
+            !loaded && f.path_size==1 && (f.current_trip_liquid || (chamber_arrival(s) && experienced_liquid_collector(s,ant.id))) &&
+            local_founding_provisioning(s,ant.id) &&
             s.autonomy.contains(ant.id) && ant.position==link->points[link->cursor] &&
             (r.decision.action==ActionKind::Rest || (r.decision.action==ActionKind::Move &&
              !clear_worker_traffic(ant,r.destination,body_half(ant.id))))) {
             const auto depot=s.colonies.rows[s.colonies.index.at(ant.colony)].nest_position;
-            if (ant.position.y==depot.y && within_contact(ant.position,depot,s.config) &&
-                spatially_clear(ant.position,depot) && local_food_offer(ant,true)) {
+            const bool floor_berth=ant.position.y==depot.y && within_contact(ant.position,depot,s.config);
+            // A collector already inside the chamber can leave an occupied
+            // connector if it can see the handoff area and find a supported
+            // route to the floor. A mouth approach can follow from the floor.
+            const bool chamber_berth=chamber_arrival(s) && experienced_liquid_collector(s,ant.id) &&
+                within_distance(ant.position,depot,2*s.config.contact_distance_m,true) &&
+                spatially_clear(ant.position,depot) &&
+                founding_gift_supply(s.founding->profile,*query_physiology({s.world,ant.id})).total_ug() &&
+                (query_chamber_floor_step({s.world,ant.id}) ||
+                 (floor_berth_delivery(s) && ant.position.y==depot.y && local_food_offer(ant,true)));
+            if (chamber_berth || (floor_berth && spatially_clear(ant.position,depot) && local_food_offer(ant,true))) {
                 r.decision.action=ActionKind::Rest;
                 r.decision.mode=BehaviorMode::Rest;
                 r.decision.reason=DecisionReason::NestContact;
                 r.connector_return=true;
                 r.dock_here=true;
+            }
+        }
+        // ENGINEERING_FIXTURE. A crop-only returner can backtrack along its
+        // own connector after a blocked review. Keep physical cargo on its
+        // delivery path. The reverse step has the ordinary movement checks.
+        if (inbound_backtrack(s) && link && link->returning && !loaded && f.mode==BehaviorMode::Rest &&
+            link->cursor && link->cursor+1<link->size && f.path_size==1 &&
+            ant.position==link->points[link->cursor] && !r.dock_here && r.connector_return &&
+            (r.decision.action==ActionKind::Rest || (r.decision.action==ActionKind::Move &&
+             !clear_worker_traffic(ant,r.destination,body_half(ant.id))))) {
+            const auto previous=link->points[link->cursor+1];
+            if (clear_worker_site(ant,previous,true)) {
+                r.destination=previous;
+                r.decision.action=ActionKind::Move;
+                r.decision.mode=BehaviorMode::Explore;
+                r.decision.reason=DecisionReason::HomeTrace;
+                r.leave_berth=true;
             }
         }
         ready.push_back(r);
@@ -397,7 +689,8 @@ void WorldRuntime::resolve_wakes(Transaction& tx, const std::vector<ScheduledEve
                     action.requested_ug=std::min<std::uint64_t>(action.requested_ug,25);
                 if (stock.water_ug && stock.total_ug()==stock.water_ug && s.physiology.contains(ant.id)) {
                     const auto p=*query_physiology({s.world,ant.id});
-                    action.requested_ug=std::min({action.requested_ug,nutrient_demand(p,ant.stage).water_ug,
+                    const auto demand=foraging_supply(s) ? p.config.transfer_limit_ug : nutrient_demand(p,ant.stage).water_ug;
+                    action.requested_ug=std::min({action.requested_ug,demand,
                                                  p.config.crop_capacity_ug-p.crop.total_ug(),p.config.transfer_limit_ug});
                     if (!action.requested_ug) {
                         f.mode=BehaviorMode::Rest;
@@ -426,8 +719,9 @@ void WorldRuntime::resolve_wakes(Transaction& tx, const std::vector<ScheduledEve
             f.mode=BehaviorMode::Rest;
         }
         f.action = tx.insert(action); tx.foragers.set(ant.id, f);
-        if (!yielding && r.connector_return && (r.leave_berth || r.dock_here || !s.connectors.at(ant.id).returning)) {
+        if (!yielding && r.connector_return && (r.leave_berth || r.dock_here || r.depot_alignment_step || !s.connectors.at(ant.id).returning)) {
             auto link=s.connectors.at(ant.id);
+            if (r.depot_alignment_step) link.points[0]=r.destination;
             if (r.dock_here) {
                 std::move(link.points.begin()+link.cursor,link.points.begin()+link.size,link.points.begin());
                 link.size-=link.cursor;
@@ -467,12 +761,17 @@ void WorldRuntime::after_action(Transaction& tx, const ScheduledEvent& e, WorldE
     const auto ant = s.ants.get(s.ants.index.at(e.actor)); const auto& p = s.surface->behavior;
     fact.mode = f.mode; f.action = {};
     const auto connector=s.connectors.find(ant.id);
-    if (tracks_trip_load(s) && fact.kind==FactKind::CargoIngested && fact.resource.value && fact.transferred.carbs_ug)
+    if (tracks_trip_load(s) && paid_liquid_sample(s,fact))
         f.current_trip_liquid=true;
     const auto transit=connector!=s.connectors.end() && connector->second.size>1 &&
         (connector->second.cursor+1<connector->second.size ||
          (connector->second.returning && before.position==connector->second.entrance()));
-    if (fact.kind==FactKind::Moved && transit) {
+    // At the exact entrance, a surface yield retains the cursor. The
+    // scheduler marks that short exploratory move separately from Return.
+    const bool yielding_at_entrance=entrance_queue_clearance(s) && transit && connector->second.returning &&
+        connector->second.cursor+1==connector->second.size && before.position==connector->second.entrance() &&
+        f.mode==BehaviorMode::Explore;
+    if (fact.kind==FactKind::Moved && transit && !yielding_at_entrance) {
         auto link=connector->second;
         const auto cursor=link.returning?link.cursor-1:link.cursor+1;
         if (ant.position!=link.points[cursor]) throw std::logic_error("movement differs from the local connector");
@@ -482,6 +781,7 @@ void WorldRuntime::after_action(Transaction& tx, const ScheduledEvent& e, WorldE
         tx.connectors.set(ant.id,link);
         fact.payload=connector_move_fact;
     } else if (fact.kind==FactKind::Moved && navigation_cell(s,before.position)!=navigation_cell(s,ant.position)) {
+        const bool crop_trail=foraging_supply(s) && f.current_trip_liquid && f.mode==BehaviorMode::Return;
         const auto from=*navigation_cell(s,before.position),to=*navigation_cell(s,ant.position);
         f.heading = direction(from, to); bump(f.trip_moves); bump(s.m.foraging.moves);
         if (f.mode == BehaviorMode::Return) bump(s.m.foraging.return_moves);
@@ -511,7 +811,7 @@ void WorldRuntime::after_action(Transaction& tx, const ScheduledEvent& e, WorldE
         tx.visits.set(to, next_count(s.visits.contains(to) ? s.visits.at(to) : 0));
         const EdgeKey edge{std::min(from, to), std::max(from, to)};
         tx.edges.set(edge, next_count(s.edges.contains(edge) ? s.edges.at(edge) : 0));
-        if (p.trails_enabled && before.carried_food.total_ug()) {
+        if (p.trails_enabled && (before.carried_food.total_ug() || crop_trail)) {
             const TrailKey key{ant.colony, to}; const auto old = s.trails.find(key);
             if (old == s.trails.end() && s.trails.size() >= limits_.trail_cells) throw std::length_error("sparse trail host budget exceeded");
             const auto portable=s.ecological && s.ecological->portable_field;
@@ -521,12 +821,12 @@ void WorldRuntime::after_action(Transaction& tx, const ScheduledEvent& e, WorldE
             if (!std::isfinite(s.m.foraging.deposited_units)) throw std::overflow_error("trail accounting overflow");
             tx.trails.set(key, {next, s.m.now});
         }
-    } else if (worked_exit(s) && fact.kind==FactKind::CargoIngested && fact.resource.value &&
-               fact.transferred.carbs_ug && !ant.carried_food.total_ug() && connector!=s.connectors.end() &&
+    } else if (worked_exit(s) && paid_liquid_sample(s,fact) &&
+               !ant.carried_food.total_ug() && connector!=s.connectors.end() &&
                connector->second.size>1 && connector->second.cursor+1==connector->second.size &&
                f.path_size==1 && navigation_cell(s,ant.position)==f.path[0]) {
-        // Drinking the last exposed load at the entry cell completes this
-        // surface excursion, even when no inter-cell return move is needed.
+        // A paid liquid sample completes the surface leg, including a small
+        // portion that rounds to water only. Return through the actual exit.
         auto link=connector->second;
         link.returning=true;
         tx.connectors.set(ant.id,link);

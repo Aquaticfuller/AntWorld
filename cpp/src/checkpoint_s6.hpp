@@ -135,6 +135,8 @@ template <class S> void validate_autonomy_evidence(const S &s) {
   std::map<EntityId, SimTime> emergence;
   std::map<ScheduledId, WorldEvent> switches;
   std::optional<WorldEvent> last_local_action;
+  std::optional<WorldEvent> last_care_tick;
+  std::optional<WorldEvent> finished_care_wake;
   for (const auto &e : s.journal) {
     if (mouth_access(s) && (e.kind==FactKind::FoodDelivered || e.kind==FactKind::NestIngested) &&
         audit.contains(e.actor) && s.ants.get(s.ants.index.at(e.actor)).caste==Caste::Worker)
@@ -142,6 +144,11 @@ template <class S> void validate_autonomy_evidence(const S &s) {
     if (local_nest_activity(s) && (e.kind==FactKind::ExcavationDecision ||
         (e.kind==FactKind::BiologicalObservation && (e.observation.act==CareAct::NestReposition || worker_motor(s)) &&
          e.observation.phase>=ObservationPhase::Completed))) last_local_action=e;
+    if (responsive_foraging(s) && e.kind==FactKind::CareTick) last_care_tick=e;
+    if (e.kind==FactKind::CareProgramChanged && !e.payload && last_care_tick &&
+        last_care_tick->payload==static_cast<std::uint64_t>(ScheduledEvent::Kind::CareWake) &&
+        last_care_tick->actor==e.actor && last_care_tick->time==e.time && last_care_tick->position==e.position)
+      finished_care_wake=last_care_tick;
     if (e.kind == FactKind::AntSeeded || e.kind==FactKind::AntBorn) {
       stages[e.actor] = e.stage;
       positions[e.actor] = e.position;
@@ -191,9 +198,15 @@ template <class S> void validate_autonomy_evidence(const S &s) {
       const bool local_offer=local_finish && local_traffic(s) && e.payload==static_cast<std::uint64_t>(IndividualBehavior::Nurse) &&
           last_local_action->kind==FactKind::BiologicalObservation && last_local_action->observation.act==CareAct::ApproachNestmate &&
           last_local_action->observation.phase==ObservationPhase::Completed && last_local_action->outcome==Outcome::Success;
-      if ((local_finish && e.payload==static_cast<std::uint64_t>(IndividualBehavior::Rest)) || local_offer) {
+      // An empty care review ends the bout before it selects a short local
+      // search. Its care tick and same-time disable own the return to Rest.
+      const bool local_search=finished_care_wake && e.source==finished_care_wake->source &&
+          e.actor==finished_care_wake->actor && e.time==finished_care_wake->time &&
+          e.position==finished_care_wake->position;
+      if (((local_finish || local_search) && e.payload==static_cast<std::uint64_t>(IndividualBehavior::Rest)) || local_offer) {
         ensure(audit.contains(e.actor) && audit.at(e.actor).enabled,"local program change without active autonomy");
         last_local_action.reset();
+        finished_care_wake.reset();
       } else if (e.source.value)
         ensure(audit.contains(e.actor) && audit.at(e.actor).enabled &&
                    switches.emplace(e.source, e).second,

@@ -1,5 +1,7 @@
 #include "founding_internal.hpp"
 #include "ecological_internal.hpp"
+#include "care_internal.hpp"
+#include "anatomy.hpp"
 
 namespace antworld {
 using namespace detail;
@@ -23,10 +25,16 @@ std::optional<EcologicalClosureConfig> WorldRuntime::ecological_closure() const 
 
 void WorldRuntime::record_recruitment_cue(Transaction& tx, const WorldEvent& returned) {
     auto& s = *state_;
-    if (!s.ecological || !s.ecological->recruitment || returned.kind != FactKind::FoodDelivered ||
-        returned.transferred.carbs_ug < s.ecological->cue_minimum_carbs_ug ||
-        !s.foragers.contains(returned.actor) || !s.foragers.at(returned.actor).enabled ||
-        !s.foragers.at(returned.actor).collections) return;
+    const bool shared_crop=foraging_supply(s) && returned.kind==FactKind::NutritionTransferred;
+    if (!s.ecological || !s.ecological->recruitment || (!shared_crop && returned.kind!=FactKind::FoodDelivered) ||
+        !recruits_from_delivery(s,returned.transferred,shared_crop) || !s.foragers.contains(returned.actor)) return;
+    const auto& trip=s.foragers.at(returned.actor);
+    if (!trip.collections || (!shared_crop && !trip.enabled)) return;
+    if (foraging_supply(s)) {
+        if (shared_crop && (!trip.learned_at.milliseconds || returned.position.y>=navigation_height(s))) return;
+        const auto previous=s.recruitment_signals.find(returned.actor);
+        if (previous!=s.recruitment_signals.end() && previous->second.time>=trip.learned_at) return;
+    }
     WorldEvent cue;
     cue.kind = FactKind::RecruitmentCue;
     cue.actor = returned.actor; cue.colony = returned.colony; cue.stage = returned.stage;
@@ -34,6 +42,22 @@ void WorldRuntime::record_recruitment_cue(Transaction& tx, const WorldEvent& ret
     cue.payload = s.m.next_event - 1;
     tx.set_recruitment_signal(cue.actor, {{s.m.next_event}, s.m.now, cue.position});
     tx.fact(cue);
+    if (responsive_foraging(s)) {
+        // ENGINEERING_FIXTURE. A funded return can wake an idle worker that
+        // can sense the handoff, without telling it where the food is.
+        const auto range=rate_limited_uptake(s) ? s.care_profile->perception_radius_m : s.config.contact_distance_m;
+        for (const auto ref:query_neighborhood({s.world,cue.actor},range).ants) {
+            const auto peer=*query_ant(ref);
+            if (peer.id==cue.actor || peer.colony!=cue.colony || peer.caste!=Caste::Worker ||
+                peer.stage!=LifeStage::Adult || care_owned(s,peer.id) ||
+                !spatially_clear(peer.position,cue.position) ||
+                (!reachable_refill(s) && s.foragers.contains(peer.id) && s.foragers.at(peer.id).collections) ||
+                !s.physiology.contains(peer.id)) continue;
+            const auto& p=s.physiology.at(peer.id);
+            if (!active_expenditure(p) && p.behavior!=IndividualBehavior::Forage && p.behavior!=IndividualBehavior::Excavate)
+                request_autonomy_review(tx,peer.id,recruitment_wake);
+        }
+    }
 }
 
 void WorldRuntime::set_activity_work(Transaction& tx, EntityId actor, ScheduledId next) {
@@ -67,17 +91,58 @@ void WorldRuntime::set_activity_work(Transaction& tx, EntityId actor, ScheduledI
     tx.fact(f);
 }
 
+std::uint64_t WorldRuntime::local_water_shortfall(const AntState& ant,const PhysiologyState& p) const {
+    const auto& s=*state_;
+    const bool queen=ant.caste==Caste::Queen;
+    const auto& profile=s.founding->profile;
+    const auto own=wick_shortfall(profile,p,queen);
+    if (own || queen || !chamber_arrival(s)) return own;
+    // ENGINEERING_FIXTURE. A worker can fetch one payable sip for a
+    // thirsty queen it can sense. Cover its own uptake first.
+    const auto sip=s.ecological->water_sip_ug;
+    const auto payable=founding_gift_supply(profile,p).water_ug;
+    if (payable>=sip) return 0;
+    const auto head=query_body({s.world,ant.id})->mouth_m;
+    const auto reach=s.care_profile->perception_radius_m;
+    for (const auto ref:query_neighborhood({s.world,ant.id},2*reach).ants) {
+        if (!founding_foundress(ref.id)) continue;
+        const auto peer=*query_ant(ref);
+        if (!peer.alive() || peer.colony!=ant.colony) continue;
+        const auto body=*query_body(ref);
+        const auto sensed=[&](PositionM point) {
+            return within_distance(head,point,reach,true) && spatially_clear(head,point);
+        };
+        if (!sensed(body.mouth_m)) {
+            // ENGINEERING_FIXTURE. A nearby visible body can cue a worker
+            // to fetch water. The later gift still requires oral contact.
+            if (!sensed_wick_demand(s) || !std::any_of(body.segments.begin(),
+                body.segments.begin()+body.segment_count,[&](const auto& part){return sensed(lobe_center(body,part));}))
+                continue;
+        }
+        return deficit(std::min(sip,wick_shortfall(profile,*query_physiology(ref),true)),payable);
+    }
+    return 0;
+}
+
 std::optional<PositionM> WorldRuntime::local_wick_contact(const AntState& ant,const PhysiologyState& p) const {
     const auto& s=*state_;
     const bool queen=founding_foundress(ant.id);
     if (!sustained_supply(s) || !(queen || local_founding_provisioning(s,ant.id)) || !s.ecological->water_sip_ug ||
-        !wick_shortfall(s.founding->profile,p,queen) || p.crop.total_ug()==p.config.crop_capacity_ug) return {};
+        p.crop.total_ug()==p.config.crop_capacity_ug || !local_water_shortfall(ant,p)) return {};
     const auto mouth=query_body({s.world,ant.id})->mouth_m;
-    for (const auto ref:query_neighborhood({s.world,ant.id},s.care_profile->perception_radius_m).food) {
+    const auto reach=s.care_profile->perception_radius_m;
+    // The resource index is centered on the body, while the queen senses
+    // the wick at her head. Expand only the index lookup, then check the cue.
+    const bool head_sensing=wick_passage(s) && queen;
+    const auto padding=head_sensing ? portable_care_distance(ant.position,mouth) : 0.;
+    for (const auto ref:query_neighborhood({s.world,ant.id},reach+padding).food) {
         const auto& wick=s.foods.rows[s.foods.index.at(ref.id)];
         if (!sip_source(s,wick.position,wick.initial) || !wick.remaining.water_ug) continue;
-        if (spatially_clear(mouth,depot_mouth_target(ant,wick.position)) ||
-            (queen && wick_approach(ant,wick.position)!=ant.position)) return wick.position;
+        const auto patch=depot_mouth_target(ant,wick.position);
+        const bool near_center=within_distance(ant.position,wick.position,reach,true);
+        if ((!head_sensing || near_center || within_distance(mouth,patch,reach,true)) && spatially_clear(mouth,patch))
+            return wick.position;
+        if (queen && (!head_sensing || near_center) && wick_approach(ant,wick.position)!=ant.position) return wick.position;
     }
     return {};
 }
@@ -91,11 +156,13 @@ void WorldRuntime::draw_founding_water(Transaction& tx, const ScheduledEvent& ev
     if (local) synchronize_physiology(tx,ant.id);
     auto p = s.physiology.at(ant.id);
     const auto space = p.config.hydration_capacity_ug - p.hydration_ug;
-    const auto need = local ? wick_shortfall(s.founding->profile,p,!worker) : deficit(space,p.crop.water_ug);
+    const auto need = local ? local_water_shortfall(ant,p) : deficit(space,p.crop.water_ug);
     const auto maximum = std::min({s.ecological->water_sip_ug, need,
                                    p.config.crop_capacity_ug - p.crop.total_ug()});
     if (!maximum) return;
-    const auto radius=local ? s.care_profile->perception_radius_m : s.config.contact_distance_m;
+    auto radius=local ? s.care_profile->perception_radius_m : s.config.contact_distance_m;
+    if (wick_passage(s) && !worker)
+        radius+=portable_care_distance(ant.position,query_body({s.world,ant.id})->mouth_m);
     for (const auto ref : query_neighborhood({s.world, ant.id}, radius).food) {
         const auto j = s.foods.index.at(ref.id);
         auto& food = s.foods.rows[j];

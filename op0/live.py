@@ -40,6 +40,7 @@ HABITAT_HUMIDITIES = (60, 80, 90)
 OBSERVATORY_PRESETS = {"open": ("open", "finite"), "plugged": ("plugged", "finite"), "absent": ("open", "absent")}
 SAVE_SUFFIXES = {"snapshot": ".awstate", "archive": ".sqlite"}
 FRAME_LIMIT = 128 * 1024 * 1024
+NATIVE_PROTOCOL_VERSION = 103
 ECOLOGY_WORLD_TAGS = {651: "water-fed", 652: "no-external-water"}
 NURSERY_WORLD_TAGS = {649, 650, *ECOLOGY_WORLD_TAGS}  # Matches the native nursery fixtures.
 NURSERY_TREATMENTS = {"reference": 0, "traffic": 1, "provisioned": 2, "ecology": 5, "ecology-dry": 6}
@@ -50,21 +51,10 @@ LIVE_GROUPS["highlights"] = {KINDS[kind] for kind in HIGHLIGHTS}
 def core_path():
     name = "antworld_m0_live.exe" if os.name == "nt" else "antworld_m0_live"
     installed = ROOT / "out/m0-live-bin" / name
-    paths = (installed.with_stem("antworld_m0_live_v52"), installed.with_stem("antworld_m0_live_v51"), installed.with_stem("antworld_m0_live_v50"), installed.with_stem("antworld_m0_live_v49"), installed.with_stem("antworld_m0_live_v48"), installed.with_stem("antworld_m0_live_v47"), installed.with_stem("antworld_m0_live_v46"), installed.with_stem("antworld_m0_live_v45"), installed.with_stem("antworld_m0_live_v44"), installed.with_stem("antworld_m0_live_v43"), installed.with_stem("antworld_m0_live_v42"), installed.with_stem("antworld_m0_live_v41"), installed.with_stem("antworld_m0_live_v40"), installed.with_stem("antworld_m0_live_v39"), installed.with_stem("antworld_m0_live_v38"), installed.with_stem("antworld_m0_live_v37"), installed.with_stem("antworld_m0_live_v36"), installed.with_stem("antworld_m0_live_v35"), installed.with_stem("antworld_m0_live_v34"), installed.with_stem("antworld_m0_live_v33"), installed.with_stem("antworld_m0_live_v32"), installed.with_stem("antworld_m0_live_v31"), installed.with_stem("antworld_m0_live_v30"), installed.with_stem("antworld_m0_live_v29"),
-             installed.with_stem("antworld_m0_live_v28"), installed.with_stem("antworld_m0_live_v26"), installed.with_stem("antworld_m0_live_v25"),
-             installed.with_stem("antworld_m0_live_v24"), installed.with_stem("antworld_m0_live_v23"),
-             installed.with_stem("antworld_m0_live_v22"), installed.with_stem("antworld_m0_live_v21"),
-             installed.with_stem("antworld_m0_live_v20"), installed.with_stem("antworld_m0_live_v19"),
-             installed.with_stem("antworld_m0_live_v18"), installed.with_stem("antworld_m0_live_v17"),
-             installed.with_stem("antworld_m0_live_v16"), installed.with_stem("antworld_m0_live_v15"),
-             installed.with_stem("antworld_m0_live_v14"), installed.with_stem("antworld_m0_live_v13"),
-             installed.with_stem("antworld_m0_live_v12"),
-             installed.with_stem("antworld_m0_live_v11"),
-             installed.with_stem("antworld_m0_live_v10"),
-             installed.with_stem("antworld_m0_live_v9"),
-             installed.with_stem("antworld_m0_live_v8"), installed.with_stem("antworld_m0_live_v7"),
-             installed.with_stem("antworld_m0_live_v6"), ROOT / "build/m0-live" / name,
-             ROOT / "build/m0-live/Release" / name, installed.with_stem("antworld_m0_live_v5"))
+    versions = (*range(NATIVE_PROTOCOL_VERSION, 27, -1), *range(26, 5, -1))
+    paths = [installed.with_stem(f"{installed.stem}_v{version}") for version in versions]
+    paths.extend((ROOT / "build/m0-live" / name, ROOT / "build/m0-live/Release" / name,
+                  installed.with_stem("antworld_m0_live_v5")))
     return next((path for path in paths if path.is_file()), paths[0])
 
 
@@ -78,7 +68,7 @@ class NativeCore:
                                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         try:
             version = self.call("HELLO")
-            protocols = tuple(f"antworld.m0.live.v{i}".encode("ascii") for i in range(4, 49))
+            protocols = tuple(f"antworld.m0.live.v{i}".encode("ascii") for i in range(4, NATIVE_PROTOCOL_VERSION + 1))
             require(version in protocols,
                     "Rebuild the live Core for this viewer version.")
             generation = 4 + protocols.index(version)
@@ -118,6 +108,61 @@ class NativeCore:
             self.founder_route = generation >= 46
             self.exit_attachment = generation >= 47
             self.supply_continuity = generation >= 48
+            self.rate_limited_uptake = generation >= 49
+            self.reachable_refill = generation >= 50
+            self.foraging_supply = generation >= 51
+            self.foraging_access = generation >= 52
+            self.foraging_flank = generation >= 53
+            self.chamber_floor_return = generation >= 54
+            self.refill_handoff = generation >= 55
+            self.surface_traffic = generation >= 56
+            self.chamber_arrival = generation >= 57
+            self.floor_berth = generation >= 61
+            self.stable_floor = generation >= 62
+            self.oral_offer = generation >= 63
+            self.sensed_wick = generation >= 64
+            self.blocked_retreat = generation >= 65
+            self.return_lane = generation >= 66
+            self.wick_lane = generation >= 67
+            self.wick_facing = generation >= 68
+            self.connector_yield = generation >= 69
+            self.connector_backoff = generation >= 70
+            self.cross_level_yield = generation >= 71
+            self.return_approach = generation >= 72
+            self.wick_passage = generation >= 73
+            self.chamber_traffic = generation >= 74
+            self.mouth_passage = generation >= 75
+            self.refill_continuation = generation >= 76
+            self.idle_excavation_yield = generation >= 77
+            self.opposed_connector_yield = generation >= 78
+            self.depot_alignment = generation >= 79
+            self.checked_wick_route = generation >= 80
+            self.multi_leg_refill = generation >= 81
+            self.checked_refill_launch = generation >= 82
+            self.cross_level_oral_contact = generation >= 83
+            self.connector_lip_yield = generation >= 84
+            self.surface_conflict_yield = generation >= 85
+            self.supported_return_yield = generation >= 86
+            self.checked_adult_offers = generation >= 87
+            self.chamber_return_clearance = generation >= 88
+            self.checked_refill_climb = generation >= 89
+            self.payable_blocked_return = generation >= 90
+            self.checked_surface_food = generation >= 91
+            self.inbound_backtrack = generation >= 92
+            self.horizontal_lip_yield = generation >= 93
+            self.loaded_entrance_yield = generation >= 94
+            self.entrance_queue_clearance = generation >= 95
+            self.connector_meal_restore = generation >= 96
+            self.cross_level_sugar = generation >= 97
+            self.loaded_pickup_stance = generation >= 98
+            self.contact_pickup_stance = generation >= 99
+            self.surface_food_return = generation >= 100
+            self.wick_approach_prefix = generation >= 101
+            self.paid_return_yield = generation >= 102
+            self.blocked_departure_drink = generation >= 103
+            self.wick_intake = generation >= 60
+            self.wall_refill = generation >= 59
+            self.liquid_berth = generation >= 58
             self.chamber_handoff = generation >= 41
             self.yielding_return = generation >= 40
             self.sustained_contact = generation >= 39
@@ -188,6 +233,16 @@ def live_bodies(data, frame):
     return bodies
 
 
+def live_fact_packet(fact, frame):
+    packet = fact.packet()
+    if packet["kind"] == "AntDied":
+        ant = frame["ants"].get(fact.actor)
+        if ant and ant.get("death_code") == fact.payload and ant.get("energy_nj") is not None:
+            packet["death_state"] = {field: ant[field] for field in (
+                "energy_nj", "hydration_ug", "crop_ug", "tissue_protein_ug")}
+    return packet
+
+
 def read_live_events(data, frame, *, contiguous=False, after=None):
     offset, previous = 0, after
     events = []
@@ -202,7 +257,7 @@ def read_live_events(data, frame, *, contiguous=False, after=None):
                 0 < fact.id <= frame["cursor"] and (previous is None or
                 (fact.id == previous + 1 if contiguous or after is not None else fact.id > previous)),
                 "Live event does not belong to the published cut")
-        events.append(fact.packet())
+        events.append(live_fact_packet(fact, frame))
         previous, offset = fact.id, end
     if contiguous:
         require(previous == (frame["cursor"] or None), "Live events do not reach the published cut")
@@ -293,7 +348,7 @@ class LiveSession:
         self.stopping = Event()
         self.thread = None
         self.worker = None
-        self.founding_capabilities = (False,) * 24
+        self.founding_capabilities = (False,) * 76
         self.workdir = None
         self.loaded_copy = None
         self.frame = None
@@ -320,7 +375,8 @@ class LiveSession:
                 with closing(NativeCore(self.binary, self.binary.parent)) as probe:
                     self.founding_capabilities = (probe.protected_nest, probe.local_dig, probe.nearby_feeder,
                                                   probe.callow_hydration, probe.social_crop, probe.crop_exchange,
-                                                  probe.chamber_return, probe.mouth_range, probe.checked_offer, probe.first_meal, probe.responsive_meal, probe.work_face_search, probe.local_crop_return, probe.worked_exit, probe.sustained_contact, probe.yielding_return, probe.chamber_handoff, probe.body_orientation, probe.local_solicitation, probe.source_refill, probe.trip_load, probe.founder_route, probe.exit_attachment, probe.supply_continuity)
+                                                  probe.chamber_return, probe.mouth_range, probe.checked_offer, probe.first_meal, probe.responsive_meal, probe.work_face_search, probe.local_crop_return, probe.worked_exit, probe.sustained_contact, probe.yielding_return, probe.chamber_handoff, probe.body_orientation, probe.local_solicitation, probe.source_refill, probe.trip_load, probe.founder_route, probe.exit_attachment, probe.supply_continuity, probe.rate_limited_uptake, probe.reachable_refill, probe.foraging_supply, probe.foraging_access, probe.foraging_flank,
+                                                  probe.chamber_floor_return, probe.refill_handoff, probe.surface_traffic, probe.chamber_arrival, probe.liquid_berth, probe.wall_refill, probe.wick_intake, probe.floor_berth, probe.stable_floor, probe.oral_offer, probe.sensed_wick, probe.blocked_retreat, probe.return_lane, probe.wick_lane, probe.wick_facing, probe.connector_yield, probe.connector_backoff, probe.cross_level_yield, probe.return_approach, probe.wick_passage, probe.chamber_traffic, probe.mouth_passage, probe.refill_continuation, probe.idle_excavation_yield, probe.opposed_connector_yield, probe.depot_alignment, probe.checked_wick_route, probe.multi_leg_refill, probe.checked_refill_launch, probe.cross_level_oral_contact, probe.connector_lip_yield, probe.surface_conflict_yield, probe.supported_return_yield, probe.checked_adult_offers, probe.chamber_return_clearance, probe.checked_refill_climb, probe.payable_blocked_return, probe.checked_surface_food, probe.inbound_backtrack, probe.horizontal_lip_yield, probe.loaded_entrance_yield, probe.entrance_queue_clearance, probe.cross_level_sugar, probe.loaded_pickup_stance, probe.contact_pickup_stance, probe.surface_food_return, probe.wick_approach_prefix, probe.paid_return_yield, probe.blocked_departure_drink)
             except (ValueError, OSError) as exc:
                 self.error = str(exc)
         self.thread = Thread(target=self.run_clock, name="m0-core-clock", daemon=True)
@@ -403,7 +459,7 @@ class LiveSession:
         require(UUID(self.frame["world"]).int == ((identity[0] << 64) | identity[1]) and
                 event.id <= self.frame["cursor"] and event.time <= self.frame["time_ms"],
                 "Live milestone does not belong to the published cut")
-        packet = event.packet()
+        packet = live_fact_packet(event, self.frame)
         if death_stage is not None:
             require(packet["kind"] == "AntDied", "Expected a committed death fact.")
             packet["before_death_stage"] = death_stage
@@ -553,6 +609,60 @@ class LiveSession:
                     callow_available=self.worker.callow_hydration if self.worker else self.founding_capabilities[3],
                     chamber_return_available=self.worker.chamber_return if self.worker else self.founding_capabilities[6],
                     supply_continuity_available=self.worker.supply_continuity if self.worker else self.founding_capabilities[23],
+                    rate_limited_uptake_available=self.worker.rate_limited_uptake if self.worker else self.founding_capabilities[24],
+                    reachable_refill_available=self.worker.reachable_refill if self.worker else self.founding_capabilities[25],
+                    foraging_supply_available=self.worker.foraging_supply if self.worker else self.founding_capabilities[26],
+                    foraging_access_available=self.worker.foraging_access if self.worker else self.founding_capabilities[27],
+                    foraging_flank_available=self.worker.foraging_flank if self.worker else self.founding_capabilities[28],
+                    chamber_floor_return_available=self.worker.chamber_floor_return if self.worker else self.founding_capabilities[29],
+                    refill_handoff_available=self.worker.refill_handoff if self.worker else self.founding_capabilities[30],
+                    surface_traffic_available=self.worker.surface_traffic if self.worker else self.founding_capabilities[31],
+                    chamber_arrival_available=self.worker.chamber_arrival if self.worker else self.founding_capabilities[32],
+                    floor_berth_available=self.worker.floor_berth if self.worker else self.founding_capabilities[36],
+                    stable_floor_available=self.worker.stable_floor if self.worker else self.founding_capabilities[37],
+                    oral_offer_available=self.worker.oral_offer if self.worker else self.founding_capabilities[38],
+                    sensed_wick_available=self.worker.sensed_wick if self.worker else self.founding_capabilities[39],
+                    blocked_retreat_available=self.worker.blocked_retreat if self.worker else self.founding_capabilities[40],
+                    return_lane_available=self.worker.return_lane if self.worker else self.founding_capabilities[41],
+                    wick_lane_available=self.worker.wick_lane if self.worker else self.founding_capabilities[42],
+                    wick_facing_available=self.worker.wick_facing if self.worker else self.founding_capabilities[43],
+                    connector_yield_available=self.worker.connector_yield if self.worker else self.founding_capabilities[44],
+                    connector_backoff_available=self.worker.connector_backoff if self.worker else self.founding_capabilities[45],
+                    cross_level_yield_available=self.worker.cross_level_yield if self.worker else self.founding_capabilities[46],
+                    return_approach_available=self.worker.return_approach if self.worker else self.founding_capabilities[47],
+                    wick_passage_available=self.worker.wick_passage if self.worker else self.founding_capabilities[48],
+                    chamber_traffic_available=self.worker.chamber_traffic if self.worker else self.founding_capabilities[49],
+                    mouth_passage_available=self.worker.mouth_passage if self.worker else self.founding_capabilities[50],
+                    refill_continuation_available=self.worker.refill_continuation if self.worker else self.founding_capabilities[51],
+                    idle_excavation_yield_available=self.worker.idle_excavation_yield if self.worker else self.founding_capabilities[52],
+                    opposed_connector_yield_available=self.worker.opposed_connector_yield if self.worker else self.founding_capabilities[53],
+                    depot_alignment_available=self.worker.depot_alignment if self.worker else self.founding_capabilities[54],
+                    checked_wick_route_available=self.worker.checked_wick_route if self.worker else self.founding_capabilities[55],
+                    multi_leg_refill_available=self.worker.multi_leg_refill if self.worker else self.founding_capabilities[56],
+                    checked_refill_launch_available=self.worker.checked_refill_launch if self.worker else self.founding_capabilities[57],
+                    cross_level_oral_contact_available=self.worker.cross_level_oral_contact if self.worker else self.founding_capabilities[58],
+                    connector_lip_yield_available=self.worker.connector_lip_yield if self.worker else self.founding_capabilities[59],
+                    surface_conflict_yield_available=self.worker.surface_conflict_yield if self.worker else self.founding_capabilities[60],
+                    supported_return_yield_available=self.worker.supported_return_yield if self.worker else self.founding_capabilities[61],
+                    checked_adult_offers_available=self.worker.checked_adult_offers if self.worker else self.founding_capabilities[62],
+                    chamber_return_clearance_available=self.worker.chamber_return_clearance if self.worker else self.founding_capabilities[63],
+                    checked_refill_climb_available=self.worker.checked_refill_climb if self.worker else self.founding_capabilities[64],
+                    payable_blocked_return_available=self.worker.payable_blocked_return if self.worker else self.founding_capabilities[65],
+                    checked_surface_food_available=self.worker.checked_surface_food if self.worker else self.founding_capabilities[66],
+                    inbound_backtrack_available=self.worker.inbound_backtrack if self.worker else self.founding_capabilities[67],
+                    horizontal_lip_yield_available=self.worker.horizontal_lip_yield if self.worker else self.founding_capabilities[68],
+                    loaded_entrance_yield_available=self.worker.loaded_entrance_yield if self.worker else self.founding_capabilities[69],
+                    entrance_queue_clearance_available=self.worker.entrance_queue_clearance if self.worker else self.founding_capabilities[70],
+                    cross_level_sugar_available=self.worker.cross_level_sugar if self.worker else self.founding_capabilities[71],
+                    loaded_pickup_stance_available=self.worker.loaded_pickup_stance if self.worker else self.founding_capabilities[72],
+                    contact_pickup_stance_available=self.worker.contact_pickup_stance if self.worker else self.founding_capabilities[73],
+                    surface_food_return_available=self.worker.surface_food_return if self.worker else self.founding_capabilities[74],
+                    blocked_departure_drink_available=self.worker.blocked_departure_drink if self.worker else self.founding_capabilities[77],
+                    paid_return_yield_available=self.worker.paid_return_yield if self.worker else self.founding_capabilities[76],
+                    wick_approach_prefix_available=self.worker.wick_approach_prefix if self.worker else self.founding_capabilities[75],
+                    wick_intake_available=self.worker.wick_intake if self.worker else self.founding_capabilities[35],
+                    wall_refill_available=self.worker.wall_refill if self.worker else self.founding_capabilities[34],
+                    liquid_berth_available=self.worker.liquid_berth if self.worker else self.founding_capabilities[33],
                     exit_attachment_available=self.worker.exit_attachment if self.worker else self.founding_capabilities[22],
                     founder_route_available=self.worker.founder_route if self.worker else self.founding_capabilities[21],
                     trip_load_available=self.worker.trip_load if self.worker else self.founding_capabilities[20],
@@ -806,6 +916,114 @@ class LiveSession:
                     models["callow"] = "NEW_PROVISIONED_NEST"
                 if core.supply_continuity:
                     models["familiar-site-detour"] = "NEW_PROVISIONED_NEST"
+                if core.rate_limited_uptake:
+                    models["rate-limited-uptake"] = "NEW_PROVISIONED_NEST"
+                if core.reachable_refill:
+                    models["reachable-refill"] = "NEW_PROVISIONED_NEST"
+                if core.foraging_supply:
+                    models["foraging-supply"] = "NEW_PROVISIONED_NEST"
+                if core.foraging_access:
+                    models["foraging-access"] = "NEW_PROVISIONED_NEST"
+                if core.foraging_flank:
+                    models["foraging-flank"] = "NEW_PROVISIONED_NEST"
+                if core.chamber_floor_return:
+                    models["chamber-floor-return"] = "NEW_PROVISIONED_NEST"
+                if core.floor_berth:
+                    models["floor-berth-delivery"] = "NEW_PROVISIONED_NEST"
+                if core.stable_floor:
+                    models["stable-chamber-floor"] = "NEW_PROVISIONED_NEST"
+                if core.oral_offer:
+                    models["complete-oral-offer"] = "NEW_PROVISIONED_NEST"
+                if core.sensed_wick:
+                    models["sensed-wick-demand"] = "NEW_PROVISIONED_NEST"
+                if core.blocked_retreat:
+                    models["blocked-surface-retreat"] = "NEW_PROVISIONED_NEST"
+                if core.return_lane:
+                    models["return-lane-yield"] = "NEW_PROVISIONED_NEST"
+                if core.wick_lane:
+                    models["wick-lane-yield"] = "NEW_PROVISIONED_NEST"
+                if core.idle_excavation_yield:
+                    models["idle-excavation-yield"] = "NEW_PROVISIONED_NEST"
+                if core.opposed_connector_yield:
+                    models["opposed-connector-yield"] = "NEW_PROVISIONED_NEST"
+                if core.depot_alignment:
+                    models["depot-alignment"] = "NEW_PROVISIONED_NEST"
+                if core.surface_conflict_yield:
+                    models["surface-conflict-yield"] = "NEW_PROVISIONED_NEST"
+                if core.supported_return_yield:
+                    models["supported-return-yield"] = "NEW_PROVISIONED_NEST"
+                if core.checked_surface_food:
+                    models["checked-surface-food"] = "NEW_PROVISIONED_NEST"
+                if core.inbound_backtrack:
+                    models["inbound-backtrack"] = "NEW_PROVISIONED_NEST"
+                if core.horizontal_lip_yield:
+                    models["horizontal-lip-yield"] = "NEW_PROVISIONED_NEST"
+                if core.loaded_entrance_yield:
+                    models["loaded-entrance-yield"] = "NEW_PROVISIONED_NEST"
+                if core.entrance_queue_clearance:
+                    models["entrance-queue-clearance"] = "NEW_PROVISIONED_NEST"
+                if core.blocked_departure_drink:
+                    models["blocked-departure-drink"] = "NEW_PROVISIONED_NEST"
+                if core.paid_return_yield:
+                    models["paid-return-yield"] = "NEW_PROVISIONED_NEST"
+                if core.wick_approach_prefix:
+                    models["wick-approach-prefix"] = "NEW_PROVISIONED_NEST"
+                if core.surface_food_return:
+                    models["surface-food-return"] = "NEW_PROVISIONED_NEST"
+                if core.contact_pickup_stance:
+                    models["contact-pickup-stance"] = "NEW_PROVISIONED_NEST"
+                if core.loaded_pickup_stance:
+                    models["loaded-pickup-stance"] = "NEW_PROVISIONED_NEST"
+                if core.cross_level_sugar:
+                    models["cross-level-sugar"] = "NEW_PROVISIONED_NEST"
+                if core.payable_blocked_return:
+                    models["payable-blocked-return"] = "NEW_PROVISIONED_NEST"
+                if core.checked_refill_climb:
+                    models["checked-refill-climb"] = "NEW_PROVISIONED_NEST"
+                if core.chamber_return_clearance:
+                    models["chamber-return-clearance"] = "NEW_PROVISIONED_NEST"
+                if core.checked_adult_offers:
+                    models["checked-adult-offers"] = "NEW_PROVISIONED_NEST"
+                if core.connector_lip_yield:
+                    models["connector-lip-yield"] = "NEW_PROVISIONED_NEST"
+                if core.cross_level_oral_contact:
+                    models["cross-level-oral-contact"] = "NEW_PROVISIONED_NEST"
+                if core.checked_refill_launch:
+                    models["checked-refill-launch"] = "NEW_PROVISIONED_NEST"
+                if core.multi_leg_refill:
+                    models["multi-leg-refill"] = "NEW_PROVISIONED_NEST"
+                if core.checked_wick_route:
+                    models["checked-wick-route"] = "NEW_PROVISIONED_NEST"
+                if core.refill_continuation:
+                    models["refill-continuation"] = "NEW_PROVISIONED_NEST"
+                if core.mouth_passage:
+                    models["mouth-passage"] = "NEW_PROVISIONED_NEST"
+                if core.chamber_traffic:
+                    models["chamber-traffic"] = "NEW_PROVISIONED_NEST"
+                if core.wick_passage:
+                    models["wick-passage"] = "NEW_PROVISIONED_NEST"
+                if core.return_approach:
+                    models["return-approach"] = "NEW_PROVISIONED_NEST"
+                if core.cross_level_yield:
+                    models["cross-level-yield"] = "NEW_PROVISIONED_NEST"
+                if core.connector_backoff:
+                    models["connector-backoff"] = "NEW_PROVISIONED_NEST"
+                if core.connector_yield:
+                    models["connector-yield"] = "NEW_PROVISIONED_NEST"
+                if core.wick_facing:
+                    models["wick-facing-recovery"] = "NEW_PROVISIONED_NEST"
+                if core.wick_intake:
+                    models["wick-intake-priority"] = "NEW_PROVISIONED_NEST"
+                if core.wall_refill:
+                    models["wall-refill-departure"] = "NEW_PROVISIONED_NEST"
+                if core.liquid_berth:
+                    models["liquid-berth"] = "NEW_PROVISIONED_NEST"
+                if core.chamber_arrival:
+                    models["chamber-arrival"] = "NEW_PROVISIONED_NEST"
+                if core.surface_traffic:
+                    models["surface-traffic"] = "NEW_PROVISIONED_NEST"
+                if core.refill_handoff:
+                    models["refill-handoff"] = "NEW_PROVISIONED_NEST"
                 if core.exit_attachment:
                     models["exit-attachment"] = "NEW_PROVISIONED_NEST"
                 if core.founder_route:
@@ -846,11 +1064,11 @@ class LiveSession:
                 if core.social_crop:
                     models["social-crop"] = "NEW_PROVISIONED_NEST"
                 model = data.get("model", "protected" if core.protected_nest else "anatomical" if core.anatomical else "reference")
-                protected = model in ("protected", "local-dig", "callow", "social-crop", "crop-exchange", "chamber-return", "mouth-range", "checked-offer", "local-departure", "meal-rendezvous", "first-meal", "responsive-meal", "work-face", "local-crop-return", "worked-exit", "sustained-contact", "yielding-return", "chamber-handoff", "body-orientation", "local-solicitation", "source-refill", "trip-load", "founder-route", "exit-attachment", "familiar-site-detour")
+                protected = model in ("protected", "local-dig", "callow", "social-crop", "crop-exchange", "chamber-return", "mouth-range", "checked-offer", "local-departure", "meal-rendezvous", "first-meal", "responsive-meal", "work-face", "local-crop-return", "worked-exit", "sustained-contact", "yielding-return", "chamber-handoff", "body-orientation", "local-solicitation", "source-refill", "trip-load", "founder-route", "exit-attachment", "familiar-site-detour", "rate-limited-uptake", "reachable-refill", "foraging-supply", "foraging-access", "foraging-flank", "chamber-floor-return", "refill-handoff", "surface-traffic", "chamber-arrival", "liquid-berth", "wall-refill-departure", "wick-intake-priority", "floor-berth-delivery", "stable-chamber-floor", "complete-oral-offer", "sensed-wick-demand", "blocked-surface-retreat", "return-lane-yield", "wick-lane-yield", "wick-facing-recovery", "connector-yield", "connector-backoff", "cross-level-yield", "return-approach", "wick-passage", "chamber-traffic", "mouth-passage", "refill-continuation", "idle-excavation-yield", "opposed-connector-yield", "depot-alignment", "checked-wick-route", "multi-leg-refill", "checked-refill-launch", "cross-level-oral-contact", "connector-lip-yield", "surface-conflict-yield", "supported-return-yield", "checked-adult-offers", "chamber-return-clearance", "checked-refill-climb", "payable-blocked-return", "checked-surface-food", "inbound-backtrack", "horizontal-lip-yield", "loaded-entrance-yield", "entrance-queue-clearance", "cross-level-sugar", "loaded-pickup-stance", "contact-pickup-stance", "surface-food-return", "wick-approach-prefix", "paid-return-yield", "blocked-departure-drink")
                 seed = data.get("seed", 3 if protected else 2)
                 require(type(seed) is int and 1 <= seed <= 2147483647, "Enter a valid software seed")
                 default_supply = "extended" if protected else "finite"
-                if model in ("protected", "callow", "social-crop", "crop-exchange", "chamber-return", "mouth-range", "checked-offer", "local-departure", "meal-rendezvous", "first-meal", "responsive-meal", "work-face", "local-crop-return", "worked-exit", "sustained-contact", "yielding-return", "chamber-handoff", "body-orientation", "local-solicitation", "source-refill", "trip-load", "founder-route", "exit-attachment", "familiar-site-detour") and core.nearby_feeder:
+                if protected and model != "local-dig" and core.nearby_feeder:
                     default_supply = "nearby"
                 supply = data.get("supply", default_supply)
                 require(isinstance(model, str) and model in models, "Build the updated Core to start this nest model.")

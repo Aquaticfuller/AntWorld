@@ -178,9 +178,10 @@ public:
                "unfunded or misplaced R2 lipid mobilization");
     }
 
-    void settle(EntityId id, PhysiologyState& p, LifeStage stage, SimTime time) {
-        if (enrolled(id)) settle_founding(profile(), p, reserves.at(id), stage, founder(id), time);
-        else detail::settle(p, stage, time);
+    CropFlow settle(EntityId id, PhysiologyState& p, LifeStage stage, SimTime time) {
+        if (enrolled(id)) return settle_founding(profile(),p,reserves.at(id),stage,founder(id),time,crop_uptake_mode(world));
+        detail::settle(p, stage, time);
+        return {};
     }
 
     SimTime next(EntityId id, const PhysiologyState& p, LifeStage stage, const FoundingReserve* row = nullptr) const {
@@ -252,12 +253,17 @@ public:
                clear(e.position, e.position, world.geometry ? world.geometry->config.body_half_q : 0, e.id);
     }
 
-    void pulse(PhysiologyState& p, const WorldEvent& e, LifeStage stage, bool spatial_wait) {
+    void pulse(PhysiologyState& p, const WorldEvent& e, LifeStage stage, bool spatial_wait,
+               bool integrated_boundary=false) {
         ensure(p.body_energy_nj && p.hydration_ug, "F1 uptake after exhaustion");
         if (e.time == p.next_absorption) {
             const auto sharing_ug=sustained_supply(world) && stage==LifeStage::Adult ?
                 crop_for_sharing(profile(),p,founder(e.actor)) : 0;
-            const auto amount=founding_boundary_enabled(profile(),stage)?
+            FoodMass amount;
+            if (rate_limited_uptake(world)) {
+                p.next_absorption=after(p.next_absorption,p.config.absorption_period.milliseconds);
+                if (founding_boundary_enabled(profile(),stage)) clocks[e.actor]={e.time,e.time};
+            } else amount=founding_boundary_enabled(profile(),stage)?
                 founding_pulse(p,clocks[e.actor],stage,sharing_ug):absorb(p,stage);
             ensure(e.transferred == amount, "invalid F1 crop uptake");
             convert(p, e.actor, stage, e, false);
@@ -270,7 +276,7 @@ public:
                 expect(transition);
             }
         } else ensure(e.transferred==FoodMass{} &&
-                     ((stage==LifeStage::Larva && p.stage_progress==p.config.larva_duration &&
+                     (integrated_boundary || (stage==LifeStage::Larva && p.stage_progress==p.config.larva_duration &&
                        !founding_develops(profile(),p,reserves.at(e.actor),stage)) ||
                       (spatial_wait && stage==LifeStage::Pupa && p.stage_progress==p.config.pupa_duration)),
                       "unexpected F1 developmental wait");

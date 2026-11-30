@@ -1,5 +1,6 @@
 #include "geometry_internal.hpp"
 #include <array>
+#include <limits>
 #include <optional>
 #include <set>
 
@@ -10,6 +11,17 @@ std::uint64_t volume(BoxQ b) {
         return 0;
     return static_cast<std::uint64_t>(b.max.x - b.min.x) * static_cast<std::uint64_t>(b.max.y - b.min.y) *
            static_cast<std::uint64_t>(b.max.z - b.min.z);
+}
+Material initial_chamber_material(const GeometryView &v, PointQ p) {
+    const auto& voids=v.definition.voids;
+    if (v.definition.separated_z_bands) {
+        const auto band=std::partition_point(voids.begin(),voids.end(),[&](BoxQ b){return b.max.z<=p.z;});
+        return band!=voids.end() && contains(*band,p) ? Material::Void : Material::Soil;
+    }
+    for (auto b : voids)
+        if (contains(b, p))
+            return Material::Void;
+    return Material::Soil;
 }
 Material classify(const GeometryView &v, PointQ p, const std::vector<GeometryEditId> &ids) {
     if (!contains(v.definition.config.initial_solid, p))
@@ -22,15 +34,7 @@ Material classify(const GeometryView &v, PointQ p, const std::vector<GeometryEdi
         if (contains(e.box, p))
             return e.kind == SoilAction::Excavate ? Material::Void : Material::Soil;
     }
-    const auto& voids=v.definition.voids;
-    if (v.definition.separated_z_bands) {
-        const auto band=std::partition_point(voids.begin(),voids.end(),[&](BoxQ b){return b.max.z<=p.z;});
-        return band!=voids.end() && contains(*band,p) ? Material::Void : Material::Soil;
-    }
-    for (auto b : voids)
-        if (contains(b, p))
-            return Material::Void;
-    return Material::Soil;
+    return initial_chamber_material(v, p);
 }
 // Most body sweeps intersect only one or two material boundaries. Larger
 // queries spill to a vector and use exactly the same sorted partition.
@@ -143,7 +147,24 @@ std::vector<GeometryEditId> relevant_edits(const GeometryView &v, BoxQ b) {
     return {ids.begin(), ids.end()};
 }
 Material material_at(const GeometryView &v, PointQ p) {
-    return classify(v, p, relevant_edits(v, {p, {p.x + 1, p.y + 1, p.z + 1}}));
+    if (!v.index.empty() && !v.partition_budget)
+        throw std::length_error("geometry brick budget exceeded");
+    if (!contains(v.definition.config.initial_solid,p)) return Material::Void;
+    for (const auto rock:v.definition.rocks)
+        if (contains(rock,p)) return Material::Rock;
+    if (!v.index.empty()) {
+        // A point belongs to one brick. The newest covering edit wins, as in
+        // the multi-cell classifier, without building a temporary edit list.
+        const auto brick=brick_key(p,v.definition.config.brick_q);
+        auto edge=v.index.upper_bound({brick,{std::numeric_limits<std::uint64_t>::max()}});
+        while (edge!=v.index.begin()) {
+            --edge;
+            if (edge->first.first!=brick) break;
+            const auto& edit=v.edits.at(edge->first.second);
+            if (contains(edit.box,p)) return edit.kind==SoilAction::Excavate ? Material::Void : Material::Soil;
+        }
+    }
+    return initial_chamber_material(v,p);
 }
 std::uint64_t material_volume(const GeometryView &v, BoxQ b, Material wanted) {
     std::uint64_t total = 0;
@@ -208,6 +229,26 @@ bool intersects_body(BoxQ box,PositionM p,std::int32_t half,const GeometryConfig
     return segment_overlaps(box,a,a,{h,h,h});
 }
 namespace {
+bool inside_initial_voids(const GeometryView& v,BoxQ box) {
+    if (!box_valid(box)) return true;
+    if (!v.definition.rocks.empty() || v.edits.size()>8) return false;
+    for (const auto& [id,edit]:v.edits) {
+        (void)id;
+        if (edit.kind!=SoilAction::Excavate && box_valid(intersection(edit.box,box))) return false;
+    }
+    const auto& voids=v.definition.voids;
+    if (!v.definition.separated_z_bands)
+        return std::any_of(voids.begin(),voids.end(),[&](BoxQ open){return encloses(open,box);});
+    auto band=std::partition_point(voids.begin(),voids.end(),[&](BoxQ open){return open.max.z<=box.min.z;});
+    auto z=box.min.z;
+    for (;band!=voids.end() && z<box.max.z;++band) {
+        if (band->min.z>z || band->min.x>box.min.x || band->max.x<box.max.x ||
+            band->min.y>box.min.y || band->max.y<box.max.y) return false;
+        z=band->max.z;
+    }
+    return z>=box.max.z;
+}
+
 bool sweep_clear(const GeometryView& v,PositionM from,PositionM to,const std::array<double,3>& half) {
     const auto& c=v.definition.config;
     const auto a=geometry_coordinates(from,c),b=geometry_coordinates(to,c);
@@ -229,6 +270,17 @@ bool sweep_clear(const GeometryView& v,PositionM from,PositionM to,const std::ar
                           static_cast<std::int32_t>(std::floor(a[1])),
                           static_cast<std::int32_t>(std::floor(a[2]))};
         return material_at(v, cell) == Material::Void;
+    }
+    if (volume(query)<=v.partition_budget && v.index.size()<=v.partition_budget) {
+        // A covering box of void proves clearance for every point of the
+        // sweep. Include the last endpoint cell even at an exact boundary.
+        // The padded query bounds above also bound the exact partition cost.
+        const BoxQ envelope{
+            {low[0]+1,low[1]+1,low[2]+1},
+            {static_cast<int>(std::floor(std::max(a[0],b[0])+half[0]))+1,
+             static_cast<int>(std::floor(std::max(a[1],b[1])+half[1]))+1,
+             static_cast<int>(std::floor(std::max(a[2],b[2])+half[2]))+1}};
+        if (inside_initial_voids(v,intersection(c.initial_solid,envelope))) return true;
     }
     bool clear=true;
     partition(v,query,[&](BoxQ cell,Material material) {

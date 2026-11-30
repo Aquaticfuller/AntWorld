@@ -60,6 +60,7 @@ public:
     [[nodiscard]] std::optional<MealAccess> query_meal_access(AntRef, bool extended=false, bool wick_probe=false) const;
     [[nodiscard]] std::optional<OralAccess> query_oral_access(AntRef worker,bool alignment_probe=false,bool route_probe=false) const;
     [[nodiscard]] std::optional<RefillAccess> query_refill_access(AntRef) const;
+    [[nodiscard]] std::optional<PositionM> query_chamber_floor_step(AntRef) const;
     static constexpr std::uint32_t schema_version = 8;
     static constexpr std::uint32_t physics_version = 9;
     static constexpr std::size_t max_records = 65536;
@@ -174,6 +175,7 @@ private:
     [[nodiscard]] detail::SurfaceConnector discover_connector(const AntState&) const;
     [[nodiscard]] detail::SurfaceConnector connector_from_grid(const AntState&,PointQ,std::int32_t level) const;
     [[nodiscard]] bool departure_replan(const AntState&, const detail::SurfaceConnector&) const;
+    [[nodiscard]] std::optional<PositionM> blocked_departure_step(const AntState&, const detail::SurfaceConnector&) const;
     [[nodiscard]] bool can_forage(const AntState&) const;
     [[nodiscard]] FoodMass meal_signal(const AntState&,const PhysiologyState&,FoodMass) const;
     [[nodiscard]] bool at_foraging_home(const AntState&) const;
@@ -214,6 +216,7 @@ private:
     [[nodiscard]] bool local_space_demand(AntRef, std::size_t contacts) const;
     [[nodiscard]] bool clear_resting_site(const AntState&, PositionM) const;
     [[nodiscard]] std::optional<PositionM> local_resting_site(const AntState&) const;
+    [[nodiscard]] std::optional<PositionM> local_scout_step(const AntState&) const;
     bool start_resting_move(Transaction&, const AntState&, PositionM, ScheduledId, CareAct = CareAct::NestReposition,
                             EntityId target = {}, std::uint8_t remaining = 0, bool continuation = false);
     [[nodiscard]] bool clear_worker_site(const AntState&, PositionM, bool approach_depot = false) const;
@@ -228,14 +231,15 @@ private:
     [[nodiscard]] std::optional<std::pair<EntityId,PositionM>> feeding_encounter(const AntState& donor,const AntState& recipient,
         std::uint8_t* leg_budget = nullptr, const std::pair<EntityId,BodyPose>* shifted_neighbor=nullptr) const;
     [[nodiscard]] std::optional<std::pair<EntityId,PositionM>> search_feeding_route(const AntState& donor,const AntState& recipient,
-        std::uint8_t* leg_budget,bool detour,const std::pair<EntityId,BodyPose>* shifted_neighbor) const;
+        std::uint8_t* leg_budget,bool detour,const std::pair<EntityId,BodyPose>* shifted_neighbor,bool change_support=false) const;
     [[nodiscard]] PositionM local_floor_route(const AntState&, PositionM, const BodyPose* partner,
                                               std::span<const PositionM> work_stances = {}, std::uint8_t* leg_budget = nullptr,
                                               bool wide_wick=false,
                                               const std::pair<EntityId,BodyPose>* shifted_neighbor=nullptr) const;
-    [[nodiscard]] PositionM wick_approach(const AntState&, PositionM) const;
+    [[nodiscard]] PositionM wick_approach(const AntState&, PositionM, std::uint8_t remaining=0) const;
+    [[nodiscard]] std::optional<PositionM> wick_turn_step(const AntState&, PositionM) const;
     [[nodiscard]] std::optional<PositionM> wick_yield_step(const AntState& worker) const;
-    [[nodiscard]] std::optional<PositionM> mouth_yield_step(const AntState& worker) const;
+    [[nodiscard]] std::optional<PositionM> mouth_yield_step(const AntState& worker,bool blocked_return=false) const;
     void notify_intake_clearance(Transaction&, const AntState& worker);
     [[nodiscard]] bool meal_in_reach(const AntState& donor,const AntState& recipient) const;
     [[nodiscard]] std::optional<PositionM> approach_visible_body(const AntState&) const;
@@ -249,7 +253,7 @@ private:
     void commit_brood_position(Transaction&, EntityId, EntityId, ScheduledId, PositionM);
     void release_brood_on_floor(Transaction&, const CareState&, EntityId, ScheduledId);
     [[nodiscard]] std::optional<std::pair<PositionM,EntityId>> local_contact_step(const AntState&) const;
-    [[nodiscard]] std::optional<std::pair<PositionM,EntityId>> carrier_yield_step(const AntState&) const;
+    [[nodiscard]] std::optional<std::pair<PositionM,EntityId>> carrier_yield_step(const AntState&,bool floor_escape=false) const;
     [[nodiscard]] std::optional<PositionM> surface_berth_yield(const AntState&) const;
     [[nodiscard]] std::optional<PositionM> worker_depot_step(const AntState&,std::optional<PositionM> familiar_site={}) const;
     [[nodiscard]] std::optional<PositionM> entrance_patrol_step(const AntState&) const;
@@ -275,6 +279,7 @@ private:
     void record_recruitment_cue(Transaction&, const WorldEvent&);
     void set_activity_work(Transaction&, EntityId, ScheduledId);
     void draw_founding_water(Transaction&, const ScheduledEvent&, const AntState&);
+    [[nodiscard]] std::uint64_t local_water_shortfall(const AntState&, const PhysiologyState&) const;
     [[nodiscard]] std::optional<PositionM> local_wick_contact(const AntState&, const PhysiologyState&) const;
     void draw_foundress_meal(Transaction&, const AntState&, ScheduledId);
     [[nodiscard]] std::uint64_t carried_soil_ug(EntityId) const;

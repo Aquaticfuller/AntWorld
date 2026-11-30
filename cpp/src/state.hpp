@@ -8,16 +8,73 @@
 #include "founding_memory.hpp"
 #include "antworld/core/profiling.hpp"
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <limits>
 #include <map>
 #include <stdexcept>
+#include <tuple>
 #include <type_traits>
 
 namespace antworld::detail {
 struct FoundingUptakeClock {
     SimTime carb{}, water{};
     bool operator==(const FoundingUptakeClock&) const = default;
+};
+using PositionEncoding=std::array<std::uint64_t,3>;
+inline PositionEncoding encode_position(PositionM p) {
+    return {std::bit_cast<std::uint64_t>(p.x),std::bit_cast<std::uint64_t>(p.y),std::bit_cast<std::uint64_t>(p.z)};
+}
+struct RouteClearance {
+    struct Occupant {
+        EntityId id;
+        PositionEncoding position;
+        std::optional<PositionEncoding> reserved_end;
+        Caste caste;
+        std::uint8_t facing;
+        std::int32_t half;
+        bool carries_brood;
+        bool operator==(const Occupant&) const = default;
+    };
+    EntityId actor;
+    PositionEncoding from;
+    bool include_reserved_motion{}, liquid_clearance{}, familiar_berth{};
+    std::vector<GeometryEdit> edits;
+    std::vector<Occupant> adults;
+    bool operator==(const RouteClearance&) const = default;
+};
+struct MealRouteMemo {
+    RouteClearance clearance;
+    EntityId recipient;
+    std::optional<std::uint8_t> leg_limit;
+    std::optional<std::pair<EntityId,PositionM>> first_step;
+    std::uint8_t legs{};
+    bool change_support{};
+};
+struct WickRouteMemo {
+    RouteClearance clearance;
+    PositionEncoding target;
+    PositionM first_step;
+    std::uint8_t leg_limit{};
+};
+struct MealTerrainStep {
+    PositionM to, from_up, to_up;
+    std::uint8_t heading;
+};
+struct MealTerrainMemo {
+    using Key=std::tuple<PositionEncoding,PositionEncoding,Caste,LifeStage,std::int32_t,std::uint8_t,bool,bool>;
+    GeometryEdits edits;
+    std::map<Key,std::vector<MealTerrainStep>> steps;
+};
+struct FloorTerrainMemo {
+    using Key=std::tuple<PositionEncoding,PositionEncoding,Caste,LifeStage,std::int32_t,std::uint8_t,bool>;
+    struct Leg {
+        std::optional<std::uint8_t> heading;
+        bool swept{};
+        std::optional<PositionM> start_up, end_up;
+    };
+    GeometryEdits edits;
+    std::map<Key,Leg> legs;
 };
 inline void bump(std::uint64_t& n) {
     if (n == UINT64_MAX) throw std::overflow_error("monotonic counter exhausted");
@@ -231,6 +288,15 @@ struct WorldRuntime::State {
     detail::GeometryEdits geometry_edits;
     detail::EditIndex edit_index;
     detail::SpatialIndex spatial_index;
+    // Small derived route caches. Neither influences the checkpoint encoding.
+    mutable std::array<std::optional<detail::RouteClearance>,8> failed_routes;
+    mutable std::size_t next_failed_route{};
+    mutable std::array<std::optional<detail::MealRouteMemo>,16> meal_routes;
+    mutable std::size_t next_meal_route{};
+    mutable std::array<std::optional<detail::WickRouteMemo>,8> wick_routes;
+    mutable std::size_t next_wick_route{};
+    mutable detail::MealTerrainMemo meal_terrain;
+    mutable detail::FloorTerrainMemo floor_terrain;
     using Parcels = std::map<SoilParcelId,SoilParcel>;
     using Carriers = std::map<EntityId,SoilParcelId>;
     using SoilRequests = std::map<ScheduledId,SoilRequest>;

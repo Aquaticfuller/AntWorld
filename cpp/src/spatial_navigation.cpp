@@ -2,8 +2,10 @@
 #include "state.hpp"
 #include "ecological_internal.hpp"
 #include "behavior_rng.hpp"
+#include "care_internal.hpp"
 #include "spatial_navigation.hpp"
 #include "anatomy.hpp"
+#include "navigation_memo.hpp"
 #include <queue>
 #include <tuple>
 
@@ -23,9 +25,17 @@ SurfaceConnector WorldRuntime::discover_connector(const AntState& ant) const {
     const auto x=nearest(depot.x,g.origin_m.x),y=nearest(depot.y,g.origin_m.y),z=nearest(depot.z,g.origin_m.z);
     if (std::max({std::abs(x),std::abs(y),std::abs(z)})>1000000) return {};
     const PointQ start{static_cast<std::int32_t>(x),static_cast<std::int32_t>(y),static_cast<std::int32_t>(z)};
+    const bool learned=experienced_liquid_collector(s,ant.id);
+    const bool familiar=familiar_liquid_exit(s,ant);
+    auto clearance=route_clearance(s,ant,false,learned,familiar,[&](EntityId id){return body_half(id);},
+                                   [&](EntityId id){return query_worker_motion({s.world,id});});
+    if (known_route_failure(s,clearance)) return {};
     auto route=connector_from_grid(ant,start,*level);
-    if (route.size || founding_nutrition(s)<FoundingNutrition::ExitAttachment ||
-        !familiar_liquid_exit(s,ant)) return route;
+    if (route.size) return route;
+    if (founding_nutrition(s)<FoundingNutrition::ExitAttachment || !familiar) {
+        record_route_failure(s,std::move(clearance));
+        return {};
+    }
     // A worker at a remembered berth can reach the navigation grid from
     // beside another body. Each candidate still pays its actual first leg.
     constexpr std::array<std::pair<int,int>,8> neighbors{{
@@ -38,6 +48,7 @@ SurfaceConnector WorldRuntime::discover_connector(const AntState& ant) const {
         route=connector_from_grid(ant,cell,*level);
         if (route.size) return route;
     }
+    record_route_failure(s,std::move(clearance));
     return {};
 }
 
@@ -46,7 +57,12 @@ SurfaceConnector WorldRuntime::connector_from_grid(const AntState& ant,PointQ st
     const auto depot=ant.position;
     const auto& g=s.geometry->config;
     const auto start_pos=physical(start,g);
-    const auto half=g.loaded_half_q;
+    const auto nest=s.colonies.rows[s.colonies.index.at(ant.colony)].nest_position;
+    // A liquid-only sampling trip carries the eventual return load in the
+    // crop. Dry freight still requires clearance for an external load.
+    const bool liquid_only=reachable_refill(s) && experienced_liquid_collector(s,ant.id) &&
+        !within_contact(depot,nest,s.config);
+    const auto half=liquid_only?g.body_half_q:g.loaded_half_q;
     if (!spatially_clear(depot,start_pos,half)) return {};
     const auto view=geometry_view(s,limits_);
     const auto capacity=s.surface->behavior.route_capacity;
@@ -150,6 +166,31 @@ bool WorldRuntime::departure_replan(const AntState& ant,const SurfaceConnector& 
         (path.size>1 && !clear_worker_traffic(ant,path.points[1],body_half(ant.id),false));
 }
 
+std::optional<PositionM> WorldRuntime::blocked_departure_step(const AntState& ant,const SurfaceConnector& path) const {
+    const auto& s=*state_;
+    const auto& g=s.geometry->config;
+    if (path.cursor<2 || clear_worker_site(ant,path.points[path.cursor+1],true) ||
+        clear_worker_site(ant,path.points[path.cursor-1],true)) return {};
+    const auto origin=quantized(ant.position,g), previous=quantized(path.points[path.cursor-1],g);
+    if (!origin || !previous) return {};
+    const PointQ axis{previous->x-origin->x,previous->y-origin->y,previous->z-origin->z};
+    if (std::abs(axis.x)+std::abs(axis.y)+std::abs(axis.z)!=1) return {};
+    const auto body=*query_body({s.world,ant.id});
+    const auto reach=std::min(s.care_profile->perception_radius_m,portable_care_distance(body.mouth_m,body.abdomen_tip_m));
+    // ENGINEERING_FIXTURE. A one-cell reversal can still overlap a neighbor.
+    // Try a paid movement along the already traversed straight section for
+    // up to one body length. Never cut corners or skip a blocked sweep.
+    for (std::uint32_t back=2;back<=path.cursor;++back) {
+        const auto to=path.points[path.cursor-back];
+        if (!within_distance(ant.position,to,reach,true)) break;
+        const auto q=quantized(to,g);
+        const auto stride=static_cast<std::int32_t>(back);
+        if (!q || *q!=PointQ{origin->x+stride*axis.x,origin->y+stride*axis.y,origin->z+stride*axis.z}) break;
+        if (clear_resting_site(ant,to)) return to;
+    }
+    return {};
+}
+
 bool WorldRuntime::at_foraging_home(const AntState& ant) const {
     const auto& s=*state_;
     const auto depot=s.colonies.rows[s.colonies.index.at(ant.colony)].nest_position;
@@ -167,8 +208,17 @@ bool WorldRuntime::at_foraging_home(const AntState& ant) const {
         (route==s.connectors.end() || !s.foragers.at(ant.id).enabled ||
          (!route->second.cursor && ant.position==route->second.points[0]))) return true;
     if (sustained_supply(s) && route!=s.connectors.end() && !ant.carried_food.total_ug()) {
-        if (!s.foragers.at(ant.id).enabled)
+        if (!s.foragers.at(ant.id).enabled) {
+            // An experienced worker can find a new connector from its actual
+            // stance near the old, locally visible origin. The whole new
+            // connector is checked before activating the trip.
+            const auto berth=reachable_refill(s) ? remembered_liquid_berth(s,ant) : std::nullopt;
+            if (berth && within_distance(ant.position,*berth,s.care_profile->perception_radius_m,true) &&
+                spatially_clear(ant.position,*berth)) return true;
             return within_contact(ant.position,depot,s.config) && spatially_clear(ant.position,depot);
+        }
+        if (reachable_refill(s) && private_sampling_trip(s,ant) && !route->second.cursor &&
+            ant.position==route->second.points[0]) return true;
         if (route->second.cursor && route->second.cursor+1<route->second.size &&
             ant.position==route->second.points[route->second.cursor] &&
             s.autonomy.contains(ant.id) && s.autonomy.at(ant.id).knows_depot &&
@@ -196,8 +246,10 @@ bool WorldRuntime::can_forage(const AntState& ant) const {
     if (sustained_supply(s) && !s.foragers.at(ant.id).enabled && departure_replan(ant,path))
         return discover_connector(ant).size!=0;
     if (path.points[path.cursor]!=ant.position || (path.cursor && !(familiar_return(s) && at_foraging_home(ant)))) return false;
+    const auto& g=s.geometry->config;
+    const auto half=reachable_refill(s) && private_sampling_trip(s,ant) ? g.body_half_q : g.loaded_half_q;
     for (std::uint32_t i=path.cursor+1;i<path.size;++i)
-        if (!spatially_clear(path.points[i-1],path.points[i],s.geometry->config.loaded_half_q)) return false;
+        if (!spatially_clear(path.points[i-1],path.points[i],half)) return false;
     return true;
 }
 

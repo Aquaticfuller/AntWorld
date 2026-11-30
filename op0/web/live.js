@@ -37,7 +37,7 @@ function duration(ms) {
 
 function sealedOptions() {
     const model = $("sealed-model").value;
-    const protectedModel = ["protected", "local-dig", "callow", "social-crop", "crop-exchange", "chamber-return", "mouth-range", "checked-offer", "local-departure", "meal-rendezvous", "first-meal", "responsive-meal", "work-face", "local-crop-return", "worked-exit", "sustained-contact", "yielding-return", "chamber-handoff", "body-orientation", "local-solicitation", "source-refill", "trip-load", "founder-route", "exit-attachment", "familiar-site-detour"].includes(model);
+    const protectedModel = ["protected", "local-dig", "callow", "social-crop", "crop-exchange", "chamber-return", "mouth-range", "checked-offer", "local-departure", "meal-rendezvous", "first-meal", "responsive-meal", "work-face", "local-crop-return", "worked-exit", "sustained-contact", "yielding-return", "chamber-handoff", "body-orientation", "local-solicitation", "source-refill", "trip-load", "founder-route", "exit-attachment", "familiar-site-detour", "rate-limited-uptake", "reachable-refill", "foraging-supply", "foraging-access", "foraging-flank", "chamber-floor-return", "refill-handoff", "surface-traffic", "chamber-arrival", "liquid-berth", "wall-refill-departure", "wick-intake-priority", "floor-berth-delivery", "stable-chamber-floor", "complete-oral-offer", "sensed-wick-demand", "blocked-surface-retreat", "return-lane-yield", "wick-lane-yield", "wick-facing-recovery", "connector-yield", "connector-backoff", "cross-level-yield", "return-approach", "wick-passage", "chamber-traffic", "mouth-passage", "refill-continuation", "idle-excavation-yield", "opposed-connector-yield", "depot-alignment", "checked-wick-route", "multi-leg-refill", "checked-refill-launch", "cross-level-oral-contact", "connector-lip-yield", "surface-conflict-yield", "supported-return-yield", "checked-adult-offers", "chamber-return-clearance", "checked-refill-climb", "payable-blocked-return", "checked-surface-food", "inbound-backtrack", "horizontal-lip-yield", "loaded-entrance-yield", "entrance-queue-clearance", "cross-level-sugar", "loaded-pickup-stance", "contact-pickup-stance", "surface-food-return", "wick-approach-prefix", "paid-return-yield", "blocked-departure-drink"].includes(model);
     const active = protectedModel || ["variable", "feeding", "budget", "sustained"].includes(model);
     for (const element of document.querySelectorAll("[data-variable-nest]")) element.hidden = !active;
     const wick = liveView.state?.sustained_nest_available && (protectedModel || ["feeding", "budget", "sustained"].includes(model));
@@ -87,6 +87,60 @@ function liveControls() {
     $("sealed-model").querySelector('[value="callow"]').disabled = !s?.callow_available;
     $("sealed-model").querySelector('[value="chamber-return"]').disabled = !s?.chamber_return_available;
     $("sealed-model").querySelector('[value="familiar-site-detour"]').disabled = !s?.supply_continuity_available;
+    $("sealed-model").querySelector('[value="rate-limited-uptake"]').disabled = !s?.rate_limited_uptake_available;
+    $("sealed-model").querySelector('[value="reachable-refill"]').disabled = !s?.reachable_refill_available;
+    $("sealed-model").querySelector('[value="foraging-supply"]').disabled = !s?.foraging_supply_available;
+    $("sealed-model").querySelector('[value="foraging-access"]').disabled = !s?.foraging_access_available;
+    $("sealed-model").querySelector('[value="foraging-flank"]').disabled = !s?.foraging_flank_available;
+    $("sealed-model").querySelector('[value="chamber-floor-return"]').disabled = !s?.chamber_floor_return_available;
+    $("sealed-model").querySelector('[value="refill-handoff"]').disabled = !s?.refill_handoff_available;
+    $("sealed-model").querySelector('[value="surface-traffic"]').disabled = !s?.surface_traffic_available;
+    $("sealed-model").querySelector('[value="chamber-arrival"]').disabled = !s?.chamber_arrival_available;
+    $("sealed-model").querySelector('[value="floor-berth-delivery"]').disabled = !s?.floor_berth_available;
+    $("sealed-model").querySelector('[value="stable-chamber-floor"]').disabled = !s?.stable_floor_available;
+    $("sealed-model").querySelector('[value="complete-oral-offer"]').disabled = !s?.oral_offer_available;
+    $("sealed-model").querySelector('[value="sensed-wick-demand"]').disabled = !s?.sensed_wick_available;
+    $("sealed-model").querySelector('[value="blocked-surface-retreat"]').disabled = !s?.blocked_retreat_available;
+    $("sealed-model").querySelector('[value="return-lane-yield"]').disabled = !s?.return_lane_available;
+    $("sealed-model").querySelector('[value="wick-lane-yield"]').disabled = !s?.wick_lane_available;
+    $("sealed-model").querySelector('[value="wick-facing-recovery"]').disabled = !s?.wick_facing_available;
+    $("sealed-model").querySelector('[value="connector-yield"]').disabled = !s?.connector_yield_available;
+    $("sealed-model").querySelector('[value="connector-backoff"]').disabled = !s?.connector_backoff_available;
+    $("sealed-model").querySelector('[value="cross-level-yield"]').disabled = !s?.cross_level_yield_available;
+    $("sealed-model").querySelector('[value="return-approach"]').disabled = !s?.return_approach_available;
+    $("sealed-model").querySelector('[value="wick-passage"]').disabled = !s?.wick_passage_available;
+    $("sealed-model").querySelector('[value="chamber-traffic"]').disabled = !s?.chamber_traffic_available;
+    $("sealed-model").querySelector('[value="mouth-passage"]').disabled = !s?.mouth_passage_available;
+    $("sealed-model").querySelector('[value="refill-continuation"]').disabled = !s?.refill_continuation_available;
+    $("sealed-model").querySelector('[value="checked-surface-food"]').disabled = !s?.checked_surface_food_available;
+    $("sealed-model").querySelector('[value="inbound-backtrack"]').disabled = !s?.inbound_backtrack_available;
+    $("sealed-model").querySelector('[value="horizontal-lip-yield"]').disabled = !s?.horizontal_lip_yield_available;
+    $("sealed-model").querySelector('[value="loaded-entrance-yield"]').disabled = !s?.loaded_entrance_yield_available;
+    $("sealed-model").querySelector('[value="entrance-queue-clearance"]').disabled = !s?.entrance_queue_clearance_available;
+    $("sealed-model").querySelector('[value="blocked-departure-drink"]').disabled = !s?.blocked_departure_drink_available;
+    $("sealed-model").querySelector('[value="paid-return-yield"]').disabled = !s?.paid_return_yield_available;
+    $("sealed-model").querySelector('[value="wick-approach-prefix"]').disabled = !s?.wick_approach_prefix_available;
+    $("sealed-model").querySelector('[value="surface-food-return"]').disabled = !s?.surface_food_return_available;
+    $("sealed-model").querySelector('[value="contact-pickup-stance"]').disabled = !s?.contact_pickup_stance_available;
+    $("sealed-model").querySelector('[value="loaded-pickup-stance"]').disabled = !s?.loaded_pickup_stance_available;
+    $("sealed-model").querySelector('[value="cross-level-sugar"]').disabled = !s?.cross_level_sugar_available;
+    $("sealed-model").querySelector('[value="payable-blocked-return"]').disabled = !s?.payable_blocked_return_available;
+    $("sealed-model").querySelector('[value="checked-refill-climb"]').disabled = !s?.checked_refill_climb_available;
+    $("sealed-model").querySelector('[value="chamber-return-clearance"]').disabled = !s?.chamber_return_clearance_available;
+    $("sealed-model").querySelector('[value="checked-adult-offers"]').disabled = !s?.checked_adult_offers_available;
+    $("sealed-model").querySelector('[value="supported-return-yield"]').disabled = !s?.supported_return_yield_available;
+    $("sealed-model").querySelector('[value="surface-conflict-yield"]').disabled = !s?.surface_conflict_yield_available;
+    $("sealed-model").querySelector('[value="connector-lip-yield"]').disabled = !s?.connector_lip_yield_available;
+    $("sealed-model").querySelector('[value="cross-level-oral-contact"]').disabled = !s?.cross_level_oral_contact_available;
+    $("sealed-model").querySelector('[value="checked-refill-launch"]').disabled = !s?.checked_refill_launch_available;
+    $("sealed-model").querySelector('[value="multi-leg-refill"]').disabled = !s?.multi_leg_refill_available;
+    $("sealed-model").querySelector('[value="checked-wick-route"]').disabled = !s?.checked_wick_route_available;
+    $("sealed-model").querySelector('[value="depot-alignment"]').disabled = !s?.depot_alignment_available;
+    $("sealed-model").querySelector('[value="opposed-connector-yield"]').disabled = !s?.opposed_connector_yield_available;
+    $("sealed-model").querySelector('[value="idle-excavation-yield"]').disabled = !s?.idle_excavation_yield_available;
+    $("sealed-model").querySelector('[value="wick-intake-priority"]').disabled = !s?.wick_intake_available;
+    $("sealed-model").querySelector('[value="wall-refill-departure"]').disabled = !s?.wall_refill_available;
+    $("sealed-model").querySelector('[value="liquid-berth"]').disabled = !s?.liquid_berth_available;
     $("sealed-model").querySelector('[value="exit-attachment"]').disabled = !s?.exit_attachment_available;
     $("sealed-model").querySelector('[value="founder-route"]').disabled = !s?.founder_route_available;
     $("sealed-model").querySelector('[value="trip-load"]').disabled = !s?.trip_load_available;
@@ -496,7 +550,60 @@ async function refreshLive(alignSection = true) {
         data.seeded_nursery ? tr(data.provisioned_nursery ? "Nursery · finite food supply" :
         data.local_traffic ? "Nursery · previous traffic model" : "Nursery · R0-r1 reference") :
         timing ? tr("Worker checks every {minutes} min · experimental", {minutes: timing.check_ms / MINUTE}) : tr("Standard worker timing");
-    const nutrition = data.habitat?.nutrition === "familiar-site-detour" ? tr("Supply continuity trial · Physics 80") :
+    const nutrition = data.habitat?.nutrition === "blocked-departure-drink" ? tr("Drinking after a blocked departure · Physics 157") :
+      data.habitat?.nutrition === "paid-return-yield" ? tr("Crop-loaded entrance yielding · Physics 156") :
+      data.habitat?.nutrition === "wick-approach-prefix" ? tr("Find room near the wick · Physics 155") :
+      data.habitat?.nutrition === "surface-food-return" ? tr("Local food and return paths · Physics 154") :
+      data.habitat?.nutrition === "contact-pickup-stance" ? tr("Local clearance at food contact · Physics 153") :
+      data.habitat?.nutrition === "loaded-pickup-stance" ? tr("Clearance for food pickup · Physics 152") :
+      data.habitat?.nutrition === "cross-level-sugar" ? tr("Cross-level sugar handoff · Physics 151") :
+      data.habitat?.nutrition === "entrance-queue-clearance" ? tr("Entrance queue clearance · Physics 150") :
+      data.habitat?.nutrition === "loaded-entrance-yield" ? tr("Loaded entrance clearance · Physics 149") :
+      data.habitat?.nutrition === "horizontal-lip-yield" ? tr("Shaft lip clearance · Physics 148") :
+      data.habitat?.nutrition === "inbound-backtrack" ? tr("Return passage clearance · Physics 147") :
+      data.habitat?.nutrition === "checked-surface-food" ? tr("Reachable surface food · Physics 146") :
+      data.habitat?.nutrition === "payable-blocked-return" ? tr("Return with owned sugar · Physics 145") :
+      data.habitat?.nutrition === "checked-refill-climb" ? tr("Checked climb for refill · Physics 144") :
+      data.habitat?.nutrition === "chamber-return-clearance" ? tr("Chamber passage clearance · Physics 143") :
+      data.habitat?.nutrition === "checked-adult-offers" ? tr("Reachable meal offers · Physics 142") :
+      data.habitat?.nutrition === "supported-return-yield" ? tr("Chamber return step-aside · Physics 141") :
+      data.habitat?.nutrition === "surface-conflict-yield" ? tr("Entrance yield on obstruction · Physics 140") :
+      data.habitat?.nutrition === "connector-lip-yield" ? tr("Entrance clearance · Physics 139") :
+      data.habitat?.nutrition === "cross-level-oral-contact" ? tr("Cross-level water handoff · Physics 138") :
+      data.habitat?.nutrition === "checked-refill-launch" ? tr("Checked refill departure · Physics 137") :
+      data.habitat?.nutrition === "multi-leg-refill" ? tr("Multi-leg refill approach · Physics 136") :
+      data.habitat?.nutrition === "checked-wick-route" ? tr("Checked route to the wick · Physics 135") :
+        data.habitat?.nutrition === "depot-alignment" ? tr("Adjust the unloading stance · Physics 134") :
+        data.habitat?.nutrition === "opposed-connector-yield" ? tr("Clear an opposing shaft queue · Physics 133") :
+        data.habitat?.nutrition === "idle-excavation-yield" ? tr("Yield while waiting to dig · Physics 132") :
+        data.habitat?.nutrition === "refill-continuation" ? tr("Finish the refill approach · Physics 131") :
+        data.habitat?.nutrition === "mouth-passage" ? tr("Clear a feeding passage · Physics 130") :
+        data.habitat?.nutrition === "chamber-traffic" ? tr("Yield inside the chamber · Physics 129") :
+        data.habitat?.nutrition === "wick-passage" ? tr("Clear the route to the wick · Physics 128") :
+        data.habitat?.nutrition === "return-approach" ? tr("Approach a blocked entrance · Physics 127") :
+        data.habitat?.nutrition === "cross-level-yield" ? tr("Yield across the entrance · Physics 126") :
+        data.habitat?.nutrition === "connector-backoff" ? tr("Back away from a blocked passage · Physics 125") :
+        data.habitat?.nutrition === "connector-yield" ? tr("Yield in the nest passage · Physics 124") :
+        data.habitat?.nutrition === "wick-facing-recovery" ? tr("Turn toward the wick · Physics 123") :
+      data.habitat?.nutrition === "wick-lane-yield" ? tr("Wet wick access · Physics 122") :
+      data.habitat?.nutrition === "return-lane-yield" ? tr("Return lane yielding · Physics 121") :
+      data.habitat?.nutrition === "blocked-surface-retreat" ? tr("Blocked entrance return · Physics 120") :
+      data.habitat?.nutrition === "sensed-wick-demand" ? tr("Local water cue · Physics 119") :
+        data.habitat?.nutrition === "complete-oral-offer" ? tr("Complete mouth-to-mouth feeding · Physics 118") :
+        data.habitat?.nutrition === "stable-chamber-floor" ? tr("Stable chamber floor route · Physics 117") :
+        data.habitat?.nutrition === "floor-berth-delivery" ? tr("Chamber floor delivery · Physics 116") :
+      data.habitat?.nutrition === "wick-intake-priority" ? tr("Reachable wick intake · Physics 115") :
+      data.habitat?.nutrition === "wall-refill-departure" ? tr("Verified refill departure · Physics 114") :
+      data.habitat?.nutrition === "liquid-berth" ? tr("Liquid crop entrance clearance · Physics 113") :
+      data.habitat?.nutrition === "chamber-arrival" ? tr("Shaft to chamber food return · Physics 112") :
+      data.habitat?.nutrition === "surface-traffic" ? tr("Surface traffic and food return · Physics 111") :
+      data.habitat?.nutrition === "refill-handoff" ? tr("Chamber descent and refill routing · Physics 110") :
+      data.habitat?.nutrition === "chamber-floor-return" ? tr("Chamber descent and feeding · Physics 109") :
+      data.habitat?.nutrition === "foraging-flank" ? tr("Local feeding approach and food supply · Physics 108") :
+      data.habitat?.nutrition === "foraging-access" ? tr("Exit search and food supply · Physics 107") :
+      data.habitat?.nutrition === "foraging-supply" ? tr("Local recruitment and food supply · Physics 106") :
+      data.habitat?.nutrition === "reachable-refill" ? tr("Local foraging, refill and gradual uptake · Physics 105") :
+      data.habitat?.nutrition === "familiar-site-detour" ? tr("Supply continuity trial · Physics 80") :
       data.habitat?.nutrition === "exit-attachment" ? tr("Local shaft access · Physics 73") :
       data.habitat?.nutrition === "founder-route" ? tr("Founder food and water approach · Physics 72") :
       data.habitat?.nutrition === "trip-load" ? tr("Current-trip food collection · Physics 71") :

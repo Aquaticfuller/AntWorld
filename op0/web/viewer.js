@@ -433,6 +433,7 @@ function eventLabel(e) {
         CargoIngested: "Ingest food", NestIngested: "Ingest food", FoundressWaterIngested: "Drink water", WorkerWaterIngested: "Drink water",
         FoundingRation: "Maternal ration", SoilExcavated: "Soil excavated", SoilDropped: "Soil placed",
         RecruitmentObserved: "Scout cue sensed", RecruitmentActivated: "Recruitment activated"};
+    if (e.elapsed_uptake) return tr("Crop uptake over elapsed time");
     if (e.kind === "StageChanged") return tr({Larva: "Hatched", Pupa: "Pupated", Adult: "Eclosed"}[e.stage] || e.stage);
     if (e.action) return tr(e.action.act) + " · " + tr(e.action.phase);
     return tr(labels[e.kind] || (Object.hasOwn(messages, e.kind) ? e.kind : e.kind.replace(/([a-z])([A-Z])/g, "$1 $2")));
@@ -625,14 +626,25 @@ function showEvent(e) {
             ["Material edited", withUnit(edit.volume_q3 * target.quantum_m ** 3 * 1e9, "mm³")]);
     }
     const antLink = id => id ? button(tr("Ant #{id}", {id}), () => selectAnt(id).catch(report)) : null;
+    const stores = e.death_state;
+    const deathTrigger = {"Energy depleted": "Usable body energy reached zero.",
+        "Dehydration": "Body water reached zero."}[e.death_cause];
     const fields = keyValues([["Fact ID", "#" + e.id], ["Canonical event name", e.kind],
         ["Simulation time", exactTime(e.time_ms)], [e.kind === "BroodMoved" ? "Brood" : "Actor", antLink(e.actor)],
         [e.kind === "BroodMoved" ? "Handler" : "Participant", antLink(e.related)],
         ["Resource / parcel", [e.resource, e.parcel].filter(Boolean).map(s => "#" + s).join(" / ") || null],
-        ["Outcome", tr(e.outcome)], ["Recorded position", coords(e.position_m)], ["Transferred C/P/W/other", mass(e.mass_ug)],
+        ["Outcome", tr(e.outcome)], ["Recorded position", coords(e.position_m)],
+        [e.elapsed_uptake ? "Absorbed C/P/W/other" : "Transferred C/P/W/other", mass(e.mass_ug)],
+        ...(e.crop_water_discharged_ug ? [["Crop water discharged", withUnit(e.crop_water_discharged_ug, "µg")]] : []),
+        ...(e.source ? [["Scheduled action ID", "#" + e.source]] : []),
         ...(e.origin_fact ? [["Preceding committed fact", button("#" + e.origin_fact, () => jumpEvent(e.origin_fact).catch(report))]] : []),
         ...(e.before_death_stage ? [["Stage before death", tr(e.before_death_stage)]] : []),
         ...(e.death_cause ? [["Death cause", tr(e.death_cause)]] : []),
+        ...(deathTrigger ? [["Physiological trigger", tr(deathTrigger)]] : []),
+        ...(stores ? [["Body energy at death", withUnit(stores.energy_nj, "nJ")],
+            ["Body water at death", withUnit(stores.hydration_ug, "µg")],
+            ["Crop contents at death", mass(stores.crop_ug)],
+            ["Tissue protein at death", withUnit(stores.tissue_protein_ug, "µg")]] : []),
         ...(e.mode ? [["Foraging mode", tr(e.mode)], ["Decision label", tr(e.reason)]] : []),
         ...(e.trail_deposited_units ? [["Deposited trail units", decimal.format(e.trail_deposited_units)]] : []), ...editList]);
     container.replaceChildren(node("h3", eventLabel(e)));

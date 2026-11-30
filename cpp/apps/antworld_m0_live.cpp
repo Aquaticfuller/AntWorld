@@ -134,6 +134,7 @@ void meal_events(const WorldRuntime& world, EventId after, std::size_t length, b
         case FactKind::ForagingStarted: case FactKind::FoodCollected: case FactKind::FoodDelivered:
         case FactKind::SoilExcavated: case FactKind::SoilDropped: case FactKind::NutritionTransferred:
         case FactKind::CargoIngested: case FactKind::FoundressNestMeal:
+        case FactKind::RecruitmentCue: case FactKind::RecruitmentObserved: case FactKind::RecruitmentActivated:
             return false;
         case FactKind::FoundressWaterIngested: case FactKind::WorkerWaterIngested:
             return !water;
@@ -483,7 +484,7 @@ int main() {
             const auto command = word(request);
             if (command == "HELLO") {
                 end(request);
-                message("OK", "antworld.m0.live.v48");
+                message("OK", "antworld.m0.live.v103");
             } else if (command=="NEW_HABITAT" || command=="NEW_OBSERVATORY" || command=="NEW_SINGLE_NEST" ||
                        command=="NEW_ANATOMICAL_NEST" || command=="NEW_ORAL_NEST" || command=="NEW_OFFER_NEST" ||
                        command=="NEW_WALL_HANDOFF_NEST" || command=="NEW_MOUTH_HANDOFF_NEST" ||
@@ -526,7 +527,7 @@ int main() {
                 }
                 if (provisioned) {
                     const auto treatment=word(request);
-                    require(treatment=="feeding" || treatment=="budget" || treatment=="sustained" ||
+                    require(treatment=="blocked-departure-drink" || treatment=="paid-return-yield" || treatment=="wick-approach-prefix" || treatment=="surface-food-return" || treatment=="contact-pickup-stance" || treatment=="loaded-pickup-stance" || treatment=="cross-level-sugar" || treatment=="entrance-queue-clearance" || treatment=="loaded-entrance-yield" || treatment=="horizontal-lip-yield" || treatment=="inbound-backtrack" || treatment=="checked-surface-food" || treatment=="payable-blocked-return" || treatment=="checked-refill-climb" || treatment=="chamber-return-clearance" || treatment=="checked-adult-offers" || treatment=="supported-return-yield" || treatment=="surface-conflict-yield" || treatment=="connector-lip-yield" || treatment=="cross-level-oral-contact" || treatment=="checked-refill-launch" || treatment=="multi-leg-refill" || treatment=="checked-wick-route" || treatment=="depot-alignment" || treatment=="opposed-connector-yield" || treatment=="idle-excavation-yield" || treatment=="refill-continuation" || treatment=="mouth-passage" || treatment=="chamber-traffic" || treatment=="wick-passage" || treatment=="return-approach" || treatment=="cross-level-yield" || treatment=="connector-backoff" || treatment=="connector-yield" || treatment=="wick-facing-recovery" || treatment=="wick-lane-yield" || treatment=="return-lane-yield" || treatment=="blocked-surface-retreat" || treatment=="sensed-wick-demand" || treatment=="complete-oral-offer" || treatment=="stable-chamber-floor" || treatment=="floor-berth-delivery" || treatment=="wick-intake-priority" || treatment=="wall-refill-departure" || treatment=="liquid-berth" || treatment=="chamber-arrival" || treatment=="surface-traffic" || treatment=="refill-handoff" || treatment=="chamber-floor-return" || treatment=="foraging-flank" || treatment=="foraging-access" || treatment=="foraging-supply" || treatment=="reachable-refill" || treatment=="rate-limited-uptake" || treatment=="responsive-foraging" || treatment=="feeding" || treatment=="budget" || treatment=="sustained" ||
                             treatment=="protected" || treatment=="local-dig" || treatment=="callow" || treatment=="meal-search" ||
                             treatment=="social-crop" || treatment=="crop-exchange" || treatment=="chamber-return" || treatment=="mouth-range" || treatment=="checked-offer" ||
                             treatment=="local-departure" || treatment=="meal-rendezvous" || treatment=="first-meal" || treatment=="responsive-meal" || treatment=="work-face" || treatment=="local-crop-return" || treatment=="worked-exit" || treatment=="sustained-contact" || treatment=="yielding-return" || treatment=="chamber-handoff" || treatment=="body-orientation" || treatment=="local-solicitation" || treatment=="source-refill" || treatment=="founder-appetite" || treatment=="trip-load" || treatment=="founder-route" || treatment=="exit-attachment" || treatment=="confirmed-meal-route" || treatment=="stationary-body" || treatment=="feeding-stance" || treatment=="founder-wick" || treatment=="repeat-collection" || treatment=="work-face-detour" || treatment=="familiar-site-detour" || treatment=="nursery-arrival" || treatment=="local-stimulus" || treatment=="stimulus-meal-priority" || treatment=="stimulus-refill-intent" || treatment=="stimulus-mouth-visibility" || treatment=="stimulus-final-leg" || treatment=="bounded-meal-route" || treatment=="local-needs" || treatment=="joint-meal-route" || treatment=="continuous-meal" || treatment=="mouth-detour" || treatment=="mouth-detour-fallback" || treatment=="wick-detour" || treatment=="wick-clearance" || treatment=="berth-yield" || treatment=="founder-sugar-demand" || treatment=="mouth-clearance" || treatment=="remembered-refill" || treatment=="blocked-feeder-return" || treatment=="demand-refill" || treatment=="chamber-contact-return",
@@ -534,6 +535,61 @@ int main() {
                     nutrition=treatment=="feeding" ? FoundingNutrition::LocalFeeding :
                         treatment=="budget" ? FoundingNutrition::BroodBudget :
                         treatment=="protected" ? FoundingNutrition::ProtectedFounding :
+                        treatment=="blocked-departure-drink" ? FoundingNutrition::BlockedDepartureDrink :
+                        treatment=="paid-return-yield" ? FoundingNutrition::PaidReturnYield :
+                        treatment=="wick-approach-prefix" ? FoundingNutrition::WickApproachPrefix :
+                        treatment=="surface-food-return" ? FoundingNutrition::SurfaceFoodReturn :
+                        treatment=="contact-pickup-stance" ? FoundingNutrition::ContactPickupStance :
+                        treatment=="loaded-pickup-stance" ? FoundingNutrition::LoadedPickupStance :
+                        treatment=="cross-level-sugar" ? FoundingNutrition::CrossLevelSugar :
+                        treatment=="entrance-queue-clearance" ? FoundingNutrition::EntranceQueueClearance :
+                        treatment=="loaded-entrance-yield" ? FoundingNutrition::LoadedEntranceYield :
+                        treatment=="horizontal-lip-yield" ? FoundingNutrition::HorizontalLipYield :
+                        treatment=="inbound-backtrack" ? FoundingNutrition::InboundBacktrack :
+                        treatment=="checked-surface-food" ? FoundingNutrition::CheckedSurfaceFood :
+                        treatment=="payable-blocked-return" ? FoundingNutrition::PayableBlockedReturn :
+                        treatment=="checked-refill-climb" ? FoundingNutrition::CheckedRefillClimb :
+                        treatment=="chamber-return-clearance" ? FoundingNutrition::ChamberReturnClearance :
+                        treatment=="checked-adult-offers" ? FoundingNutrition::CheckedAdultOffers :
+                        treatment=="supported-return-yield" ? FoundingNutrition::SupportedReturnYield :
+                        treatment=="surface-conflict-yield" ? FoundingNutrition::SurfaceConflictYield :
+                        treatment=="connector-lip-yield" ? FoundingNutrition::ConnectorLipYield :
+                        treatment=="cross-level-oral-contact" ? FoundingNutrition::CrossLevelOralContact :
+                        treatment=="checked-refill-launch" ? FoundingNutrition::CheckedRefillLaunch :
+                        treatment=="multi-leg-refill" ? FoundingNutrition::MultiLegRefill :
+                        treatment=="checked-wick-route" ? FoundingNutrition::CheckedWorkerWickRoute :
+                        treatment=="depot-alignment" ? FoundingNutrition::DepotAlignment :
+                        treatment=="opposed-connector-yield" ? FoundingNutrition::OpposedConnectorYield :
+                        treatment=="idle-excavation-yield" ? FoundingNutrition::IdleExcavationYield :
+                        treatment=="refill-continuation" ? FoundingNutrition::RefillContinuation :
+                        treatment=="mouth-passage" ? FoundingNutrition::MouthPassage :
+                        treatment=="chamber-traffic" ? FoundingNutrition::ChamberTraffic :
+                        treatment=="wick-passage" ? FoundingNutrition::WickPassage :
+                        treatment=="return-approach" ? FoundingNutrition::ReturnApproach :
+                        treatment=="cross-level-yield" ? FoundingNutrition::CrossLevelYield :
+                        treatment=="connector-backoff" ? FoundingNutrition::ConnectorBackoff :
+                        treatment=="connector-yield" ? FoundingNutrition::ConnectorYield :
+                        treatment=="wick-facing-recovery" ? FoundingNutrition::WickFacingRecovery :
+                        treatment=="wick-lane-yield" ? FoundingNutrition::WickLaneYield :
+                        treatment=="return-lane-yield" ? FoundingNutrition::ReturnLaneYield :
+                        treatment=="blocked-surface-retreat" ? FoundingNutrition::BlockedSurfaceRetreat :
+                        treatment=="sensed-wick-demand" ? FoundingNutrition::SensedWickDemand :
+                        treatment=="complete-oral-offer" ? FoundingNutrition::CompleteOralOffer :
+                        treatment=="stable-chamber-floor" ? FoundingNutrition::StableChamberFloor :
+                        treatment=="floor-berth-delivery" ? FoundingNutrition::FloorBerthDelivery :
+                        treatment=="wick-intake-priority" ? FoundingNutrition::WickIntakePriority :
+                        treatment=="wall-refill-departure" ? FoundingNutrition::RefillWallDeparture :
+                        treatment=="liquid-berth" ? FoundingNutrition::LiquidBerthYield :
+                        treatment=="chamber-arrival" ? FoundingNutrition::ChamberArrival :
+                        treatment=="surface-traffic" ? FoundingNutrition::SurfaceTraffic :
+                        treatment=="refill-handoff" ? FoundingNutrition::RefillHandoff :
+                        treatment=="chamber-floor-return" ? FoundingNutrition::ChamberFloorReturn :
+                        treatment=="foraging-flank" ? FoundingNutrition::ForagingFlank :
+                        treatment=="foraging-access" ? FoundingNutrition::ForagingAccess :
+                        treatment=="foraging-supply" ? FoundingNutrition::ForagingSupply :
+                        treatment=="reachable-refill" ? FoundingNutrition::ReachableRefill :
+                        treatment=="rate-limited-uptake" ? FoundingNutrition::RateLimitedUptake :
+                        treatment=="responsive-foraging" ? FoundingNutrition::ResponsiveForaging :
                         treatment=="chamber-contact-return" ? FoundingNutrition::ChamberContactReturn :
                         treatment=="demand-refill" ? FoundingNutrition::DemandRefill :
                         treatment=="blocked-feeder-return" ? FoundingNutrition::BlockedFeederReturn :
@@ -775,6 +831,14 @@ int main() {
                         rows << '\n';
                     }
                     message("OK",rows.str());
+                } else if (command=="CHAMBER_FLOOR_STEP") {
+                    const AntRef ref{world->summary().world,EntityId{number(request)}};
+                    end(request);
+                    const auto step=world->query_chamber_floor_step(ref);
+                    std::ostringstream row;
+                    row << std::setprecision(17);
+                    if (step) row << step->x << ' ' << step->y << ' ' << step->z;
+                    message("OK",row.str());
                 } else if (command=="MEAL_ACCESS" || command=="MEAL_ACCESS_WIDE" || command=="WICK_ACCESS") {
                     end(request);
                     std::ostringstream rows;

@@ -6,6 +6,7 @@
 #include "ecological_internal.hpp"
 #include "worker_motion.hpp"
 #include "anatomy.hpp"
+#include "navigation_memo.hpp"
 #include <queue>
 #include <set>
 #include <tuple>
@@ -142,7 +143,13 @@ FoodMass WorldRuntime::meal_signal(const AntState& recipient,const PhysiologySta
         return ingredient_min(offer,signaled_need(p,recipient.stage,s.long_term!=nullptr));
     // A local request can use crop storage before the short-term body buffer
     // is exhausted. Report only ingredients this donor could actually provide.
-    return founder_oral_request(s.founding->profile,p,*query_founding({s.world,recipient.id}),offer);
+    const auto reserves=*query_founding({s.world,recipient.id});
+    const auto demand=founder_oral_request(s.founding->profile,p,reserves,offer);
+    // ENGINEERING_FIXTURE. Avoid starting a new bout for a small top-up
+    // while there is enough usable food and water for near-term upkeep.
+    if (rate_limited_uptake(s) && demand.total_ug()<p.config.transfer_limit_ug/8 &&
+        !founding_resupply_shortfall(s.founding->profile,p,reserves,true,p.config.absorption_period).total_ug()) return {};
+    return demand;
 }
 
 PositionM WorldRuntime::local_floor_route(const AntState& adult, PositionM target,
@@ -222,6 +229,7 @@ PositionM WorldRuntime::local_floor_route(const AntState& adult, PositionM targe
     const bool detour=aligned_stride || !work_stances.empty();
     const unsigned max_search=wide_wick?1536:detour?384:192;
     const std::int64_t action_cost=detour?500:0;
+    auto* terrain=floor_terrain_memo(s);
     for (unsigned expanded=0;!open.empty() && expanded<max_search;) {
         const auto current=open.top();
         open.pop();
@@ -236,22 +244,36 @@ PositionM WorldRuntime::local_floor_route(const AntState& adult, PositionM targe
             auto next=from;
             next.position=snap_micro(translated(from.position,scale(body_heading(dir),length)));
             next.position.y=adult.position.y;
-            if (next.position==from.position || !within_distance(adult.position,next.position,radius,true) ||
-                !clear_care_segment(from.position,next.position,half)) continue;
-            const auto heading=body_travel_heading(view,from,next.position,current.facing,align,feeding_alignment_m(s,adult.caste));
+            if (next.position==from.position || !within_distance(adult.position,next.position,radius,true)) continue;
+            const auto terrain_leg=[&] {
+                FloorTerrainMemo::Leg step;
+                if (clear_care_segment(from.position,next.position,half))
+                    step.heading=body_travel_heading(view,from,next.position,current.facing,align,feeding_alignment_m(s,adult.caste));
+                return step;
+            };
+            FloorTerrainMemo::Leg uncached;
+            auto& step=floor_terrain_leg(terrain,from,next.position,half,current.facing,align,uncached,terrain_leg);
+            if (!step.heading) continue;
+            const auto heading=*step.heading;
             const auto cost=current.travelled_um+action_cost+
                 std::llround(portable_care_distance(from.position,next.position)*1e6);
             const PoseKey key{next.position.x,next.position.z,heading,distinguish_depth?legs:std::uint8_t{}};
             if (const auto prior=best.find(key); prior!=best.end() && prior->second<=cost) continue;
-            if (!anatomy_sweep(view,from,next.position,current.facing,heading)) continue;
-            const auto sweep=body_pose(from,heading,attachment(view,from,heading));
+            if (!step.swept) {
+                if (anatomy_sweep(view,from,next.position,current.facing,heading))
+                    step.start_up=attachment(view,from,heading);
+                step.swept=true;
+            }
+            if (!step.start_up) continue;
+            const auto sweep=body_pose(from,heading,*step.start_up);
             if (std::any_of(obstacles.begin(),obstacles.end(),[&](const Obstacle& peer) {
                 return anatomical_sweep_hits(sweep,next.position,peer.body) ||
                     (floor_precision && !anatomy_turn_clears(sweep,current.facing,heading,peer.body)) ||
                     (!peer.precise && !center_sweep_clears(from.position,next.position,peer.body.center_m,peer.width));
             })) continue;
             if (current.initial && !shifted_neighbor && !clear_worker_traffic(adult,next.position,half,true,align)) continue;
-            const auto end=body_pose(next,heading,attachment(view,next,heading));
+            if (!step.end_up) step.end_up=attachment(view,next,heading);
+            const auto end=body_pose(next,heading,*step.end_up);
             const auto first=current.initial ? next.position : current.first;
             if (meets(end)) {
                 if (leg_budget) *leg_budget=legs;
@@ -265,15 +287,85 @@ PositionM WorldRuntime::local_floor_route(const AntState& adult, PositionM targe
     return adult.position;
 }
 
-PositionM WorldRuntime::wick_approach(const AntState& ant,PositionM wick) const {
-    if (founder_wick_route(*state_) && founding_foundress(ant.id)) {
+PositionM WorldRuntime::wick_approach(const AntState& ant,PositionM wick,std::uint8_t remaining) const {
+    const auto& s=*state_;
+    const bool worker_route=checked_worker_wick_route(s) && ant.caste==Caste::Worker;
+    if (!worker_route && (!founder_wick_route(s) || !founding_foundress(ant.id)))
+        return mouth_approach(ant,wick,{},nullptr,true);
+    const auto limit=worker_route ? (remaining ? remaining : s.care_profile->motion->search_steps) : std::uint8_t{};
+    const auto calculate=[&] {
+        // Use a bounded route that finishes at the source. A promising
+        // first step alone can alternate between two unreachable stances.
+        if (worker_route) {
+            auto legs=limit;
+            return local_floor_route(ant,wick,nullptr,{},&legs);
+        }
         const auto step=local_floor_route(ant,wick,nullptr);
-        if (step!=ant.position || !wick_detour(*state_)) return step;
-        // ENGINEERING_FIXTURE. Try alternative short strides and a bounded
-        // detour without moving any obstacle or widening mouth contact.
-        return local_floor_route(ant,wick,nullptr,{},nullptr,true);
+        if (step!=ant.position) return step;
+        if (wick_detour(s)) return local_floor_route(ant,wick,nullptr,{},nullptr,true);
+        if (!wick_approach_prefix(s)) return step;
+
+        // ENGINEERING_FIXTURE. A sensed wick may have no complete route through the current
+        // traffic. Try one checked stride that brings the mouth closer.
+        // Arrival triggers a new observation and the usual intake check.
+        const auto pose=*query_body({s.world,ant.id});
+        const auto patch=depot_mouth_target(ant,wick);
+        if (!within_distance(pose.mouth_m,patch,s.care_profile->perception_radius_m,true) ||
+            !spatially_clear(pose.mouth_m,patch)) return step;
+        const auto view=geometry_view(s,limits_);
+        const auto half=body_half(ant.id);
+        const auto facing=actor_facing(s,ant.id);
+        auto best=ant.position;
+        auto gap=std::llround(1e6*portable_care_distance(pose.mouth_m,patch));
+        for (double stride:{.000125,.00025,.0005,.001}) for (std::uint8_t direction=1;direction<=8;++direction) {
+            auto at=ant;
+            at.position=snap_micro(translated(ant.position,scale(body_heading(direction),stride)));
+            const auto heading=body_travel_heading(view,ant,at.position,facing,true,feeding_alignment_m(s,ant.caste));
+            const auto arrival=body_pose(at,heading,attachment(view,at,heading));
+            const auto edge=feeding_patch_point(arrival.mouth_m,wick);
+            const auto aim=spatially_clear(wick,edge)?edge:wick;
+            const auto distance=std::llround(1e6*portable_care_distance(arrival.mouth_m,aim));
+            if (distance>=gap || !spatially_clear(arrival.mouth_m,aim) ||
+                !clear_care_segment(ant.position,at.position,half) ||
+                !clear_worker_traffic(ant,at.position,half,true,true)) continue;
+            best=at.position;
+            gap=distance;
+        }
+        return best;
+    };
+    auto key=route_clearance(s,ant,true,false,false,[&](EntityId id){return body_half(id);},
+        [&](EntityId id){return query_worker_motion({s.world,id});});
+    if (!key) return calculate();
+    const auto target=encode_position(wick);
+    for (const auto& memo:s.wick_routes)
+        if (memo && memo->target==target && memo->leg_limit==limit && memo->clearance==*key) return memo->first_step;
+    const auto step=calculate();
+    s.wick_routes[s.next_wick_route]=WickRouteMemo{std::move(*key),target,step,limit};
+    s.next_wick_route=(s.next_wick_route+1)%s.wick_routes.size();
+    return step;
+}
+
+std::optional<PositionM> WorldRuntime::wick_turn_step(const AntState& ant,PositionM wick) const {
+    const auto& s=*state_;
+    if (!wick_facing_recovery(s) || !founding_foundress(ant.id)) return {};
+    const auto view=geometry_view(s,limits_);
+    const auto initial=actor_facing(s,ant.id);
+    // ENGINEERING_FIXTURE. An ordinary small turn can put the mouth at the
+    // wick where a sideways feeding step would keep the old orientation.
+    for (const double stride:{micro_step_m,2*micro_step_m,4*micro_step_m}) {
+        for (std::uint8_t direction=1;direction<=8;++direction) {
+            auto next=ant;
+            next.position=snap_micro(translated(ant.position,scale(body_heading(direction),stride)));
+            if (!clear_resting_site(ant,next.position)) continue;
+            const auto heading=segment_heading(s,ant.id,ant.position,next.position);
+            if (heading==initial) continue;
+            const auto pose=body_pose(next,heading,attachment(view,next,heading));
+            const auto patch=feeding_patch_point(pose.mouth_m,wick);
+            const auto target=variable_conditions(s) && spatially_clear(wick,patch) ? patch : wick;
+            if (supply_in_reach(pose,target) && spatially_clear(pose.mouth_m,target)) return next.position;
+        }
     }
-    return mouth_approach(ant,wick,{},nullptr,true);
+    return {};
 }
 
 std::optional<PositionM> WorldRuntime::wick_yield_step(const AntState& worker) const {
@@ -286,10 +378,20 @@ std::optional<PositionM> WorldRuntime::wick_yield_step(const AntState& worker) c
         const auto queen=*query_ant(ref);
         if (queen.stage!=LifeStage::Adult || queen.colony!=worker.colony) continue;
         const auto head=query_body(ref)->mouth_m;
-        if (!within_distance(own.mouth_m,head,radius,true) || !spatially_clear(own.mouth_m,head)) continue;
+        const auto sensed=[&](PositionM point) {
+            return within_distance(own.mouth_m,point,radius,true) && spatially_clear(own.mouth_m,point);
+        };
+        const bool sensed_head=sensed(head);
+        if (!sensed_head) {
+            if (!wick_lane_yield(s)) continue;
+            const auto body=*query_body(ref);
+            if (!std::any_of(body.segments.begin(),body.segments.begin()+body.segment_count,
+                    [&](const BodySegment& part) { return sensed(lobe_center(body,part)); })) continue;
+        }
         const auto wick=local_wick_contact(queen,*query_physiology(ref));
         if (!wick || mouth_at_supply(queen,depot_mouth_target(queen,*wick)) ||
-            wick_approach(queen,*wick)!=queen.position) continue;
+            (!sensed_head && !mouth_at_supply(worker,depot_mouth_target(worker,*wick))) ||
+            wick_approach(queen,*wick)!=queen.position || wick_turn_step(queen,*wick)) continue;
         // ENGINEERING_FIXTURE. Test a few legal changes of the worker's own
         // stance. The founder will check her own route again after the move.
         for (const double stride:{.001,.002,.003}) for (std::uint8_t direction=1;direction<=8;++direction) {
@@ -306,7 +408,7 @@ std::optional<PositionM> WorldRuntime::wick_yield_step(const AntState& worker) c
     return {};
 }
 
-std::optional<PositionM> WorldRuntime::mouth_yield_step(const AntState& worker) const {
+std::optional<PositionM> WorldRuntime::mouth_yield_step(const AntState& worker,bool blocked_return) const {
     const auto& s=*state_;
     const auto own=*query_physiology({s.world,worker.id});
     if (founding_gift_supply(s.founding->profile,own).carbs_ug) return {};
@@ -317,9 +419,14 @@ std::optional<PositionM> WorldRuntime::mouth_yield_step(const AntState& worker) 
     for (const auto ref:local.ants) {
         if (!founding_foundress(ref.id) || care_owned(s,ref.id)) continue;
         const auto queen=*query_ant(ref);
-        if (!oral_contact(worker,queen)) continue;
-        const auto appetite=*query_physiology(ref);
+        if (queen.stage!=LifeStage::Adult || queen.colony!=worker.colony) continue;
         const auto queen_pose=*query_body(ref);
+        // ENGINEERING_FIXTURE. An idle worker at a blocked return can sense
+        // a nearby meeting without touching the foundress itself.
+        if (!oral_contact(worker,queen) && !(blocked_return &&
+            within_distance(worker_pose.mouth_m,queen_pose.mouth_m,radius,true) &&
+            spatially_clear(worker_pose.mouth_m,queen_pose.mouth_m))) continue;
+        const auto appetite=*query_physiology(ref);
         for (const auto candidate:local.ants) {
             if (candidate.id==worker.id || candidate.id==queen.id || care_owned(s,candidate.id)) continue;
             const auto donor=*query_ant(candidate);
@@ -353,19 +460,53 @@ std::optional<std::pair<EntityId,PositionM>> WorldRuntime::feeding_encounter(
         const AntState& donor,const AntState& founder,std::uint8_t* leg_budget,
         const std::pair<EntityId,BodyPose>* shifted_neighbor) const {
     const auto& s=*state_;
-    if (founding_nutrition(s)>=FoundingNutrition::MouthDetourFallback) {
-        auto short_budget=leg_budget ? std::min(*leg_budget,joint_meal_legs) : joint_meal_legs;
-        if (const auto route=search_feeding_route(donor,founder,&short_budget,false,shifted_neighbor)) {
-            if (leg_budget) *leg_budget=short_budget;
-            return route;
+    const bool change_support=[&] {
+        if (!cross_level_oral_contact(s) || donor.caste!=Caste::Worker || !founding_foundress(founder.id)) return false;
+        const auto receiver=query_physiology({s.world,founder.id});
+        const auto payer=query_physiology({s.world,donor.id});
+        const auto& profile=s.founding->profile;
+        if (!receiver || !payer) return false;
+        const bool water_needed=wick_shortfall(profile,*receiver,true)!=0;
+        const bool sugar_approach=cross_level_sugar(s) && donor.position.y!=founder.position.y;
+        if (!water_needed && !sugar_approach) return false;
+        const auto offer=contact_offer(s,founding_gift_supply(profile,*payer),*payer,*receiver,founder.id,founder.stage);
+        return (water_needed && offer.water_ug) || (sugar_approach && meal_signal(founder,*receiver,offer).carbs_ug);
+    }();
+    const auto calculate=[&] {
+        if (founding_nutrition(s)>=FoundingNutrition::MouthDetourFallback) {
+            auto short_budget=leg_budget ? std::min(*leg_budget,joint_meal_legs) : joint_meal_legs;
+            if (const auto route=search_feeding_route(donor,founder,&short_budget,false,shifted_neighbor)) {
+                if (leg_budget) *leg_budget=short_budget;
+                return route;
+            }
         }
+        const auto planar=search_feeding_route(donor,founder,leg_budget,mouth_detour(s),shifted_neighbor);
+        if (planar || !change_support) return planar;
+        // ENGINEERING_FIXTURE. A local donor can change support when the
+        // horizontal encounter has no route for the requested meal.
+        return search_feeding_route(donor,founder,leg_budget,true,shifted_neighbor,true);
+    };
+    if (shifted_neighbor) return calculate();
+    auto clearance=route_clearance(s,donor,true,false,false,[&](EntityId id){return body_half(id);},
+        [&](EntityId id){return query_worker_motion({s.world,id});});
+    if (!clearance) return calculate();
+    const auto limit=leg_budget?std::optional{*leg_budget}:std::nullopt;
+    for (const auto& row:s.meal_routes) {
+        if (!row || row->recipient!=founder.id || row->leg_limit!=limit ||
+            row->change_support!=change_support || row->clearance!=*clearance) continue;
+        if (leg_budget) *leg_budget=row->legs;
+        return row->first_step;
     }
-    return search_feeding_route(donor,founder,leg_budget,mouth_detour(s),shifted_neighbor);
+    const auto step=calculate();
+    s.meal_routes[s.next_meal_route]=MealRouteMemo{std::move(*clearance),founder.id,limit,step,
+                                                leg_budget?*leg_budget:std::uint8_t{},change_support};
+    s.next_meal_route=(s.next_meal_route+1)%s.meal_routes.size();
+    return step;
 }
 
 std::optional<std::pair<EntityId,PositionM>> WorldRuntime::search_feeding_route(
         const AntState& donor,const AntState& founder,std::uint8_t* leg_budget,bool detour,
-        const std::pair<EntityId,BodyPose>* shifted_neighbor) const {
+        const std::pair<EntityId,BodyPose>* shifted_neighbor,bool change_support) const {
     const auto& s=*state_;
     const auto view=geometry_view(s,limits_);
     const auto radius=s.care_profile->perception_radius_m;
@@ -404,14 +545,40 @@ std::optional<std::pair<EntityId,PositionM>> WorldRuntime::search_feeding_route(
     std::set<std::pair<Key,Key>> visited{{key(start[0]),key(start[1])}};
     struct Edge {Pose arrival; BodyPose swept;};
     std::array<std::map<Key,std::vector<Edge>>,2> terrain;
+    const bool memoize=surface_traffic(s) && s.geometry_edits.size()<=32;
+    auto& memo=s.meal_terrain;
+    if (memoize && memo.edits!=s.geometry_edits) {
+        memo.steps.clear();
+        memo.edits=s.geometry_edits;
+    }
     const auto edges=[&](unsigned i,const Pose& pose) -> const std::vector<Edge>& {
         auto [iter,inserted]=terrain[i].try_emplace(key(pose));
         auto& result=iter->second;
         if (!inserted) return result;
         auto from=ants[i];
         from.position=pose.body.center_m;
+        const bool donor_can_change_support=change_support && i==0;
+        const MealTerrainMemo::Key terrain_key{encode_position(ants[i].position),encode_position(from.position),from.caste,
+                                               from.stage,halves[i],pose.heading,detour,donor_can_change_support};
+        const auto append=[&](const MealTerrainStep& step) {
+            auto arrival=from;
+            arrival.position=step.to;
+            result.push_back({{body_pose(arrival,step.heading,step.to_up),step.heading},
+                              body_pose(from,step.heading,step.from_up)});
+        };
+        if (memoize) {
+            const auto found=memo.steps.find(terrain_key);
+            if (found!=memo.steps.end()) {
+                result.reserve(found->second.size());
+                for (const auto& step:found->second) append(step);
+                return result;
+            }
+        }
+        std::vector<MealTerrainStep> checked;
         constexpr std::array strides{.000125,.0005,.001,.002,.00025,.003};
-        for (const double length:std::span(strides.data(),detour?strides.size():std::size_t{4})) for (std::uint8_t dir=1;dir<=8;++dir) {
+        const std::uint8_t bearings=donor_can_change_support ? 10 : 8;
+        for (const double length:std::span(strides.data(),detour?strides.size():std::size_t{4}))
+          for (std::uint8_t dir=1;dir<=bearings;++dir) {
             auto to=from;
             to.position=snap_micro(translated(from.position,scale(body_heading(dir),length)));
             if (!within_distance(ants[i].position,to.position,radius,true) ||
@@ -419,8 +586,15 @@ std::optional<std::pair<EntityId,PositionM>> WorldRuntime::search_feeding_route(
             const auto heading=body_travel_heading(view,from,to.position,pose.heading,true,
                                                   joint ? feeding_alignment_m(s,from.caste) : .00019);
             if (!anatomy_sweep(view,from,to.position,pose.heading,heading)) continue;
-            result.push_back({{body_pose(to,heading,attachment(view,to,heading)),heading},
-                              body_pose(from,heading,attachment(view,from,heading))});
+            const MealTerrainStep step{to.position,attachment(view,from,heading),attachment(view,to,heading),heading};
+            append(step);
+            if (memoize) checked.push_back(step);
+        }
+        // Only the unchanged terrain and the swept body are cached here.
+        // The encounter checks visibility, other bodies and reservations below.
+        if (memoize) {
+            if (memo.steps.size()==2048) memo.steps.erase(memo.steps.begin());
+            memo.steps.emplace(terrain_key,std::move(checked));
         }
         return result;
     };
@@ -441,14 +615,15 @@ std::optional<std::pair<EntityId,PositionM>> WorldRuntime::search_feeding_route(
                     anatomical_sweep_hits(edge.swept,to,peer)) continue;
                 if (joint) {
                     const auto origin=node.pair[i].body.center_m;
-                    const auto clear=[&](const BodyPose& obstacle,std::int32_t half) {
-                        return !anatomical_sweep_hits(edge.swept,to,obstacle) &&
-                            (!detour || anatomy_turn_clears(edge.swept,node.pair[i].heading,pose.heading,obstacle)) &&
+                    // The peer has already passed the anatomical sweep above.
+                    const auto clearance=[&](const BodyPose& obstacle,std::int32_t half) {
+                        return (!detour || anatomy_turn_clears(edge.swept,node.pair[i].heading,pose.heading,obstacle)) &&
                             center_sweep_clears(origin,to,obstacle.center_m,(halves[i]+half)*s.geometry->config.quantum_m);
                     };
-                    if (!clear(peer,halves[1-i]) ||
+                    if (!clearance(peer,halves[1-i]) ||
                         std::any_of(obstacles.begin(),obstacles.end(),[&](const auto& row) {
-                            return !clear(row.second.first,row.second.second);
+                            const auto& [body,half]=row.second;
+                            return anatomical_sweep_hits(edge.swept,to,body) || !clearance(body,half);
                         })) continue;
                 }
                 if (!depth && !shifted_neighbor && !clear_worker_traffic(ants[i],to,body_half(ants[i].id),true,true)) continue;
@@ -570,7 +745,9 @@ std::optional<std::pair<PositionM,EntityId>> WorldRuntime::local_food_offer(cons
     else std::sort(alternatives.begin(),alternatives.end());
     for (const auto& candidate : alternatives) {
         const auto other=*query_body({s.world,candidate.second});
-        if (local_solicitation(s) && founding_foundress(candidate.second)) {
+        // The motion executor requires the first leg to belong to this worker.
+        // Screen the same route here so an unexecutable offer cannot win every wake.
+        if (local_solicitation(s) && (founding_foundress(candidate.second) || checked_adult_offers(s))) {
             const auto step=feeding_encounter(ant,*query_ant({s.world,candidate.second}));
             if (step && step->first==ant.id) return std::pair{step->second,candidate.second};
             if (step || confirmed_meal_routes(s) || wick_clearance(s)) continue;
@@ -600,14 +777,23 @@ std::optional<PositionM> WorldRuntime::approach_visible_body(const AntState& ant
         const auto cue=lobe_center(peer,lobe);
         if (!within_distance(own.mouth_m,cue,radius,true) || !spatially_clear(own.mouth_m,cue)) continue;
         auto best=std::llround(portable_care_distance(own.mouth_m,cue)*1e6);
+        long long forward_gain=0;
+        const bool follow_flank=founder_flank(s);
         for (const double length:{.001,.0005,.00025}) for (std::uint8_t dir=1;dir<=8;++dir) {
           auto moved=ant;
           moved.position=snap_micro(translated(ant.position,scale(body_heading(dir),length)));
           const auto heading=body_travel_heading(view,ant,moved.position,actor_facing(s,ant.id),true);
           const auto pose=body_pose(moved,heading,attachment(view,moved,heading));
           const auto gap=std::llround(portable_care_distance(pose.mouth_m,cue)*1e6);
-          if (gap<best && clear_resting_site(ant,moved.position) && spatially_clear(pose.mouth_m,cue)) {
+          // ENGINEERING_FIXTURE. Follow the orientation of the sensed body
+          // beside it. Approaching its abdomen directly can stall or reverse
+          // the worker before the mouth enters sensory range.
+          const auto gain=follow_flank ?
+              std::llround(dot(displacement(moved.position,ant.position),peer.forward)*1e6) : 0LL;
+          const bool advances=follow_flank ? gain>forward_gain && within_distance(pose.mouth_m,cue,radius,true) : gap<best;
+          if (advances && clear_resting_site(ant,moved.position) && spatially_clear(pose.mouth_m,cue)) {
             best=gap;
+            forward_gain=gain;
             body_orientation=moved.position;
           }
         }
@@ -1557,6 +1743,11 @@ void WorldRuntime::resolve_care_wakes(Transaction& tx, const std::vector<Schedul
         if (integrated_care(s) && c.act==CareAct::Inactive) {
             tx.care.set(wake.actor,c);
             interrupt_care(tx,wake.actor,Outcome::InvalidTransition,true);
+            if (responsive_foraging(s) && !c.carrying_brood) {
+                const auto actor=*query_ant({s.world,wake.actor});
+                if (const auto site=local_scout_step(actor))
+                    start_resting_move(tx,actor,*site,wake.id,CareAct::NestReposition);
+            }
             continue;
         }
         ScheduledEvent e; e.actor=wake.actor; e.kind=ScheduledEvent::Kind::CareBegin; e.issued_at=s.m.now;
@@ -1734,8 +1925,9 @@ void WorldRuntime::execute_care_action(Transaction& tx, const ScheduledEvent& ev
         return;
     }
     if (c.act==CareAct::DepotApproach) {
+        const bool turn=wick_turn_bout(s,a,c);
         interrupt_care(tx,a.id,outcome,true);
-        if (!failed && c.search_remaining && mouth_access(s)) {
+        if (!failed && (c.search_remaining || turn) && mouth_access(s)) {
             const auto arrived=*query_ant({s.world,a.id});
             if (sustained_supply(s)) {
                 const auto p=*query_physiology({s.world,arrived.id});
@@ -1745,7 +1937,7 @@ void WorldRuntime::execute_care_action(Transaction& tx, const ScheduledEvent& ev
                         return;
                     }
                     if (c.search_remaining>1) {
-                        const auto next=wick_approach(arrived,*wick);
+                        const auto next=wick_approach(arrived,*wick,static_cast<std::uint8_t>(c.search_remaining-1));
                         if (next!=arrived.position) {
                             start_resting_move(tx,arrived,next,event.id,c.act,{},c.search_remaining-1);
                             return;
@@ -1753,6 +1945,7 @@ void WorldRuntime::execute_care_action(Transaction& tx, const ScheduledEvent& ev
                     }
                 }
             }
+            if (turn) return; // This one-leg turn has no route continuation.
             const auto depot=s.colonies.rows[s.colonies.index.at(a.colony)].nest_position;
             if (seeks_nest_meal(arrived,*query_physiology({s.world,a.id}))) {
                 if (mouth_at_supply(arrived,depot_mouth_target(arrived,depot))) {
@@ -1775,6 +1968,18 @@ void WorldRuntime::execute_care_action(Transaction& tx, const ScheduledEvent& ev
             tx.autonomy.set(a.id,autonomy);
             const auto& arrived=s.ants.get(s.ants.index.at(a.id));
             const bool still_approaching=s.ecological && s.ecological->founding_habitat && !at_foraging_home(arrived);
+            if (foraging_supply(s)) {
+                for (const auto& [scout,cue]:s.recruitment_signals) {
+                    if (scout==a.id || s.m.now.milliseconds-cue.time.milliseconds>=s.ecological->cue_lifetime.milliseconds ||
+                        !within_recruitment_range(s,arrived.position,cue.position) ||
+                        !spatially_clear(arrived.position,cue.position)) continue;
+                    const auto peer=query_ant({s.world,scout});
+                    if (peer && peer->alive() && peer->colony==a.colony) {
+                        request_autonomy_review(tx,a.id,recruitment_wake);
+                        return;
+                    }
+                }
+            }
             schedule_autonomy(tx,a.id,{still_approaching?0:1});
         }
         return;

@@ -59,6 +59,14 @@ inline bool feeding_approach(const auto& s, CareAct act, Caste caste) {
     return worked_exit(s) && (act==CareAct::ApproachNestmate || (sideways_feeding(s,caste) && act==CareAct::DepotApproach));
 }
 inline double feeding_alignment_m(const auto& s,Caste caste) { return sideways_feeding(s,caste) ? .00051 : .00019; }
+inline bool wick_turn_bout(const auto& s,const AntState& ant,const CareState& care) {
+    // The ordinary founder approach carries a continuation budget. The
+    // contact-reaching turn is one leg and keeps the same depot ownership.
+    // The checkpoint reader checks the motion duration before reading the
+    // founding profile. Caste and the route budget are available there.
+    return wick_facing_recovery(s) && ant.caste==Caste::Queen &&
+        care.act==CareAct::DepotApproach && !care.search_remaining;
+}
 inline std::uint8_t segment_heading(const auto& s,EntityId id,PositionM from,PositionM to,bool alignment_probe=false) {
     if (anatomical_nest(s)) {
         const auto previous=std::max<std::uint8_t>(1,actor_facing(s,id));
@@ -68,7 +76,8 @@ inline std::uint8_t segment_heading(const auto& s,EntityId id,PositionM from,Pos
         const auto care=s.care.find(id);
         const bool approaching=care!=s.care.end() && care->second.enabled &&
             feeding_approach(s,care->second.act,ant.caste) && care->second.destination==to;
-        return body_travel_heading(geometry_view(s,RuntimeLimits{}),ant,to,previous,alignment_probe || approaching,
+        const bool keep_facing=approaching && !wick_turn_bout(s,ant,care->second);
+        return body_travel_heading(geometry_view(s,RuntimeLimits{}),ant,to,previous,alignment_probe || keep_facing,
                                    feeding_alignment_m(s,ant.caste));
     }
     return movement_facing(from,to);

@@ -39,7 +39,7 @@ inline void validate_ecological_closure(const EcologicalClosureConfig& c, const 
             (habitat->familiar_return && !habitat->anatomical_handoff) ||
             (habitat->variable_conditions && (!habitat->anatomical_handoff || habitat->familiar_return)) ||
             (habitat->nutrition > FoundingNutrition::ContinuousMeal &&
-             (habitat->nutrition < FoundingNutrition::MouthDetour || habitat->nutrition > FoundingNutrition::ChamberContactReturn)) ||
+             (habitat->nutrition < FoundingNutrition::MouthDetour || habitat->nutrition > FoundingNutrition::BlockedDepartureDrink)) ||
             (habitat->nutrition != FoundingNutrition::Original && !habitat->variable_conditions) ||
             !habitat->pantry_buffer_ug || habitat->pantry_buffer_ug>1'000'000'000 ||
             !std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z) ||
@@ -161,6 +161,61 @@ inline bool remembered_refill(const auto& s) { return founding_nutrition(s)>=Fou
 inline bool blocked_feeder_return(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::BlockedFeederReturn; }
 inline bool demand_refill(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::DemandRefill; }
 inline bool chamber_contact_return(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::ChamberContactReturn; }
+inline bool responsive_foraging(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::ResponsiveForaging; }
+inline bool rate_limited_uptake(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::RateLimitedUptake; }
+inline bool reachable_refill(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::ReachableRefill; }
+inline bool foraging_supply(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::ForagingSupply; }
+inline bool foraging_access(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::ForagingAccess; }
+inline bool founder_flank(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::ForagingFlank; }
+inline bool chamber_floor_return(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::ChamberFloorReturn; }
+inline bool refill_handoff(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::RefillHandoff; }
+inline bool surface_traffic(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::SurfaceTraffic; }
+inline bool chamber_arrival(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::ChamberArrival; }
+inline bool liquid_berth_yield(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::LiquidBerthYield; }
+inline bool refill_wall_departure(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::RefillWallDeparture; }
+inline bool wick_intake_priority(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::WickIntakePriority; }
+inline bool floor_berth_delivery(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::FloorBerthDelivery; }
+inline bool stable_chamber_floor(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::StableChamberFloor; }
+inline bool complete_oral_offer(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::CompleteOralOffer; }
+inline bool sensed_wick_demand(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::SensedWickDemand; }
+inline bool blocked_surface_retreat(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::BlockedSurfaceRetreat; }
+inline bool return_lane_yield(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::ReturnLaneYield; }
+inline bool wick_lane_yield(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::WickLaneYield; }
+inline bool wick_facing_recovery(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::WickFacingRecovery; }
+inline bool connector_yield(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::ConnectorYield; }
+inline bool connector_backoff(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::ConnectorBackoff; }
+inline bool cross_level_yield(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::CrossLevelYield; }
+inline bool return_approach(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::ReturnApproach; }
+inline bool wick_passage(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::WickPassage; }
+inline bool chamber_traffic(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::ChamberTraffic; }
+inline bool mouth_passage(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::MouthPassage; }
+inline bool refill_continuation(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::RefillContinuation; }
+inline bool idle_excavation_yield(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::IdleExcavationYield; }
+inline bool opposed_connector_yield(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::OpposedConnectorYield; }
+inline bool depot_alignment(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::DepotAlignment; }
+inline bool checked_worker_wick_route(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::CheckedWorkerWickRoute; }
+inline bool multi_leg_refill(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::MultiLegRefill; }
+inline bool checked_refill_launch(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::CheckedRefillLaunch; }
+inline bool cross_level_oral_contact(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::CrossLevelOralContact; }
+inline bool connector_lip_yield(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::ConnectorLipYield; }
+inline bool surface_conflict_yield(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::SurfaceConflictYield; }
+inline bool supported_return_yield(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::SupportedReturnYield; }
+inline bool checked_surface_food(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::CheckedSurfaceFood; }
+inline bool inbound_backtrack(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::InboundBacktrack; }
+inline bool horizontal_lip_yield(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::HorizontalLipYield; }
+inline bool loaded_entrance_yield(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::LoadedEntranceYield; }
+inline bool entrance_queue_clearance(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::EntranceQueueClearance; }
+inline bool wick_approach_prefix(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::WickApproachPrefix; }
+inline bool paid_return_yield(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::PaidReturnYield; }
+inline bool blocked_departure_drink(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::BlockedDepartureDrink; }
+inline bool surface_food_return(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::SurfaceFoodReturn; }
+inline bool contact_pickup_stance(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::ContactPickupStance; }
+inline bool loaded_pickup_stance(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::LoadedPickupStance; }
+inline bool cross_level_sugar(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::CrossLevelSugar; }
+inline bool payable_blocked_return(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::PayableBlockedReturn; }
+inline bool checked_refill_climb(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::CheckedRefillClimb; }
+inline bool chamber_return_clearance(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::ChamberReturnClearance; }
+inline bool checked_adult_offers(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::CheckedAdultOffers; }
 inline constexpr std::uint8_t max_meal_route_legs=64, joint_meal_legs=8, mouth_detour_legs=16;
 inline bool refill_crop_room(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::RepeatCollection; }
 inline bool work_face_search(const auto& s) { return founding_nutrition(s)>=FoundingNutrition::WorkFaceSearch; }
@@ -171,6 +226,17 @@ inline bool mouth_range(const auto& s) { return founding_nutrition(s)>=FoundingN
 inline constexpr std::uint64_t completed_return_wake=1, carbohydrate_delivery_wake=2, solicited_meal_wake=3;
 inline constexpr std::uint64_t local_stimulus_wake=4;
 inline constexpr std::uint64_t hunger_wake=5, thirst_wake=6, brood_need_wake=7, mouth_contact_wake=8, meal_request_wake=9;
+inline constexpr std::uint64_t recruitment_wake=10;
+inline constexpr std::uint64_t refill_arrival_wake=11;
+inline bool recruits_from_delivery(const auto& s, FoodMass load,bool shared_crop=false) {
+    if (shared_crop) return foraging_supply(s) && (load.carbs_ug || load.water_ug);
+    const auto reward=responsive_foraging(s) ? std::max(load.carbs_ug,load.protein_ug) : load.carbs_ug;
+    return reward>=s.ecological->cue_minimum_carbs_ug;
+}
+inline bool within_recruitment_range(const auto& s,PositionM listener,PositionM site) {
+    return foraging_supply(s) ? within_distance(listener,site,s.care_profile->perception_radius_m,true) :
+        within_contact(listener,site,s.config);
+}
 inline constexpr std::uint64_t hunger_input=1, thirst_input=2, brood_input=4;
 inline bool local_brood_budget(const auto& s) {
     return founding_nutrition(s)==FoundingNutrition::BroodBudget || sustained_supply(s);

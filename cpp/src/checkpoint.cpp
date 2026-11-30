@@ -197,7 +197,62 @@ std::unique_ptr<WorldRuntime::State> WorldRuntime::decode(std::span<const std::u
     if (ecological) {
         const auto outer_schema=r.get(4);
         const auto version=static_cast<unsigned>(r.get(4));
-        ensure((outer_schema==chamber_contact_schema && version==chamber_contact_physics) ||
+        ensure((outer_schema==blocked_departure_drink_schema && version==blocked_departure_drink_physics) ||
+               (outer_schema==paid_return_yield_schema && version==paid_return_yield_physics) ||
+               (outer_schema==wick_approach_prefix_schema && version==wick_approach_prefix_physics) ||
+               (outer_schema==surface_food_return_schema && version==surface_food_return_physics) ||
+               (outer_schema==contact_pickup_stance_schema && version==contact_pickup_stance_physics) ||
+               (outer_schema==loaded_pickup_stance_schema && version==loaded_pickup_stance_physics) ||
+               (outer_schema==cross_level_sugar_schema && version==cross_level_sugar_physics) ||
+               (outer_schema==entrance_queue_clearance_schema && version==entrance_queue_clearance_physics) ||
+               (outer_schema==loaded_entrance_yield_schema && version==loaded_entrance_yield_physics) ||
+               (outer_schema==horizontal_lip_yield_schema && version==horizontal_lip_yield_physics) ||
+              (outer_schema==inbound_backtrack_schema && version==inbound_backtrack_physics) ||
+              (outer_schema==checked_surface_food_schema && version==checked_surface_food_physics) ||
+               (outer_schema==payable_blocked_return_schema && version==payable_blocked_return_physics) ||
+               (outer_schema==checked_refill_climb_schema && version==checked_refill_climb_physics) ||
+               (outer_schema==chamber_return_clearance_schema && version==chamber_return_clearance_physics) ||
+               (outer_schema==checked_adult_offers_schema && version==checked_adult_offers_physics) ||
+               (outer_schema==supported_return_yield_schema && version==supported_return_yield_physics) ||
+               (outer_schema==surface_conflict_yield_schema && version==surface_conflict_yield_physics) ||
+               (outer_schema==connector_lip_yield_schema && version==connector_lip_yield_physics) ||
+               (outer_schema==cross_level_oral_schema && version==cross_level_oral_physics) ||
+               (outer_schema==checked_refill_launch_schema && version==checked_refill_launch_physics) ||
+               (outer_schema==multi_leg_refill_schema && version==multi_leg_refill_physics) ||
+               (outer_schema==checked_worker_wick_schema && version==checked_worker_wick_physics) ||
+               (outer_schema==depot_alignment_schema && version==depot_alignment_physics) ||
+               (outer_schema==opposed_connector_yield_schema && version==opposed_connector_yield_physics) ||
+               (outer_schema==idle_excavation_yield_schema && version==idle_excavation_yield_physics) ||
+               (outer_schema==refill_continuation_schema && version==refill_continuation_physics) ||
+               (outer_schema==mouth_passage_schema && version==mouth_passage_physics) ||
+               (outer_schema==chamber_traffic_schema && version==chamber_traffic_physics) ||
+               (outer_schema==wick_passage_schema && version==wick_passage_physics) ||
+               (outer_schema==return_approach_schema && version==return_approach_physics) ||
+               (outer_schema==cross_level_yield_schema && version==cross_level_yield_physics) ||
+               (outer_schema==connector_backoff_schema && version==connector_backoff_physics) ||
+               (outer_schema==connector_yield_schema && version==connector_yield_physics) ||
+               (outer_schema==wick_facing_schema && version==wick_facing_physics) ||
+               (outer_schema==wick_lane_schema && version==wick_lane_physics) ||
+               (outer_schema==return_lane_schema && version==return_lane_physics) ||
+               (outer_schema==blocked_retreat_schema && version==blocked_retreat_physics) ||
+               (outer_schema==sensed_wick_schema && version==sensed_wick_physics) ||
+               (outer_schema==oral_offer_schema && version==oral_offer_physics) ||
+               (outer_schema==stable_floor_schema && version==stable_floor_physics) ||
+               (outer_schema==floor_berth_schema && version==floor_berth_physics) ||
+               (outer_schema==wick_intake_schema && version==wick_intake_physics) ||
+               (outer_schema==refill_wall_schema && version==refill_wall_physics) ||
+               (outer_schema==liquid_berth_schema && version==liquid_berth_physics) ||
+               (outer_schema==chamber_arrival_schema && version==chamber_arrival_physics) ||
+               (outer_schema==surface_traffic_schema && version==surface_traffic_physics) ||
+               (outer_schema==refill_handoff_schema && version==refill_handoff_physics) ||
+               (outer_schema==chamber_floor_schema && version==chamber_floor_physics) ||
+               (outer_schema==foraging_flank_schema && version==foraging_flank_physics) ||
+               (outer_schema==foraging_access_schema && version==foraging_access_physics) ||
+               (outer_schema==foraging_supply_schema && version==foraging_supply_physics) ||
+               (outer_schema==reachable_refill_schema && version==reachable_refill_physics) ||
+               (outer_schema==rate_limited_uptake_schema && version==rate_limited_uptake_physics) ||
+               (outer_schema==responsive_foraging_schema && version==responsive_foraging_physics) ||
+               (outer_schema==chamber_contact_schema && version==chamber_contact_physics) ||
                (outer_schema==demand_refill_schema && version==demand_refill_physics) ||
                (outer_schema==blocked_feeder_schema && version==blocked_feeder_physics) ||
                (outer_schema==remembered_refill_schema && version==remembered_refill_physics) ||
@@ -342,6 +397,10 @@ std::unique_ptr<WorldRuntime::State> WorldRuntime::decode(std::span<const std::u
                (e.kind!=FactKind::WorkerWaterIngested && (e.kind!=FactKind::ForagingStarted || !e.random_value)),
                "fact requires sustained-supply physics");
         ensure(e.kind!=FactKind::StageChanged || !e.random_value || alternate_emergence, "invalid recorded emergence pose");
+        const bool integrated_crop=crop_uptake_fact(e);
+        ensure(!integrated_crop || (ecological_version>=rate_limited_uptake_physics &&
+                                    valid_crop_uptake_fact(e,ecological_version>=foraging_supply_physics)),
+               "invalid integrated crop uptake fact");
         if (first) {
             ensure(e.id.value==i+1 && e.world==world && e.time>=previous_time && e.time<=m.now &&
                    e.revision>previous_revision && e.revision<=m.revision && finite(e.position) &&
@@ -391,10 +450,10 @@ std::unique_ptr<WorldRuntime::State> WorldRuntime::decode(std::span<const std::u
                 (ecological_version>=provisioned_nest_physics && e.kind==FactKind::ReproductionAttempt &&
                     e.random_value==1 && !e.payload && e.outcome==Outcome::Depleted) ||
                 (ecological_version>=sustained_nest_physics && e.kind==FactKind::ForagingStarted && e.random_value==1) ||
-                alternate_emergence ||
+                alternate_emergence || integrated_crop ||
                 e.random_value == 0) &&
-            (seeded ? e.source.value == 0 && (e.time == SimTime{} || e.kind == FactKind::ForagingStarted || e.kind == FactKind::BehaviorChanged || e.kind==FactKind::AutonomyChanged || e.kind==FactKind::CareProgramChanged) : e.source.value && e.source.value < m.next_scheduled &&
-                (auxiliary || scheduled_ids.insert(e.source.value).second)), "invalid committed event");
+            (integrated_crop || (seeded ? e.source.value == 0 && (e.time == SimTime{} || e.kind == FactKind::ForagingStarted || e.kind == FactKind::BehaviorChanged || e.kind==FactKind::AutonomyChanged || e.kind==FactKind::CareProgramChanged) : e.source.value && e.source.value < m.next_scheduled &&
+                (auxiliary || scheduled_ids.insert(e.source.value).second))), "invalid committed event");
         if (founding) {
             if (founding_fact(e.kind)) ensure(valid_founding_payload(e), "invalid F1 typed payload");
             m.founding_trace = append_trace_hash(m.founding_trace, e);
@@ -413,8 +472,13 @@ std::unique_ptr<WorldRuntime::State> WorldRuntime::decode(std::span<const std::u
     if (has_watermark) m.watermark = r.key();
     m.executed = r.get(); m.living = r.get(); m.ledger = {r.mass(), r.mass(), r.mass(), r.mass()};
     ensure(m.executed <= limits.events_per_timestamp && (m.watermark.has_value() == (m.executed != 0)), "invalid execution count");
-    if (m.watermark) ensure(m.watermark->time == m.now && valid(m.watermark->phase) &&
-        m.watermark->sequence < m.next_sequence && !s->journal.empty() && previous_time == m.now, "invalid execution watermark");
+    if (m.watermark) {
+        // A physiological need timer can reschedule without committing a fact.
+        const bool quiet_need_boundary=local_needs(*s) && m.watermark->phase==Phase::Environment &&
+            m.watermark->sequence && previous_time<m.now;
+        ensure(m.watermark->time==m.now && valid(m.watermark->phase) && m.watermark->sequence<m.next_sequence &&
+               !s->journal.empty() && (previous_time==m.now || quiet_need_boundary), "invalid execution watermark");
+    }
     auto entity = [&](std::uint64_t id) { ensure(id && id < m.next_entity && entity_ids.insert(id).second, "invalid or duplicate entity ID"); };
     const auto colonies = r.count(limits.entities, 73); FoodMass stored;
     ensure(!s->ecological || !s->ecological->founding_habitat || colonies<=1, "founding habitat supports one colony");
@@ -461,7 +525,8 @@ std::unique_ptr<WorldRuntime::State> WorldRuntime::decode(std::span<const std::u
     // once the authoritative founder ID is available.
     if (sustained_supply(*s)) for (const auto& [id,care]:s->care) {
         if (care.profile.context==CareContext::FoundingQueen &&
-            (care.act==CareAct::ApproachNestmate || care.act==CareAct::YieldToCarrier))
+            (care.act==CareAct::ApproachNestmate || care.act==CareAct::YieldToCarrier ||
+             (wick_facing_recovery(*s) && care.act==CareAct::DepotApproach && !care.search_remaining)))
             ensure(s->founding && s->founding->founder==id,"founder approach has a different owner");
     }
     ensure(care_contract || has_maternal_reserve(*s)==guarded,"noncanonical maternal allocation schema");
@@ -497,7 +562,8 @@ std::unique_ptr<WorldRuntime::State> WorldRuntime::decode(std::span<const std::u
                 !key.priority && !key.tie && !e.payload && !e.resource.value && e.requested_ug && e.destination==PositionM{} &&
                 e.stage==LifeStage::Egg && e.action==DiagnosticAction::Record && e.observed_position_revision<=s->ants.get(s->ants.index.at(e.actor)).position_revision,"invalid protein-return action");
         } else if (e.kind==ScheduledEvent::Kind::AutonomyWake) {
-            const auto newest_wake=local_needs(*s) ? meal_request_wake : local_stimulus(*s) ? local_stimulus_wake : responsive_meal(*s) ? solicited_meal_wake :
+            const auto newest_wake=refill_continuation(*s) ? refill_arrival_wake :
+                responsive_foraging(*s) ? recruitment_wake : local_needs(*s) ? meal_request_wake : local_stimulus(*s) ? local_stimulus_wake : responsive_meal(*s) ? solicited_meal_wake :
                 sustained_supply(*s) ? carbohydrate_delivery_wake : completed_return_wake;
             ensure(s->social && s->autonomy.contains(e.actor) && s->autonomy.at(e.actor).wake==e.id &&
                 key.phase==Phase::Reschedule && !key.priority && !key.tie &&
@@ -579,6 +645,7 @@ std::unique_ptr<WorldRuntime::State> WorldRuntime::decode(std::span<const std::u
     std::map<ResourceId, FoodMass> transferred;
     std::map<ColonyId, FoodMass> delivered;
     std::map<EntityId, WorldEvent> scout_deliveries;
+    std::map<EntityId, SimTime> scout_collections;
     std::map<EntityId, WorldEvent> cue_observations;
     std::set<EntityId> collected_workers;
     std::map<EntityId, IndividualBehavior> programs;
@@ -636,9 +703,16 @@ std::unique_ptr<WorldRuntime::State> WorldRuntime::decode(std::span<const std::u
         case FactKind::RecruitmentCue: {
             ensure(s->ecological->recruitment && scout_deliveries.contains(e.actor), "signal without scout delivery");
             const auto& delivery = scout_deliveries.at(e.actor);
+            const bool shared_crop=delivery.kind==FactKind::NutritionTransferred;
             ensure(e.payload == delivery.id.value && e.source == delivery.source && e.time == delivery.time &&
-                   e.position == delivery.position && delivery.transferred.carbs_ug >= s->ecological->cue_minimum_carbs_ug,
+                   e.position == delivery.position && recruits_from_delivery(*s,delivery.transferred,shared_crop),
                    "invalid signal provenance");
+            if (foraging_supply(*s)) {
+                const auto previous=s->recruitment_signals.find(e.actor);
+                ensure(scout_collections.contains(e.actor) &&
+                       (previous==s->recruitment_signals.end() || previous->second.time<scout_collections.at(e.actor)) &&
+                       (!shared_crop || e.position.y<navigation_height(*s)), "signal lacks a new paid collection");
+            }
             s->recruitment_signals[e.actor] = {e.id, e.time, e.position};
             break;
         }
@@ -650,9 +724,9 @@ std::unique_ptr<WorldRuntime::State> WorldRuntime::decode(std::span<const std::u
                    s->ants.get(s->ants.index.at(e.actor)).caste==Caste::Worker &&
                    stages[scout]==LifeStage::Adult && s->ants.get(s->ants.index.at(scout)).colony==e.colony &&
                    e.time.milliseconds-cue->second.time.milliseconds<s->ecological->cue_lifetime.milliseconds &&
-                   e.position==positions[e.actor] && within_contact(e.position,cue->second.position,s->config) &&
+                   e.position==positions[e.actor] && within_recruitment_range(*s,e.position,cue->second.position) &&
                    (s->ecological->founding_habitat || within_contact(e.position,positions[scout],s->config)) &&
-                   scout!=e.actor && !collected_workers.contains(e.actor) &&
+                   scout!=e.actor && (reachable_refill(*s) || !collected_workers.contains(e.actor)) &&
                    programs[e.actor]!=IndividualBehavior::Forage, "invalid local recruitment observation");
             if (e.kind==FactKind::RecruitmentObserved) cue_observations[e.actor]=e;
             else {
@@ -680,6 +754,7 @@ std::unique_ptr<WorldRuntime::State> WorldRuntime::decode(std::span<const std::u
                 e.transferred.total_ug() > 0 && (e.outcome == Outcome::Success || e.outcome == Outcome::Partial), "invalid collection fact");
             cargo[e.actor] = sum(cargo[e.actor], e.transferred); transferred[e.resource] = sum(transferred[e.resource], e.transferred);
             if (s->ecological && s->ecological->recruitment) collected_workers.insert(e.actor);
+            if (foraging_supply(*s)) scout_collections[e.actor]=e.time;
             break;
         case FactKind::StageChanged:
             ensure(seeded_ants.contains(e.actor) && e.stage != LifeStage::Dead &&
@@ -729,8 +804,10 @@ std::unique_ptr<WorldRuntime::State> WorldRuntime::decode(std::span<const std::u
             break;
         case FactKind::PhysiologyEnabled:
         case FactKind::PhysiologyUpdated:
-        case FactKind::NutritionDecision:
-        case FactKind::NutritionTransferred: break;
+        case FactKind::NutritionDecision: break;
+        case FactKind::NutritionTransferred:
+            if (foraging_supply(*s) && scout_collections.contains(e.actor)) scout_deliveries[e.actor]=e;
+            break;
         case FactKind::SocialConfigured: ensure(s->social != nullptr,"social fact without policy"); break;
         case FactKind::AutonomyChanged:
         case FactKind::AutonomyDecision: ensure(s->social && s->autonomy.contains(e.actor),"autonomy fact without enrollment"); break;
