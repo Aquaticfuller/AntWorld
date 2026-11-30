@@ -334,6 +334,12 @@ void WorldRuntime::resolve_autonomy_wakes(
     Choice choice{};
     choice.event = wake;
     choice.behavior = p.behavior;
+    if (pilot_controls(ant.id)) {
+      if (p.behavior!=IndividualBehavior::Forage && pilot_depart(wake,ant))
+        choice.behavior=IndividualBehavior::Forage;
+      choices.push_back(std::move(choice));
+      continue;
+    }
     if (complete_oral_offer(s) && p.active_work && p.behavior_event.value && *p.active_work==p.behavior_event) {
       const auto pending=s.queue_index.find(p.behavior_event);
       if (pending!=s.queue_index.end()) {

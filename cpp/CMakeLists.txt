@@ -9,6 +9,7 @@ option(ANTWORLD_STORAGE_TIMING "Enable diagnostic-only founding SQLite timing pr
 add_library(antworld_core src/types.cpp src/world_runtime.cpp src/checkpoint.cpp src/event_journal.cpp src/behavior.cpp src/foraging.cpp src/spatial_navigation.cpp src/physiology.cpp src/founding.cpp src/geometry_kernel.cpp src/geometry.cpp src/excavation.cpp src/commands.cpp src/social.cpp src/ecology.cpp src/long_term.cpp src/inspection.cpp src/care.cpp src/observations.cpp)
 target_sources(antworld_core PRIVATE src/worker_motion.cpp)
 target_sources(antworld_core PRIVATE src/ecological_closure.cpp src/brood_space.cpp)
+target_sources(antworld_core PRIVATE src/worker_pilot.cpp)
 target_include_directories(antworld_core PUBLIC include)
 target_compile_features(antworld_core PUBLIC cxx_std_20)
 if(ANTWORLD_PROFILE)
@@ -67,6 +68,13 @@ foreach(target antworld_core antworld_scenario antworld_headless antworld_benchm
 endforeach()
 antworld_checks(antworld_s3_experiment)
 antworld_checks(antworld_s3_benchmark)
+
+add_executable(antworld_neural_worker apps/antworld_neural_worker.cpp apps/worker_pilot_assay.cpp apps/worker_pilot_learning.cpp)
+target_link_libraries(antworld_neural_worker PRIVATE antworld_core)
+antworld_checks(antworld_neural_worker)
+if(BUILD_TESTING)
+    add_test(NAME NWP_SINGLE_WORKER_GATE COMMAND antworld_neural_worker gate)
+endif()
 antworld_checks(antworld_s4_experiment)
 antworld_checks(antworld_s4_benchmark)
 

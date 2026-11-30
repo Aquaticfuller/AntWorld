@@ -351,6 +351,7 @@ void WorldRuntime::resolve_wakes(Transaction& tx, const std::vector<ScheduledEve
                 return choose_behavior(s.seed,e.actor,loaded,routes,cues,config,s.ecological.has_value());
             };
             const auto pick_surface_action=[&] {
+                if (pilot_controls(ant.id)) return pilot_foraging(e,ant,r.local);
                 if (!local_founding_feeding(s) || loaded || !local_founding_provisioning(s,ant.id))
                     return decide(f,r.local);
                 const auto p=*query_physiology({s.world,ant.id});

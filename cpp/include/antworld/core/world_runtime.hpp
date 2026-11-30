@@ -55,6 +55,8 @@ struct RefillAccess {
 };
 
 // Single-threaded owner. Query results are detached values, never live pointers.
+class WorkerPilot;
+
 class WorldRuntime {
 public:
     [[nodiscard]] std::optional<MealAccess> query_meal_access(AntRef, bool extended=false, bool wick_probe=false) const;
@@ -165,10 +167,15 @@ public:
     [[nodiscard]] std::size_t resident_history_bytes() const;
 
 private:
+    friend class WorkerPilot;
     struct State;
     class Transaction;
     std::unique_ptr<State> state_;
     RuntimeLimits limits_;
+    WorkerPilot* worker_pilot_{}; // Present only during an experimental host advance.
+    [[nodiscard]] bool pilot_controls(EntityId) const;
+    [[nodiscard]] bool pilot_depart(const ScheduledEvent&, const AntState&);
+    [[nodiscard]] BehaviorDecision pilot_foraging(const ScheduledEvent&, const AntState&, const LocalObservation&);
     void resolve_actions(Transaction&, const std::vector<ScheduledEvent>&);
     void execute(Transaction&, const ScheduledEvent&);
     void resolve_wakes(Transaction&, const std::vector<ScheduledEvent>&);
