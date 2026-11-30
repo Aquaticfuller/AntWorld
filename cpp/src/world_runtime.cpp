@@ -323,7 +323,7 @@ void WorldRuntime::resolve_actions(Transaction& tx, const std::vector<ScheduledE
             notify_return(tx,ant.id,f.kind==FactKind::FoodDelivered && f.transferred.carbs_ug!=0);
         tx.fact(f);
         if (f.kind==FactKind::FoodDelivered && pilot_controls(ant.id))
-            change_behavior(tx,{s.world,ant.id},IndividualBehavior::Paused,e.id);
+            finish_pilot_trip(tx,e);
         if (f.kind==FactKind::Moved && before.position!=ant.position && local_needs(s)) notify_meal_contact(tx,ant);
         if (f.kind==FactKind::FoodDelivered && local_stimulus(s)) notify_local_food_delivery(tx,f);
         observe_entrance_contact(tx,f);

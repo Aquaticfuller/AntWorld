@@ -176,7 +176,7 @@ Feasibility feasibility(const Case& input) {
     return result;
 }
 
-WorkerPilot make_world(const Case& input, RuntimeLimits limits) {
+WorkerPilot make_world(const Case& input, RuntimeLimits limits, SimTime review_interval) {
     WorldConfig config;
     config.continuous_spatial_motion=true;
     config.max_speed_m_per_s=.025;
@@ -195,7 +195,7 @@ WorkerPilot make_world(const Case& input, RuntimeLimits limits) {
     behavior.memory_lifetime=deadline;
     world.configure_surface(input.surface,input.blocked,behavior);
     SocialConfig social;
-    social.decision_interval={1100};
+    social.decision_interval=review_interval;
     social.exchange_enabled=false;
     world.configure_social(social);
     const auto depot=input.position(input.depot);
@@ -392,6 +392,20 @@ void validate_gate() {
             reference.world().checkpoint()==resumed.world().checkpoint() &&
             reference.world().committed_events()==resumed.world().committed_events(),
             "scripted physical score or exact continuation differs");
+    const auto reference_facts=reference.world().committed_events();
+    const auto original=std::find_if(reference_facts.begin(),reference_facts.end(),
+        [](const auto& f){return f.kind==FactKind::FoodDelivered;});
+    const SimTime coincident_interval{original->time.milliseconds-first->time.milliseconds};
+    auto coincident=make_world(input,{},coincident_interval);
+    auto same_tick=coincident.next();
+    while (same_tick) same_tick=coincident.step(oracle_corridor(coincident,input,*same_tick),1);
+    const auto delivered=coincident.world().summary().now;
+    require(coincident.world().surface_snapshot().counters.deliveries==1 &&
+            delivered.milliseconds==2*coincident_interval.milliseconds,
+            "same-tick test did not reach its paid delivery");
+    const auto later_review=coincident.next();
+    require(later_review && later_review->local.at_review && later_review->time.milliseconds==delivered.milliseconds+1,
+            "same-tick review exposed a choice before the delivery could commit");
 
     Rng rng(input.seed);
     std::vector<Decision> decisions;

@@ -142,6 +142,21 @@ bool WorldRuntime::pilot_depart(const ScheduledEvent& wake, const AntState& ant)
     return worker_pilot_->choose({s.m.now,wake.id,ant.position,local})==WorkerIntent::Depart;
 }
 
+void WorldRuntime::finish_pilot_trip(Transaction& tx, const ScheduledEvent& delivery) {
+    auto& s=*state_;
+    change_behavior(tx,{s.world,delivery.actor},IndividualBehavior::Paused,delivery.id);
+    // Commit the paid delivery before exposing a new departure decision.
+    // A review already scheduled for later retains its native time.
+    auto autonomy=s.autonomy.at(delivery.actor);
+    const auto queued=s.queue_index.find(autonomy.wake);
+    if (queued!=s.queue_index.end() && queued->second.time==s.m.now) {
+        tx.remove(queued->second);
+        autonomy.wake={};
+        tx.autonomy.set(delivery.actor,autonomy);
+        schedule_autonomy(tx,delivery.actor,{1});
+    }
+}
+
 BehaviorDecision WorldRuntime::pilot_foraging(const ScheduledEvent& wake, const AntState& ant,
                                                 const LocalObservation& cues) {
     const auto& s=*state_;

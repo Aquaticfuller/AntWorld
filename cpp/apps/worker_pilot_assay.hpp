@@ -68,7 +68,7 @@ using Policy=std::function<WorkerIntent(const WorkerPilotObservation&)>;
 
 [[nodiscard]] std::vector<Case> cases(Split);
 [[nodiscard]] Feasibility feasibility(const Case&);
-[[nodiscard]] WorkerPilot make_world(const Case&, RuntimeLimits={});
+[[nodiscard]] WorkerPilot make_world(const Case&, RuntimeLimits={}, SimTime review_interval={1100});
 [[nodiscard]] WorkerIntent rule(const WorkerPilotObservation&, Rng&);
 [[nodiscard]] WorkerIntent random_policy(const WorkerPilotObservation&, Rng&);
 [[nodiscard]] Result run(const Case&, const Policy&, Ablation=Ablation::None,

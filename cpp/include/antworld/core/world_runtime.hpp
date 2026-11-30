@@ -176,6 +176,7 @@ private:
     [[nodiscard]] bool pilot_controls(EntityId) const;
     [[nodiscard]] bool pilot_depart(const ScheduledEvent&, const AntState&);
     [[nodiscard]] BehaviorDecision pilot_foraging(const ScheduledEvent&, const AntState&, const LocalObservation&);
+    void finish_pilot_trip(Transaction&, const ScheduledEvent&);
     void resolve_actions(Transaction&, const std::vector<ScheduledEvent>&);
     void execute(Transaction&, const ScheduledEvent&);
     void resolve_wakes(Transaction&, const std::vector<ScheduledEvent>&);
