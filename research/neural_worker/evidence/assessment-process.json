@@ -1,0 +1,24 @@
+{
+  "binary_sha256": "35c092de9dabe79a2f8cd54e4e9b596cff9e5a79596c740a52c1d0b4ff1776ce",
+  "invoked_wall_s": {
+    "blind mlp-1 full": 0.174842,
+    "blind mlp-1 no-food-cue": 0.220418,
+    "blind mlp-1 no-memory": 0.183194,
+    "blind mlp-2 full": 0.178483,
+    "blind mlp-3 full": 0.173025,
+    "blind random full": 0.206198,
+    "blind rule full": 0.174396,
+    "blind rule no-food-cue": 0.20713,
+    "blind rule no-memory": 0.211265,
+    "control mlp-1 full": 0.069394,
+    "control mlp-2 full": 0.069281,
+    "control mlp-3 full": 0.069115,
+    "control random full": 0.066479,
+    "control rule full": 0.076602,
+    "development mlp-1 full": 0.114839,
+    "development mlp-2 full": 0.10144,
+    "development mlp-3 full": 0.090769,
+    "development random full": 0.106106,
+    "development rule full": 0.097855
+  }
+}

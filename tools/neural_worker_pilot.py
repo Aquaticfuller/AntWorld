@@ -55,6 +55,14 @@ def load_freeze(evidence):
     require(digest(evidence.parent / "cases.csv") == record["manifest_sha256"], "manifest differs from weight freeze")
     for arm in ARMS[2:]:
         require(digest(evidence / f"{arm}.weights") == record["models"][arm], f"weight freeze mismatch for {arm}")
+        initialization = record["training"][arm]
+        progress = evidence / f"train-{initialization['initialization']}.csv"
+        require(digest(progress) == initialization["progress_sha256"], f"training receipt differs for {arm}")
+        steps = csv_rows(progress.read_text(encoding="utf-8"))
+        require([int(row["update"]) for row in steps] == list(range(1, 161))
+                and sum(int(row["episodes"]) for row in steps) == initialization["episodes"] == 3840
+                and sum(int(row["choices"]) for row in steps) == initialization["choices"],
+                f"incomplete training budget for {arm}")
     return record
 
 
@@ -261,6 +269,11 @@ def assess(evidence, binary=None):
                        and (family is None or r["family"] == family)), key=lambda r: int(r["index"]))
 
     traces = sorted(evidence.glob("trace-*.json"))
+    trace_names = {"trace-gate-0-rule.json", "trace-blind-0-rule.json", "trace-blind-0-mlp-1.json", "trace-control-0-mlp-1.json"}
+    successes = [int(row["index"]) for row in select("blind", "mlp-1") if row["deliveries"] == 3]
+    if successes and min(successes):
+        trace_names.add(f"trace-blind-{min(successes)}-mlp-1.json")
+    require({path.name for path in traces} == trace_names, "traces differ from frozen replay selection")
     for path in traces:
         split, index, arm = path.stem.removeprefix("trace-").split("-", maxsplit=2)
         report["trace_trips"][path.name] = verify_trace(path, manifest[split, index], data.get((split, index, arm, "full")))
@@ -268,7 +281,7 @@ def assess(evidence, binary=None):
             policy = (evidence / f"{arm}.weights") if arm.startswith("mlp-") else arm
             fresh = json.loads(invoke(binary, "trace", split, index, policy))
             archived = json.loads(path.read_text(encoding="utf-8"))
-            # Cross-build trigonometry and world arithmetic can change the last decimal digits.
+            # Compare engineering outcomes and ordered canonical timings across toolchains.
             signature = lambda v: [(e["id"], e["kind"], e["t"], e["carbs_ug"], e["water_ug"]) for e in v["events"]]
             require(fresh["trips"] == archived["trips"] and signature(fresh) == signature(archived),
                     f"native replay differs for {path.name}")
@@ -310,8 +323,9 @@ def assess(evidence, binary=None):
 
 
 def legacy(baseline, candidate):
-    from op0.codec import checkpoint, decode_fact, U32
+    from op0.codec import checkpoint
     from op0.live import NativeCore
+    from tools.verify_supply_continuity import fork_cut, history_digest, verify_continuation
 
     case = ROOT / "research/single_nest/evidence/SEED2_BLOCKED_DEPARTURE_DRINK_CUT.awstate.gz"
     payload = gzip.decompress(case.read_bytes())
@@ -322,38 +336,31 @@ def legacy(baseline, candidate):
     staging.mkdir(parents=True, exist_ok=True)
     results = []
     for binary in (baseline, candidate):
-        with TemporaryDirectory(prefix="physics157-", dir=staging) as temp:
-            folder = Path(temp)
-            name = "1" * 32
-            (folder / f"{name}.awstate").write_bytes(payload)
-            with closing(NativeCore(binary.resolve(), folder)) as core:
-                before = checkpoint(core.call(f"LOAD_SNAPSHOT {name} {initial['world']}"))
-                end = before["time_ms"] + 3 * 3600000
-                frame = core.call(f"ADVANCE {end}")
-                after = checkpoint(frame)
-                core.call("CHECK_LEDGERS")
-                cursor = before["cursor"]
-                facts = hashlib.sha256()
-                while cursor < after["cursor"]:
-                    page = core.call(f"FACTS_AFTER {cursor}")
-                    require(page, "missing Physics 157 native facts")
-                    facts.update(page)
-                    offset = 0
-                    while offset < len(page):
-                        size = U32.unpack_from(page, offset)[0]
-                        offset += U32.size
-                        _, event = decode_fact(page[offset:offset+size])
-                        require(event.id == cursor + 1, "out-of-order Physics 157 native facts")
-                        cursor += 1
-                        offset += size
-                saved = "2" * 32
-                core.call(f"SAVE_SNAPSHOT {saved}")
-                results.append({"physics": after["physics"], "schema": after["schema"],
-                                "start_ms": before["time_ms"], "end_ms": after["time_ms"],
-                                "new_facts": after["cursor"] - before["cursor"],
-                                "fact_sha256": facts.hexdigest(), "frame_sha256": hashlib.sha256(frame).hexdigest(),
-                                "resume_sha256": digest(folder / f"{saved}.awstate")})
-    require(results[0] == results[1] and results[0]["physics"] == 157, "legacy runs are not byte equivalent")
+        variants = {}
+        for physics in (156, 157):
+            with TemporaryDirectory(prefix=f"physics{physics}-", dir=staging) as temp:
+                folder = Path(temp)
+                start_slot, save_slot = "1" * 32, "2" * 32
+                cut = folder / f"{start_slot}.awstate"
+                with closing(NativeCore(binary.resolve(), folder)) as core:
+                    cut.write_bytes(fork_cut(core, folder, payload, physics, reference=156))
+                    before = checkpoint(core.call(f"LOAD_SNAPSHOT {start_slot} {initial['world']}"))
+                    require(before["physics"] == physics, "fixture restored under the wrong legacy physics")
+                    end = before["time_ms"] + 3 * 3600000
+                    frame = core.call(f"ADVANCE {end}")
+                    after = checkpoint(frame)
+                    core.call("CHECK_LEDGERS")
+                    canonical = history_digest(core, before["cursor"], after["cursor"])
+                    core.call(f"SAVE_SNAPSHOT {save_slot}")
+                    verify_continuation(core, start_slot, initial["world"], end - 5400000, end, frame, after["cursor"])
+                    variants[str(physics)] = {
+                        "physics": after["physics"], "schema": after["schema"], "start_ms": before["time_ms"],
+                        "end_ms": after["time_ms"], "new_facts": after["cursor"] - before["cursor"],
+                        "input_cut_sha256": digest(cut), "fact_sha256": canonical,
+                        "frame_sha256": hashlib.sha256(frame).hexdigest(), "resume_sha256": digest(folder / f"{save_slot}.awstate"),
+                    }
+        results.append(variants)
+    require(results[0] == results[1], f"legacy runs are not byte equivalent: {results}")
     return {"input_sha256": raw_sha, "original_binary_sha256": digest(baseline), "pilot_build_binary_sha256": digest(candidate),
             "identical": results[0]}
 
@@ -376,6 +383,9 @@ def main():
         if options.mode == "collect":
             collect(options.binary, options.evidence)
         result = assess(options.evidence, options.binary if options.mode == "verify" else None)
+        if options.mode == "verify":
+            archived = json.loads((options.evidence / "analysis.json").read_text(encoding="utf-8"))
+            require(archived == result, "published summary differs from recomputed raw evidence")
     if options.report:
         write_json(options.report, result)
     print(json.dumps(result.get("gate", result), sort_keys=True))

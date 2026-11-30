@@ -1,0 +1,49 @@
+# AntWorld Neural Worker Pilot
+
+## Watch the same world under two policies
+
+From the repository root with Python 3.11 or later, start the local read-only file server:
+
+```powershell
+python -B -m http.server 8765 --bind 127.0.0.1 --directory research/neural_worker
+```
+
+Open the recorded replay on localhost. The two panels use the same input, world seed 30000, and shared time slider. Play, advance to the next recorded action, or seek to the end. The Rule has two paid deliveries in this case. MLP initialization 1 has three. The blocked control has zero. The display advances through committed positions and transactions. [Open replay](http://127.0.0.1:8765/replay.html) · [Preview](evidence/replay-pair.png).
+
+For offline use, open `replay.html` as a local file and select one or both `evidence/trace-blind-0-*.json` files. Reload with `evidence/trace-control-0-mlp-1.json` to observe the blocked source. No Unity, package installation, network service outside localhost, or weight loading in OP0 is required.
+
+## Build, inspect and reproduce
+
+Use CMake 3.24 or later and the repository's C++20 compiler. An existing compatible CMake build can be reused. In a new build, the NWP target does not require SQLite:
+
+```powershell
+cmake -S cpp -B out/neural-worker-check -DANTWORLD_STORAGE=OFF
+cmake --build out/neural-worker-check --config Release --target antworld_neural_worker
+$pilot = @('out/neural-worker-check/Release/antworld_neural_worker.exe',
+          'out/neural-worker-check/antworld_neural_worker.exe',
+          'out/neural-worker-check/antworld_neural_worker') |
+          Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+$pilot = (Resolve-Path -LiteralPath $pilot).Path
+& $pilot gate
+python -B -m tools.neural_worker_pilot verify --binary $pilot
+& $pilot eval blind rule full
+& $pilot eval blind research/neural_worker/evidence/mlp-1.weights full
+```
+
+The verifier checks hashes, denominators, manifests, trip causality and the complete paired analysis from the archived raw evidence. Supplying an executable also reruns each published witness and compares ordered event IDs, event types, times, transfers and trip links. The assessment producer's `collect` mode requires the exact executable recorded in the freeze. For independent runs from other compilers, the native `eval` command emits each arm's unaggregated rows. Stdout is the default output. The included files are sufficient to recompute the decision without rebuilding or retraining.
+
+Generate a new fixed weight file or trace under `out/`. The sample seed below is the frozen main comparison.
+
+```powershell
+& $pilot train 1 out/neural-worker-check/mlp-1.weights
+& $pilot trace blind 0 out/neural-worker-check/mlp-1.weights |
+    Set-Content -Encoding ascii out/neural-worker-check/trace.json
+```
+
+To replicate the historical byte comparison, give the verifier a pre-pilot v103 live binary and the separately rebuilt live binary. The tracked compressed cut starts at Physics 156. The verifier uses the existing test-fixture fork for the distinct Physics 157 comparison, preserves the original file, and removes its temporary snapshots automatically.
+
+```powershell
+python -B -m tools.neural_worker_pilot legacy --baseline path/to/reviewed/antworld_m0_live.exe --binary path/to/new/antworld_m0_live.exe
+```
+
+See the [protocol](PILOT_PROTOCOL.md), [sensor and action contract](SENSOR_ACTION_CONTRACT.md), [training freeze](TRAINING_FREEZE.md) and [results](RESULTS.md). The surface assay uses a single adult, stationary obstacles and a finite food mixture. The weights remain experimental.

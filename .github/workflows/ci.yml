@@ -25,6 +25,14 @@ jobs:
         run: python tools/ci_build.py ${{ matrix.configuration }}
       - name: Test
         run: python tools/ci_test.py ${{ matrix.configuration }}
+      - name: Recompute the neural worker pilot evidence
+        if: matrix.configuration == 'Release'
+        shell: pwsh
+        run: |
+          $binary = @('build/ci/Release/antworld_neural_worker.exe', 'build/ci/antworld_neural_worker') |
+              Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $binary) { throw 'Missing neural worker pilot executable' }
+          python -B -m tools.neural_worker_pilot verify --binary $binary
       - name: Exercise the native live clock, save and restore
         if: matrix.configuration == 'Release'
         shell: pwsh
