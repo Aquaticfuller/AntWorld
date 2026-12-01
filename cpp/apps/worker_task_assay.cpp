@@ -15,6 +15,7 @@ constexpr double contact_m = .0052;
 constexpr double social_radius_m = .019;
 constexpr SimTime movement{350}, handling{460}, rest{1250};
 constexpr std::uint64_t sample_ug = 80, gift_ug = 35;
+constexpr std::uint64_t recovered_water_ug = 72, renewed_reserve_ug = 80, maximum_residual_ug = 8;
 constexpr std::array families{Condition::Mixed, Condition::WaterClosed, Condition::BroodAbsent, Condition::Hydrated};
 constexpr std::array recipients{Task::Queen, Task::Brood, Task::Peer};
 constexpr std::array<Cell, 4> neighbors{{{0, 1}, {1, 0}, {0, -1}, {-1, 0}}};
@@ -79,9 +80,37 @@ Fixture fixture(Split split, Condition family, std::uint64_t seed) {
 
 struct Motor {
     std::array<unsigned, width*width> visits{};
+    std::array<std::uint8_t, width*width> traversed{};
+    std::optional<Cell> water_contact;
     Direction heading{Direction::North};
     Task previous{Task::Rest};
     Feedback feedback{Feedback::Start};
+
+    [[nodiscard]] std::optional<std::pair<Cell, unsigned>> remembered_step(
+        Cell start, const std::array<std::optional<Cell>, 4>& clear) const {
+        if (!water_contact || *water_contact == start) return {};
+        struct Node { Cell cell, first; unsigned hops; };
+        std::array<Node, width*width> queue{};
+        std::array<bool, width*width> seen{};
+        queue[0] = {start, start, 0};
+        seen[grid_index(start)] = true;
+        std::size_t end = 1;
+        for (std::size_t cursor = 0; cursor < end; ++cursor) {
+            const auto node = queue[cursor];
+            if (node.cell == *water_contact) return std::pair{node.first, node.hops};
+            const auto edges = traversed[grid_index(node.cell)];
+            for (std::size_t offset = 0; offset < clear.size(); ++offset) {
+                const auto direction = (index(heading) + offset)%clear.size();
+                if (!(edges & (1U << direction)) || (!node.hops && !clear[direction])) continue;
+                const auto d = neighbors[direction];
+                const Cell next{node.cell.x+d.x, node.cell.z+d.z};
+                if (seen[grid_index(next)]) continue;
+                seen[grid_index(next)] = true;
+                queue[end++] = {next, node.hops ? node.first : next, node.hops+1};
+            }
+        }
+        return {};
+    }
 };
 
 enum class Operation { Rest, Move, Collect, Ingest, Transfer };
@@ -94,6 +123,8 @@ struct Plan {
 struct Decision {
     Observation observation;
     std::array<Plan, task_count> plans{};
+    WaterCue water_cue{};
+    std::uint64_t body_water{}, residual_water{};
 
     void allow(Task task, Plan plan) {
         plans[index(task)] = plan;
@@ -116,9 +147,12 @@ double request_level(const AntState& ant, const PhysiologyState& p) {
 
 class Arena {
 public:
-    explicit Arena(const Fixture& input, bool seed_water = true)
+    explicit Arena(const Fixture& input, bool seed_water = true, AssayMode type = AssayMode::Original,
+                   bool record_probe = false)
         : world({0x20265441534bULL, input.seed*4 + index(input.condition)}, input.seed,
-                {{-.003, -.003, -.003}, {.043, .003, .043}, .02, contact_m, true}) {
+                {{-.003, -.003, -.003}, {.043, .003, .043}, .02, contact_m, true}),
+          mode(type), hash_probe(record_probe) {
+        if (renewal_mode()) score.deadline = renewal_horizon;
         BehaviorConfig surface;
         surface.sensing_radius_cells = 3;
         world.configure_surface({{}, width, width, cell_m}, input.walls, surface);
@@ -170,6 +204,8 @@ public:
         }
         o.previous = motor.previous;
         o.feedback = motor.feedback;
+        cut.body_water = body.hydration_ug;
+        cut.residual_water = body.crop.water_ug + me.carried_food.water_ug;
         cut.allow(Task::Rest, {});
         if (o.crop_room > 0.0 && me.carried_food.total_ug()) cut.allow(Task::Ingest, {Operation::Ingest});
 
@@ -205,11 +241,20 @@ public:
             const auto proximity = 1.0/(1.0+scent.distance_cells);
             if (proximity <= cue.proximity) continue;
             cue = {proximity, contact, 0.0};
+            if (role == Task::Water) cut.water_cue = WaterCue::Direct;
             cut.clear(role);
             if (o.cargo_room <= 0.0) continue;
             if (contact) cut.allow(role, {Operation::Collect, {}, ref});
             else if (scent.first_step != Direction::None && clear[index(scent.first_step)]) {
                 cut.allow(role, {Operation::Move, *clear[index(scent.first_step)]});
+            }
+        }
+
+        if (renewal_mode() && cut.water_cue == WaterCue::None && o.cargo_room > 0.0) {
+            if (const auto known = motor.remembered_step(cell(me.position), clear)) {
+                o.cues[index(Task::Water)] = {1.0/(1.0+known->second), false, .5};
+                cut.water_cue = WaterCue::Remembered;
+                cut.allow(Task::Water, {Operation::Move, known->first});
             }
         }
 
@@ -244,8 +289,34 @@ public:
         return cut;
     }
 
+    [[nodiscard]] Decision prepare() {
+        auto cut = observe();
+        if (!renewal_mode()) return cut;
+        auto& recurrence = score.renewal;
+        if (!recurrence.demand && recurrence.first_recovery && score.end > *recurrence.first_recovery && score.first_social &&
+            !cut.observation.cues[index(Task::Water)].contact && cut.residual_water <= maximum_residual_ug &&
+            cut.body_water + cut.residual_water <= renewed_reserve_ug) {
+            recurrence.demand = score.end;
+            recurrence.residual_ug = cut.residual_water;
+        }
+        if (cut.water_cue == WaterCue::Remembered && recurrence.demand && !recurrence.pickup && !recurrence.probe &&
+            cut.body_water + cut.residual_water <= renewed_reserve_ug) {
+            recurrence.probe = score.end;
+            if (hash_probe) recurrence.probe_hash = world.snapshot().trace_hash;
+        }
+        if (mode == AssayMode::RouteWithheld && recurrence.probe && cut.water_cue == WaterCue::Remembered) {
+            cut.water_cue = WaterCue::Withheld;
+            cut.observation.cues[index(Task::Water)] = {};
+            cut.clear(Task::Water);
+        }
+        if (recurrence.demand && !recurrence.recovery && !recurrence.offer && cut.observation.allows(Task::Water))
+            recurrence.offer = score.end;
+        return cut;
+    }
+
     [[nodiscard]] bool finished() const {
-        return score.end >= horizon || score.death != DeathCause::None || score.decisions >= decision_limit;
+        const auto limit = renewal_mode() ? renewal_decision_limit : decision_limit;
+        return score.end >= score.deadline || score.death != DeathCause::None || score.decisions >= limit;
     }
 
     Step execute(const Decision& decision, Task task) {
@@ -256,9 +327,18 @@ public:
         const auto from = world.query_ant(ref)->position;
         const auto duration = plan.operation == Operation::Rest ? rest : plan.operation == Operation::Move ? movement : handling;
         const auto due = SimTime{start.now.milliseconds + duration.milliseconds};
-        const auto end = std::min(due, horizon);
+        const auto end = std::min(due, score.deadline);
+        auto& recurrence = score.renewal;
+        if (renewal_mode()) {
+            if (recurrence.probe == start.now) recurrence.probe_task = task;
+            if (task == Task::Water && recurrence.demand && !recurrence.recovery) {
+                if (!recurrence.seek) recurrence.seek = start.now;
+                ++recurrence.water_choices;
+                if (decision.water_cue == WaterCue::Remembered) ++recurrence.remembered_choices;
+            }
+        }
         ScheduledId operation;
-        if (due <= horizon) {
+        if (due <= score.deadline) {
             switch (plan.operation) {
             case Operation::Rest: operation = world.submit({ref, due, ActionKind::Rest, {}, {}, 0}); break;
             case Operation::Move: operation = world.submit({ref, due, ActionKind::Move, {}, position(plan.step), 0}); break;
@@ -291,9 +371,14 @@ public:
         const auto now = world.summary().now;
         Step step{start.now, now, decision.observation, task, stimulus.value ? Feedback::Stimulus : Feedback::Start,
                   stimulus, from, world.query_ant(ref)->position, 0, 0, {}};
+        step.water_cue = decision.water_cue;
         for (const auto& event : world.events_after({start.committed_events}, 128)) {
             if (event.actor != ref.id) continue;
-            if (event.kind == FactKind::PhysiologyUpdated) score.water_absorbed += event.transferred.water_ug;
+            if (event.kind == FactKind::PhysiologyUpdated) {
+                score.water_absorbed += event.transferred.water_ug;
+                score.carbs_absorbed += event.transferred.carbs_ug;
+                if (recurrence.ingestion && !recurrence.recovery) recurrence.absorbed_ug += event.transferred.water_ug;
+            }
             if (event.kind == FactKind::AntDied) score.death_at = event.time;
             if (!operation.value || event.source != operation) continue;
             step.fact = event.id;
@@ -302,18 +387,30 @@ public:
             case FactKind::Moved: step.feedback = Feedback::Moved; break;
             case FactKind::FoodCollected:
                 score.water_collected += event.transferred.water_ug;
+                if (renewal_mode() && event.transferred.water_ug) {
+                    motor.water_contact = cell(step.to);
+                    ++recurrence.water_pickups;
+                    if (recurrence.demand && !recurrence.pickup) recurrence.pickup = event.time;
+                }
                 step.feedback = Feedback::Collected;
                 break;
             case FactKind::CargoIngested:
                 score.water_ingested += event.transferred.water_ug;
                 score.carbs_ingested += event.transferred.carbs_ug;
                 if (event.transferred.water_ug && !score.first_water) score.first_water = event.time;
+                if (event.transferred.water_ug && recurrence.pickup && !recurrence.ingestion) recurrence.ingestion = event.time;
                 step.feedback = Feedback::Ingested;
                 break;
             case FactKind::NutritionTransferred:
                 require(event.payload == plan.recipient.id.value, "transfer reached an unselected recipient");
-                if (event.payload == ants[1].id.value) score.queen_carbs += event.transferred.carbs_ug;
-                if (event.payload == ants[2].id.value) score.brood_protein += event.transferred.protein_ug;
+                if (event.payload == ants[1].id.value) {
+                    score.queen_carbs += event.transferred.carbs_ug;
+                    if (recurrence.recovery) recurrence.queen_carbs += event.transferred.carbs_ug;
+                }
+                if (event.payload == ants[2].id.value) {
+                    score.brood_protein += event.transferred.protein_ug;
+                    if (recurrence.recovery) recurrence.brood_protein += event.transferred.protein_ug;
+                }
                 if (event.payload == ants[3].id.value) score.peer_carbs += event.transferred.carbs_ug;
                 if (!score.first_social) score.first_social = event.time;
                 step.feedback = Feedback::Transferred;
@@ -326,6 +423,10 @@ public:
         step.energy_nj = p.body_energy_nj;
         step.hydration_ug = p.hydration_ug;
         step.crop = p.crop;
+        if (renewal_mode() && p.hydration_ug >= recovered_water_ug && p.death_cause == DeathCause::None) {
+            if (!recurrence.first_recovery && score.water_absorbed >= 25) recurrence.first_recovery = now;
+            if (!recurrence.recovery && recurrence.absorbed_ug >= 20 + recurrence.residual_ug) recurrence.recovery = now;
+        }
         score.energy_paid = p.dissipated_energy_nj;
         score.end = now;
         score.death = p.death_cause;
@@ -338,6 +439,11 @@ public:
             const auto found = std::find(neighbors.begin(), neighbors.end(), delta);
             require(found != neighbors.end(), "choice crossed a nonlocal movement boundary");
             motor.heading = static_cast<Direction>(found-neighbors.begin());
+            if (renewal_mode()) {
+                const auto direction = index(motor.heading);
+                motor.traversed[grid_index(a)] |= static_cast<std::uint8_t>(1U << direction);
+                motor.traversed[grid_index(b)] |= static_cast<std::uint8_t>(1U << ((direction + 2)%4));
+            }
             ++motor.visits[grid_index(b)];
         }
         return step;
@@ -366,6 +472,10 @@ public:
     Score score;
 
 private:
+    AssayMode mode;
+    bool hash_probe;
+    [[nodiscard]] bool renewal_mode() const { return mode != AssayMode::Original; }
+
     bool interesting(const WorldEvent& event, const Observation& before) const {
         if (event.kind != FactKind::PhysiologyUpdated && event.kind != FactKind::AntDied && event.kind != FactKind::StageChanged)
             return false;
@@ -401,6 +511,10 @@ std::string_view name(Feedback feedback) {
     constexpr std::array names{"none", "rested", "moved", "collected", "ingested", "transferred", "rejected", "stimulus"};
     return names.at(index(feedback));
 }
+std::string_view name(WaterCue cue) {
+    constexpr std::array names{"none", "direct", "remembered", "withheld"};
+    return names.at(index(cue));
+}
 
 Features features(const Observation& o) {
     Features values{};
@@ -420,9 +534,11 @@ Features features(const Observation& o) {
     return values;
 }
 
-std::vector<Fixture> cases(Split split) {
-    const auto seed = split == Split::Train ? 61000U : split == Split::Development ? 62000U : 63000U;
-    const auto count = split == Split::Train ? 64U : split == Split::Development ? 16U : 24U;
+std::vector<Fixture> cases(Split split, AssayMode mode) {
+    const auto old_seed = split == Split::Train ? 61000U : split == Split::Development ? 62000U : 63000U;
+    const auto old_count = split == Split::Train ? 64U : split == Split::Development ? 16U : 24U;
+    const auto seed = old_seed + (mode == AssayMode::Original ? 0U : 3000U);
+    const auto count = mode == AssayMode::Original ? old_count : split == Split::Development ? 64U : 128U;
     std::vector<Fixture> result;
     result.reserve(families.size()*count);
     for (const auto condition : families)
@@ -432,6 +548,9 @@ std::vector<Fixture> cases(Split split) {
 
 bool Score::joint() const {
     return survived() && water_absorbed >= 25 && carbs_ingested >= 30 && queen_carbs >= 18 && brood_protein >= 12;
+}
+bool Score::renewal_success() const {
+    return joint() && renewal.recovery && renewal.queen_carbs >= 12 && renewal.brood_protein >= 8;
 }
 bool Score::water_before_social() const {
     return first_water && first_social && *first_water < *first_social;
@@ -458,10 +577,10 @@ Task rule(const Observation& o) {
     return Task::Rest;
 }
 
-Episode run(const Fixture& fixture, const Policy& policy, const Transition& transition, bool retain_facts) {
-    Arena arena(fixture);
+Episode run(const Fixture& fixture, const Policy& policy, const Transition& transition, bool retain_facts, AssayMode mode) {
+    Arena arena(fixture, true, mode, retain_facts);
     while (!arena.finished()) {
-        const auto decision = arena.observe();
+        const auto decision = arena.prepare();
         const auto step = arena.execute(decision, policy(decision.observation));
         if (transition) transition(step, arena.score);
     }
@@ -531,6 +650,46 @@ void validate_arena(Policy continuation) {
         if (worker && queen && brood && peer) break;
     }
     require(worker && queen && brood && peer, "native path for at least one material endpoint is missing");
+}
+
+void validate_renewal() {
+    std::optional<Fixture> witness;
+    bool repeated = false;
+    for (const auto& input : cases(Split::Train, AssayMode::Renewal)) {
+        if (input.condition != Condition::Mixed) break;
+        const auto outcome = run(input, rule, {}, true, AssayMode::Renewal).score;
+        repeated |= outcome.renewal.recovery.has_value();
+        if (outcome.renewal.probe) {
+            const auto hidden = run(input, rule, {}, true, AssayMode::RouteWithheld).score;
+            require(outcome.renewal.probe == hidden.renewal.probe && outcome.renewal.probe_hash &&
+                    outcome.renewal.probe_hash == hidden.renewal.probe_hash && hidden.renewal.remembered_choices == 0,
+                    "route intervention changed the common native prefix or leaked the route");
+            witness = input;
+        }
+        if (witness && repeated) break;
+    }
+    require(witness && repeated, "the task fixture did not expose repeated hydration and a local route intervention");
+
+    Arena a(*witness, true, AssayMode::Renewal), b(*witness, true, AssayMode::Renewal);
+    while (!a.finished() && !a.score.renewal.probe) {
+        const auto decision = a.prepare();
+        a.execute(decision, rule(decision.observation));
+    }
+    b.world.restore(a.world.checkpoint());
+    b.motor = a.motor;
+    b.score = a.score;
+    for (unsigned i = 0; i < 12 && !a.finished(); ++i) {
+        const auto lhs = a.prepare(), rhs = b.prepare();
+        require(lhs.observation == rhs.observation && lhs.water_cue == rhs.water_cue, "return cue changed at restore");
+        const auto task = rule(lhs.observation);
+        require(a.execute(lhs, task) == b.execute(rhs, task), "resumed return differed");
+    }
+    require(a.world.checkpoint() == b.world.checkpoint() && a.score == b.score, "native continuation differs");
+
+    const auto sealed = fixture(Split::Train, Condition::WaterClosed, 64000);
+    const auto dry = run(sealed, rule, {}, false, AssayMode::Renewal).score;
+    require(!dry.water_collected && !dry.water_absorbed && !dry.renewal.probe && dry.death == DeathCause::Dehydrated,
+            "sealed water became usable");
 }
 
 } // namespace antworld::worker_task

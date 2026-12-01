@@ -10,16 +10,21 @@ enum class Task : std::uint8_t { Rest, Explore, Water, Food, Ingest, Queen, Broo
 enum class Feedback : std::uint8_t { Start, Rested, Moved, Collected, Ingested, Transferred, Rejected, Stimulus, Count };
 enum class Condition : std::uint8_t { Mixed, WaterClosed, BroodAbsent, Hydrated };
 enum class Split : std::uint8_t { Train, Development, Blind };
+enum class AssayMode : std::uint8_t { Original, Renewal, RouteWithheld };
+enum class WaterCue : std::uint8_t { None, Direct, Remembered, Withheld };
 
 constexpr auto task_count = static_cast<std::size_t>(Task::Count);
 constexpr std::array targets{Task::Water, Task::Food, Task::Queen, Task::Brood, Task::Peer};
 constexpr SimTime horizon{24000};
 constexpr std::size_t decision_limit = 96;
+constexpr SimTime renewal_horizon{56000};
+constexpr std::size_t renewal_decision_limit = 256;
 constexpr std::size_t input_count = 10 + 8 + targets.size()*3 + task_count + static_cast<std::size_t>(Feedback::Count);
 
 [[nodiscard]] std::string_view name(Task);
 [[nodiscard]] std::string_view name(Condition);
 [[nodiscard]] std::string_view name(Feedback);
+[[nodiscard]] std::string_view name(WaterCue);
 
 struct Cue {
     double proximity{};
@@ -57,7 +62,7 @@ struct Fixture {
     [[nodiscard]] bool has_brood() const { return condition != Condition::BroodAbsent; }
 };
 
-[[nodiscard]] std::vector<Fixture> cases(Split);
+[[nodiscard]] std::vector<Fixture> cases(Split, AssayMode = AssayMode::Original);
 
 struct Step {
     SimTime at, end;
@@ -68,7 +73,16 @@ struct Step {
     PositionM from, to;
     std::uint64_t energy_nj{}, hydration_ug{};
     FoodMass crop;
+    WaterCue water_cue{};
     bool operator==(const Step&) const = default;
+};
+
+struct Renewal {
+    std::optional<SimTime> first_recovery, demand, offer, seek, pickup, ingestion, recovery, probe;
+    std::optional<Task> probe_task;
+    std::uint64_t residual_ug{}, absorbed_ug{}, queen_carbs{}, brood_protein{}, probe_hash{};
+    std::size_t water_pickups{}, water_choices{}, remembered_choices{};
+    bool operator==(const Renewal&) const = default;
 };
 
 struct Score {
@@ -79,9 +93,13 @@ struct Score {
     std::size_t decisions{}, rest_interrupts{}, rejections{};
     DeathCause death{};
     std::uint64_t state_hash{}, trace_hash{};
+    SimTime deadline{horizon};
+    std::uint64_t carbs_absorbed{};
+    Renewal renewal;
 
-    [[nodiscard]] bool survived() const { return death == DeathCause::None && end == horizon; }
+    [[nodiscard]] bool survived() const { return death == DeathCause::None && end == deadline; }
     [[nodiscard]] bool joint() const;
+    [[nodiscard]] bool renewal_success() const;
     [[nodiscard]] bool water_before_social() const;
     bool operator==(const Score&) const = default;
 };
@@ -95,7 +113,9 @@ struct Episode {
 using Policy = std::function<Task(const Observation&)>;
 using Transition = std::function<void(const Step&, const Score&)>;
 [[nodiscard]] Task rule(const Observation&);
-[[nodiscard]] Episode run(const Fixture&, const Policy&, const Transition& = {}, bool retain_facts = false);
+[[nodiscard]] Episode run(const Fixture&, const Policy&, const Transition& = {}, bool retain_facts = false,
+                          AssayMode = AssayMode::Original);
 void validate_arena(Policy continuation = rule);
+void validate_renewal();
 
 } // namespace antworld::worker_task

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <stdexcept>
@@ -30,18 +31,36 @@ struct Arm {
     [[nodiscard]] Policy start() const { return model ? model->controller(name == "reset") : Policy{rule}; }
 };
 
-void eval(Split split, const Arm& arm) {
+std::string_view probe_action(const Renewal& r) { return r.probe_task ? name(*r.probe_task) : "none"; }
+
+void eval(Split split, const Arm& arm, AssayMode mode = AssayMode::Original) {
     std::cout << "condition,seed,arm,water_collected_ug,water_ingested_ug,water_absorbed_ug,carbs_ingested_ug,"
                  "queen_carbs_ug,brood_protein_ug,peer_carbs_ug,first_water_ms,first_social_ms,"
-                 "water_before_social,energy_paid_nj,end_ms,decisions,rest_interrupts,rejections,death,death_ms,survived,joint,state_hash,trace_hash\n";
-    for (const auto& fixture : cases(split)) {
-        const auto s = run(fixture, arm.start(), {}, true).score;
+                 "water_before_social,energy_paid_nj,end_ms,decisions,rest_interrupts,rejections,death,death_ms,survived,joint,state_hash,trace_hash";
+    if (mode != AssayMode::Original) {
+        std::cout << ",first_recovery_ms,renewed_demand_ms,offer_ms,seek_ms,pickup_ms,renewed_ingestion_ms,recovery_ms,"
+                     "probe_ms,probe_task,probe_hash,residual_water_ug,renewed_absorbed_ug,post_queen_carbs_ug,post_brood_protein_ug,"
+                     "water_pickups,water_choices,remembered_choices,carbs_absorbed_ug,full_chain";
+    }
+    std::cout << '\n';
+    for (const auto& fixture : cases(split, mode)) {
+        if (mode == AssayMode::RouteWithheld && fixture.condition != Condition::Mixed) break;
+        const auto s = run(fixture, arm.start(), {}, true, mode).score;
         std::cout << name(fixture.condition) << ',' << fixture.seed << ',' << arm.name << ',' << s.water_collected << ','
             << s.water_ingested << ',' << s.water_absorbed << ',' << s.carbs_ingested << ',' << s.queen_carbs << ','
             << s.brood_protein << ',' << s.peer_carbs << ',' << time_ms(s.first_water) << ',' << time_ms(s.first_social) << ','
             << s.water_before_social() << ',' << s.energy_paid << ',' << s.end.milliseconds << ',' << s.decisions << ','
             << s.rest_interrupts << ',' << s.rejections << ',' << static_cast<unsigned>(s.death) << ',' << time_ms(s.death_at) << ','
-            << s.survived() << ',' << s.joint() << ',' << s.state_hash << ',' << s.trace_hash << '\n';
+            << s.survived() << ',' << s.joint() << ',' << s.state_hash << ',' << s.trace_hash;
+        if (mode != AssayMode::Original) {
+            const auto& r = s.renewal;
+            std::cout << ',' << time_ms(r.first_recovery) << ',' << time_ms(r.demand) << ',' << time_ms(r.offer) << ','
+                << time_ms(r.seek) << ',' << time_ms(r.pickup) << ',' << time_ms(r.ingestion) << ',' << time_ms(r.recovery) << ','
+                << time_ms(r.probe) << ',' << probe_action(r) << ',' << r.probe_hash << ',' << r.residual_ug << ',' << r.absorbed_ug
+                << ',' << r.queen_carbs << ',' << r.brood_protein << ',' << r.water_pickups << ',' << r.water_choices << ','
+                << r.remembered_choices << ',' << s.carbs_absorbed << ',' << s.renewal_success();
+        }
+        std::cout << '\n';
     }
 }
 
@@ -73,11 +92,12 @@ template <class T> void numbers(const T& values) {
     std::cout << ']';
 }
 
-void trace(const Fixture& input, const Arm& arm) {
+void trace(const Fixture& input, const Arm& arm, AssayMode mode = AssayMode::Original) {
     std::vector<Step> steps;
-    const auto episode = run(input, arm.start(), [&](const auto& step, const auto&) { steps.push_back(step); }, true);
+    const auto episode = run(input, arm.start(), [&](const auto& step, const auto&) { steps.push_back(step); }, true, mode);
     const auto& score = episode.score;
-    std::cout << std::setprecision(17) << "{\"contract\":\"local-worker-task-v1\",\"condition\":\"" << name(input.condition)
+    const auto contract = mode == AssayMode::Original ? "local-worker-task-v1" : "local-worker-hydration-v1";
+    std::cout << std::setprecision(17) << "{\"contract\":\"" << contract << "\",\"condition\":\"" << name(input.condition)
         << "\",\"seed\":" << input.seed << ",\"arm\":\"" << arm.name << "\",\"world\":\"" << episode.facts.front().world.str()
         << "\",\"cell_m\":0.005,\"width\":9,\"height\":9,\"water\":";
     cell_json(input.water);
@@ -100,7 +120,22 @@ void trace(const Fixture& input, const Arm& arm) {
         << ",\"first_social_ms\":" << time_ms(score.first_social) << ",\"end_ms\":" << score.end.milliseconds
         << ",\"death\":" << static_cast<unsigned>(score.death) << ",\"death_ms\":" << time_ms(score.death_at)
         << ",\"survived\":" << score.survived() << ",\"joint\":" << score.joint() << ",\"trace_hash\":\"" << score.trace_hash
-        << "\",\"state_hash\":\"" << score.state_hash << "\"},\"steps\":[\n";
+        << "\",\"state_hash\":\"" << score.state_hash << "\"}";
+    if (mode != AssayMode::Original) {
+        const auto& r = score.renewal;
+        std::cout << ",\"horizon_ms\":" << score.deadline.milliseconds
+            << ",\"route\":\"" << (mode == AssayMode::RouteWithheld ? "withheld" : "available")
+            << "\",\"renewal\":{\"first_recovery_ms\":" << time_ms(r.first_recovery) << ",\"renewed_demand_ms\":" << time_ms(r.demand)
+            << ",\"offer_ms\":" << time_ms(r.offer) << ",\"seek_ms\":" << time_ms(r.seek) << ",\"pickup_ms\":" << time_ms(r.pickup)
+            << ",\"renewed_ingestion_ms\":" << time_ms(r.ingestion) << ",\"recovery_ms\":" << time_ms(r.recovery)
+            << ",\"probe_ms\":" << time_ms(r.probe) << ",\"probe_task\":\"" << probe_action(r) << "\",\"probe_hash\":\"" << r.probe_hash
+            << "\",\"residual_water_ug\":" << r.residual_ug << ",\"renewed_absorbed_ug\":" << r.absorbed_ug
+            << ",\"post_queen_carbs_ug\":" << r.queen_carbs << ",\"post_brood_protein_ug\":" << r.brood_protein
+            << ",\"water_pickups\":" << r.water_pickups << ",\"water_choices\":" << r.water_choices
+            << ",\"remembered_choices\":" << r.remembered_choices << ",\"carbs_absorbed_ug\":" << score.carbs_absorbed
+            << ",\"full_chain\":" << score.renewal_success() << '}';
+    }
+    std::cout << ",\"steps\":[\n";
     for (std::size_t i=0; i<steps.size(); ++i) {
         const auto& step = steps[i];
         std::cout << (i ? "," : "") << "{\"at_ms\":" << step.at.milliseconds << ",\"end_ms\":" << step.end.milliseconds
@@ -113,6 +148,7 @@ void trace(const Fixture& input, const Arm& arm) {
         mass_json(step.crop);
         std::cout << ",\"input\":";
         numbers(features(step.observation));
+        if (mode != AssayMode::Original) std::cout << ",\"water_cue\":\"" << name(step.water_cue) << '"';
         std::cout << "}\n";
     }
     std::cout << "],\"events\":[\n";
@@ -142,21 +178,36 @@ int main(int argc, char** argv) {
         } else if (command == "train" && (argc == 3 || (argc == 4 && std::string_view(argv[3]) == "assisted"))) {
             validate_arena();
             train(argv[2], std::cout, argc == 4);
-        } else if (command == "eval" && (argc == 4 || argc == 5)) {
+        } else if (command == "renewal-gate" && argc == 2) {
+            validate_renewal();
+            std::cout << "Repeated hydration, legal route, intervention and native continuation: PASS\n";
+        } else if (command == "renewal-train" && (argc == 4 || argc == 5)) {
+            const std::string_view reward = argv[3];
+            const auto rounds = argc == 5 ? parse_seed(argv[4]) : 6000;
+            if ((reward != "old" && reward != "new") || rounds < 1 || rounds > 15000)
+                throw std::invalid_argument("invalid renewal reward or training budget");
+            train_renewal(argv[2], std::cout, reward == "old", static_cast<std::size_t>(rounds));
+        } else if ((command == "eval" || command == "renewal-eval" || command == "renewal-probe") && (argc == 4 || argc == 5)) {
             const std::string_view split = argv[2];
             if (split != "development" && split != "blind") throw std::invalid_argument("invalid assessment split");
-            eval(split == "development" ? Split::Development : Split::Blind, Arm{argv[3], argc == 5 ? argv[4] : nullptr});
-        } else if (command == "trace" && (argc == 5 || argc == 6)) {
+            const auto mode = command == "eval" ? AssayMode::Original : command == "renewal-probe" ?
+                AssayMode::RouteWithheld : AssayMode::Renewal;
+            eval(split == "development" ? Split::Development : Split::Blind, Arm{argv[3], argc == 5 ? argv[4] : nullptr}, mode);
+        } else if ((command == "trace" || command == "renewal-trace" || command == "renewal-trace-withheld") &&
+                   (argc == 5 || argc == 6)) {
             const auto seed = parse_seed(argv[3]);
-            const auto set = cases(Split::Blind);
+            const auto mode = command == "trace" ? AssayMode::Original : command == "renewal-trace-withheld" ?
+                AssayMode::RouteWithheld : AssayMode::Renewal;
+            const auto set = cases(Split::Blind, mode);
             const auto found = std::find_if(set.begin(), set.end(), [&](const Fixture& entry) {
                 return entry.seed == seed && name(entry.condition) == argv[2];
             });
             if (found == set.end()) throw std::invalid_argument("unknown held-out task scene");
-            trace(*found, Arm{argv[4], argc == 6 ? argv[5] : nullptr});
+            trace(*found, Arm{argv[4], argc == 6 ? argv[5] : nullptr}, mode);
         } else {
             throw std::invalid_argument("usage: antworld_worker_task gate [weights] | train <weights> [assisted] | "
-                "eval <development|blind> <rule|rnn|reset> [weights] | trace <condition> <seed> <rule|rnn|reset> [weights]");
+                "[renewal-]eval <development|blind> <rule|rnn|reset> [weights] | [renewal-]trace <condition> <seed> <rule|rnn|reset> [weights] | "
+                "renewal-gate | renewal-train <new-directory> <old|new> [rounds] | renewal-probe <development|blind> <rule|rnn> [weights]");
         }
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

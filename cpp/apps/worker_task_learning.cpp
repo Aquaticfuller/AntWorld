@@ -91,6 +91,35 @@ double reward(const Score& before, const Score& after, Feedback outcome, double 
     return result;
 }
 
+double deficit(double state, double floor) {
+    return std::max(0.0, (floor-state)/floor);
+}
+
+double renewal_reward(const Score& before, const Score& after, const Step& step, double seconds) {
+    // ENGINEERING_FIXTURE. Estimate time at risk from settled, read-only cuts.
+    const auto& o = step.observation;
+    const auto water_before = deficit(o.hydration, .70), water_after = deficit(static_cast<double>(step.hydration_ug)/120., .70);
+    const auto energy_before = deficit(o.energy, .55), energy_after = deficit(static_cast<double>(step.energy_nj)/5000000., .55);
+    auto result = -.025*seconds - .32*seconds*(water_before*water_before + water_after*water_after)/2.0
+                                - .22*seconds*(energy_before*energy_before + energy_after*energy_after)/2.0;
+
+    // Credit native absorption when reserves are low. Collection and ingestion are not separate rewards.
+    result += .035*deficit(o.hydration, .85)*static_cast<double>(after.water_absorbed-before.water_absorbed);
+    result += .032*deficit(o.energy, .75)*static_cast<double>(after.carbs_absorbed-before.carbs_absorbed);
+    result += 1.20*gain(before.queen_carbs, after.queen_carbs, 18) +
+              1.10*gain(before.brood_protein, after.brood_protein, 12) +
+              .28*gain(before.peer_carbs, after.peer_carbs, 12);
+    const auto& a = before.renewal;
+    const auto& b = after.renewal;
+    result += 1.35*gain(a.queen_carbs, b.queen_carbs, 12) + 1.25*gain(a.brood_protein, b.brood_protein, 8);
+    if (!a.recovery && b.recovery) result += .90;
+    if (step.feedback == Feedback::Rejected) result -= .15;
+    if (after.death != DeathCause::None) result -= 3.0;
+    if (after.survived()) result += .85;
+    if (after.renewal_success()) result += 1.10;
+    return result;
+}
+
 struct Sample {
     Features features;
     Model::Memory previous;
@@ -120,18 +149,18 @@ struct Optimizer {
     }
 };
 
-void assign_advantages(std::vector<Sample>& sample_path) {
+void assign_advantages(std::vector<Sample>& sample_path, double discount = gamma_per_second, double smoothing = lambda) {
     double next_value=0.0, advantage=0.0;
     for (auto it=sample_path.rbegin(); it!=sample_path.rend(); ++it) {
-        const auto gamma = std::pow(gamma_per_second, it->seconds);
-        advantage = it->reward + gamma*next_value - it->prediction.value + gamma*lambda*advantage;
+        const auto gamma = std::pow(discount, it->seconds);
+        advantage = it->reward + gamma*next_value - it->prediction.value + gamma*smoothing*advantage;
         it->advantage = advantage;
         next_value = it->prediction.value;
     }
 }
 
 void backward(Model& gradient, const Model& model, const std::vector<Sample>& path,
-              double center, double spread, bool use_return, double guidance) {
+              double center, double spread, bool use_return, double guidance, double entropy = .014) {
     Model::Memory carried_delta{};
     for (auto it=path.rbegin(); it!=path.rend(); ++it) {
         const auto& p = it->prediction;
@@ -146,7 +175,7 @@ void backward(Model& gradient, const Model& model, const std::vector<Sample>& pa
             if (probability <= 0.0) continue;
             if (use_return) {
                 delta[i] = normalized*(probability-static_cast<double>(i == static_cast<std::size_t>(it->action))) +
-                    .014*probability*(std::log(probability)-mean_log);
+                    entropy*probability*(std::log(probability)-mean_log);
             }
             if (guidance > 0.0) delta[i] += guidance*(probability-static_cast<double>(i == static_cast<std::size_t>(it->example)));
         }
@@ -260,6 +289,64 @@ void train(const std::filesystem::path& path, std::ostream& log, bool assisted) 
             returns/static_cast<double>(paths.size()) << '\n';
     }
     model.save(path);
+}
+
+void train_renewal(const std::filesystem::path& folder, std::ostream& log, bool old_reward, std::size_t rounds) {
+    constexpr std::size_t batch = 32, save_every = 500;
+    auto model = Model::initialized(training_seed);
+    Rng action_seeds(training_seed ^ 0x192e561ff3952b68ULL), layouts(training_seed ^ 0x28f424ec85c3213aULL);
+    Optimizer optimizer;
+    const auto fixtures = cases(Split::Train, AssayMode::Renewal);
+    const auto group = fixtures.size()/4;
+    const auto save = [&](std::size_t update) { model.save(folder / (std::to_string(update)+".weights")); };
+    if (std::filesystem::exists(folder / "0.weights")) throw std::invalid_argument("choose an unused checkpoint folder");
+    std::filesystem::create_directories(folder);
+    save(0);
+    log << "update,episodes,decisions,first_recovery,renewed_need,second_recovery,full_chain,survived,mean_return\n";
+    for (std::size_t update=1; update<=rounds; ++update) {
+        std::array<std::vector<Sample>, batch> paths;
+        std::size_t count=0, first=0, need=0, second=0, chain=0, survived=0;
+        double returns=0., sum=0., squares=0.;
+        for (std::size_t j=0; j<paths.size(); ++j) {
+            const auto& fixture = fixtures[(j%4)*group+layouts.next()%group];
+            Rng choices(action_seeds.next());
+            auto& path = paths[j];
+            path.reserve(renewal_decision_limit);
+            Model::Memory memory{};
+            Score previous;
+            const auto trial = run(fixture, [&](const auto& o) {
+                const auto x = features(o);
+                const auto p = predict(model, x, memory, o.legal);
+                const auto action = sample(p, choices);
+                path.push_back({x, memory, p, action, Task::Rest});
+                memory = p.memory;
+                return action;
+            }, [&](const Step& step, const Score& score) {
+                auto& item = path.back();
+                item.seconds = static_cast<double>(step.end.milliseconds-step.at.milliseconds)/1000.0;
+                item.reward = old_reward ? reward(previous, score, step.feedback, item.seconds)
+                                         : renewal_reward(previous, score, step, item.seconds);
+                returns += item.reward;
+                previous = score;
+            }, false, AssayMode::Renewal);
+            first += trial.score.renewal.first_recovery.has_value();
+            need += trial.score.renewal.demand.has_value();
+            second += trial.score.renewal.recovery.has_value();
+            chain += trial.score.renewal_success();
+            survived += trial.score.survived();
+            assign_advantages(path, .985, .96);
+            count += path.size();
+            for (const auto& item : path) { sum += item.advantage; squares += item.advantage*item.advantage; }
+        }
+        const auto center = sum/static_cast<double>(count);
+        const auto spread = std::sqrt(std::max(.02, squares/static_cast<double>(count) - center*center));
+        Model gradient;
+        for (const auto& path : paths) backward(gradient, model, path, center, spread, true, 0., .008);
+        optimizer.update(model, gradient, count);
+        log << update << ',' << batch << ',' << count << ',' << first << ',' << need << ',' << second << ',' <<
+            chain << ',' << survived << ',' << returns/static_cast<double>(batch) << '\n';
+        if (update%save_every == 0 || update == rounds) { save(update); log.flush(); }
+    }
 }
 
 } // namespace antworld::worker_task
