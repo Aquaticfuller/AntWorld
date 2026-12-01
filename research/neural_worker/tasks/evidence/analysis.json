@@ -1,0 +1,265 @@
+{
+  "conditions": {
+    "brood-absent": {
+      "reset": {
+        "cases": 24,
+        "dehydration_deaths": 0,
+        "energy_deaths": 0,
+        "first_water_median_ms": 1620.0,
+        "first_water_n": 24,
+        "goals": {
+          "brood_protein_ug": 0,
+          "carbs_ingested_ug": 0,
+          "queen_carbs_ug": 0,
+          "water_absorbed_ug": 24
+        },
+        "joint": 0,
+        "peer_received": 0,
+        "rejections": 496,
+        "rest_interrupts": 0,
+        "survived": 24,
+        "water_before_social": 24
+      },
+      "rnn": {
+        "cases": 24,
+        "dehydration_deaths": 0,
+        "energy_deaths": 0,
+        "first_water_median_ms": 1620.0,
+        "first_water_n": 24,
+        "goals": {
+          "brood_protein_ug": 0,
+          "carbs_ingested_ug": 20,
+          "queen_carbs_ug": 20,
+          "water_absorbed_ug": 24
+        },
+        "joint": 0,
+        "peer_received": 8,
+        "rejections": 239,
+        "rest_interrupts": 26,
+        "survived": 24,
+        "water_before_social": 24
+      },
+      "rule": {
+        "cases": 24,
+        "dehydration_deaths": 0,
+        "energy_deaths": 0,
+        "first_water_median_ms": 1620.0,
+        "first_water_n": 24,
+        "goals": {
+          "brood_protein_ug": 0,
+          "carbs_ingested_ug": 24,
+          "queen_carbs_ug": 14,
+          "water_absorbed_ug": 24
+        },
+        "joint": 0,
+        "peer_received": 0,
+        "rejections": 207,
+        "rest_interrupts": 62,
+        "survived": 24,
+        "water_before_social": 24
+      }
+    },
+    "hydrated": {
+      "reset": {
+        "cases": 24,
+        "dehydration_deaths": 0,
+        "energy_deaths": 0,
+        "first_water_median_ms": 1620.0,
+        "first_water_n": 24,
+        "goals": {
+          "brood_protein_ug": 0,
+          "carbs_ingested_ug": 0,
+          "queen_carbs_ug": 0,
+          "water_absorbed_ug": 24
+        },
+        "joint": 0,
+        "peer_received": 0,
+        "rejections": 504,
+        "rest_interrupts": 0,
+        "survived": 24,
+        "water_before_social": 24
+      },
+      "rnn": {
+        "cases": 24,
+        "dehydration_deaths": 0,
+        "energy_deaths": 0,
+        "first_water_median_ms": 1620.0,
+        "first_water_n": 24,
+        "goals": {
+          "brood_protein_ug": 24,
+          "carbs_ingested_ug": 20,
+          "queen_carbs_ug": 20,
+          "water_absorbed_ug": 24
+        },
+        "joint": 20,
+        "peer_received": 0,
+        "rejections": 256,
+        "rest_interrupts": 8,
+        "survived": 24,
+        "water_before_social": 24
+      },
+      "rule": {
+        "cases": 24,
+        "dehydration_deaths": 0,
+        "energy_deaths": 0,
+        "first_water_median_ms": 12670.0,
+        "first_water_n": 24,
+        "goals": {
+          "brood_protein_ug": 24,
+          "carbs_ingested_ug": 24,
+          "queen_carbs_ug": 24,
+          "water_absorbed_ug": 24
+        },
+        "joint": 24,
+        "peer_received": 8,
+        "rejections": 2,
+        "rest_interrupts": 36,
+        "survived": 24,
+        "water_before_social": 0
+      }
+    },
+    "mixed": {
+      "reset": {
+        "cases": 24,
+        "dehydration_deaths": 0,
+        "energy_deaths": 0,
+        "first_water_median_ms": 1620.0,
+        "first_water_n": 24,
+        "goals": {
+          "brood_protein_ug": 0,
+          "carbs_ingested_ug": 0,
+          "queen_carbs_ug": 0,
+          "water_absorbed_ug": 24
+        },
+        "joint": 0,
+        "peer_received": 0,
+        "rejections": 496,
+        "rest_interrupts": 0,
+        "survived": 24,
+        "water_before_social": 24
+      },
+      "rnn": {
+        "cases": 24,
+        "dehydration_deaths": 8,
+        "energy_deaths": 0,
+        "first_water_median_ms": 1620.0,
+        "first_water_n": 24,
+        "goals": {
+          "brood_protein_ug": 24,
+          "carbs_ingested_ug": 20,
+          "queen_carbs_ug": 20,
+          "water_absorbed_ug": 24
+        },
+        "joint": 12,
+        "peer_received": 0,
+        "rejections": 93,
+        "rest_interrupts": 25,
+        "survived": 16,
+        "water_before_social": 24
+      },
+      "rule": {
+        "cases": 24,
+        "dehydration_deaths": 0,
+        "energy_deaths": 0,
+        "first_water_median_ms": 1620.0,
+        "first_water_n": 24,
+        "goals": {
+          "brood_protein_ug": 24,
+          "carbs_ingested_ug": 20,
+          "queen_carbs_ug": 15,
+          "water_absorbed_ug": 24
+        },
+        "joint": 15,
+        "peer_received": 0,
+        "rejections": 205,
+        "rest_interrupts": 19,
+        "survived": 24,
+        "water_before_social": 24
+      }
+    },
+    "water-closed": {
+      "reset": {
+        "cases": 24,
+        "dehydration_deaths": 24,
+        "energy_deaths": 0,
+        "first_water_median_ms": null,
+        "first_water_n": 0,
+        "goals": {
+          "brood_protein_ug": 16,
+          "carbs_ingested_ug": 20,
+          "queen_carbs_ug": 24,
+          "water_absorbed_ug": 0
+        },
+        "joint": 0,
+        "peer_received": 0,
+        "rejections": 0,
+        "rest_interrupts": 0,
+        "survived": 0,
+        "water_before_social": 0
+      },
+      "rnn": {
+        "cases": 24,
+        "dehydration_deaths": 24,
+        "energy_deaths": 0,
+        "first_water_median_ms": null,
+        "first_water_n": 0,
+        "goals": {
+          "brood_protein_ug": 24,
+          "carbs_ingested_ug": 20,
+          "queen_carbs_ug": 16,
+          "water_absorbed_ug": 0
+        },
+        "joint": 0,
+        "peer_received": 0,
+        "rejections": 0,
+        "rest_interrupts": 0,
+        "survived": 0,
+        "water_before_social": 0
+      },
+      "rule": {
+        "cases": 24,
+        "dehydration_deaths": 24,
+        "energy_deaths": 0,
+        "first_water_median_ms": null,
+        "first_water_n": 0,
+        "goals": {
+          "brood_protein_ug": 24,
+          "carbs_ingested_ug": 20,
+          "queen_carbs_ug": 24,
+          "water_absorbed_ug": 0
+        },
+        "joint": 0,
+        "peer_received": 0,
+        "rejections": 0,
+        "rest_interrupts": 0,
+        "survived": 0,
+        "water_before_social": 0
+      }
+    }
+  },
+  "gates": {
+    "absent_brood": true,
+    "goals_match_rule": true,
+    "joint_matches_rule": false,
+    "survival_matches_rule": false,
+    "thirst_context": false,
+    "water_seal": true
+  },
+  "mixed_paired_joint": {
+    "rnn_vs_reset": {
+      "bootstrap_95": [
+        0.2916666666666667,
+        0.7083333333333334
+      ],
+      "difference": 0.5
+    },
+    "rnn_vs_rule": {
+      "bootstrap_95": [
+        -0.4166666666666667,
+        0.16666666666666666
+      ],
+      "difference": -0.125
+    }
+  },
+  "recommendation": "NO_GO"
+}

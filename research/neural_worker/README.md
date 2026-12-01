@@ -1,5 +1,7 @@
 # AntWorld Neural Worker Pilot
 
+The [local task choice replay](http://127.0.0.1:8765/tasks/replay.html) compares decisions between drinking, feeding and sharing in one native world. The [task protocol](tasks/PROTOCOL.md) defines the paired interventions and scored transfers.
+
 ## Watch the same world under two policies
 
 From the repository root with Python 3.11 or later, start the local read-only file server:

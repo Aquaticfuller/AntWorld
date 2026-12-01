@@ -1,0 +1,18 @@
+{
+  "artifacts": {
+    "analysis.json": "a8dcca6aedfc029338e7a8e389a261ce53b9d9d05bb5e1897ae7e8a52a00b00c",
+    "model.weights": "2b3a11c8ce6d38e3c18e6bb6b2df1f267c78bc0e097c425f6db04593bdf5dc6d",
+    "paired.csv": "9e1e0761e9510e5ddebad427e6fd5a7d4ac6964259dfbeb20d4794484f6770f3",
+    "trace-brood-absent-rnn.json": "0914491f8fdf67f050a59a24f119edb6db1b07e2086a484a64d9a4e2e436ba1b",
+    "trace-brood-absent-rule.json": "591ca748d317ddfb9f873e2a2933274b3c983111d80d30fd38e964e808df0d3c",
+    "trace-hydrated-rnn.json": "425e30abf6034dd7f55526ea1573e5b8a16336f646250ea2bcacbc9a33962714",
+    "trace-hydrated-rule.json": "6342eb1e7866cca4a40c9f7dcc46309825014d85430b043813a2a24d1ea36571",
+    "trace-mixed-rnn.json": "7074ae70844a0c4109380ce75637c0519f87ae5ca849f93f54ed2375824166aa",
+    "trace-mixed-rule.json": "74bde14fbd375b24dbc4c67d0e8aa18830e9bbeadae95ebd7532fec2a561749f",
+    "trace-water-closed-rnn.json": "dcc17065791021bcee61f1f036f6ac6cb70409f1cf2416a7ade9ae3410c0b8e3",
+    "trace-water-closed-rule.json": "5d034d440a1465d869cdb89eccd39b257ded361a5224c61aa47dc1a557fbfe0d",
+    "training.csv": "d258e50247cca9446182bdb1ce889e7a6826eecf102dba9a478761f8a8e5e70d",
+    "training.json": "81e4c3cf414498e67e1284f6930f7b4e2001ec09de1854ed8b571212dcefb472"
+  },
+  "binary_sha256": "8ffbd349450456f5e1228f4e2b6caabdadcbb8fce787a939b10ced48a7bf50f8"
+}

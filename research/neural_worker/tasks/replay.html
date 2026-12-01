@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AntWorld · Worker task choice</title>
+<style>
+  :root { color-scheme: dark; background: #131e1a; color: #eaf0e5; font: 16px system-ui, sans-serif; }
+  body { max-width: 1040px; margin: auto; padding: 1.5rem 1rem; }
+  h1 { margin: 0 0 .5rem; font: clamp(1.95rem, 5vw, 3rem) Georgia, serif; }
+  p { margin: .4rem 0; color: #bacdc1; line-height: 1.4; }
+  header { margin-bottom: 1rem; }
+  a { color: #a9dca9; }
+  button, select { font: inherit; color: inherit; border: 1px solid #6b8679; border-radius: 5px; padding: .35rem .6rem; background: #2a4036; }
+  button:disabled { opacity: .55; }
+  :focus-visible { outline: 2px solid #f5c883; outline-offset: 3px; }
+  .controls { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; margin-top: .55rem; }
+  #clock { margin-left: auto; font-variant-numeric: tabular-nums; }
+  #time { margin: .55rem 0; width: 100%; accent-color: #f5c883; }
+  #comparison { padding: .55rem .8rem; border-left: 3px solid #a6cea6; background: #20362b; margin: .3rem 0 .8rem; }
+  #comparison p { font-size: .88rem; }
+  #boards { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,335px),1fr)); gap: .8rem; }
+  section { border: 1px solid #496458; background: #21342a; border-radius: 8px; padding: .7rem; min-width: 0; }
+  h2 { margin: 0; font-size: 1.12rem; }
+  section p { font-size: .86rem; }
+  .map { display: block; width: min(100%,245px); height: auto; margin: .55rem auto; border-radius: 4px; }
+  .score { display: grid; grid-template-columns: repeat(4,1fr); margin: .5rem 0; gap: .35rem; }
+  .score div { background: #192a22; border-radius: 4px; padding: .3rem .38rem; }
+  .score dt { font-size: .7rem; color: #b6cabe; }
+  .score dd { margin: .12rem 0 0; font-size: .98rem; font-variant-numeric: tabular-nums; }
+  .action { color: #f5d49a; font-weight: 650; }
+  .causal-fact { min-height: 2.4rem; }
+  table { border-collapse: collapse; width: 100%; margin: .4rem 0 0; font-size: .8rem; }
+  th, td { border-bottom: 1px solid #43574d; text-align: left; padding: .21rem .3rem; }
+  th[scope=row] { font-weight: 500; }
+  footer { margin-top: .65rem; font-size: .83rem; }
+  #status { color: #f5d49a; }
+  #status:empty { display: none; }
+</style>
+<header>
+  <h1>One worker, competing needs</h1>
+  <p>Compare a task rule with a trained recurrent policy. Follow each choice to its actual movement, intake or transfer.</p>
+</header>
+<div class="controls">
+  <label for="condition">Condition</label>
+  <select id="condition">
+    <option value="mixed">Competing needs</option>
+    <option value="water-closed">Water sealed behind a wall</option>
+    <option value="brood-absent">Larva absent</option>
+    <option value="hydrated">Worker starts hydrated</option>
+  </select>
+  <button id="compare" type="button" disabled>Play 4×</button>
+  <button id="back" type="button" disabled>Previous decision</button>
+  <button id="next" type="button" disabled>Next decision or fact</button>
+  <button id="end" type="button" disabled>Jump to end</button>
+  <output id="clock" for="time">0.000 s</output>
+</div>
+<input id="time" type="range" min="0" max="0" step="1" value="0" aria-label="Simulation time" disabled>
+<aside id="comparison" aria-label="Recorded comparison" hidden>
+  <strong id="result"></strong>
+  <p id="totals"></p>
+</aside>
+<p id="status" role="status"></p>
+<main id="boards"></main>
+<footer>
+  <p>Map markers show committed positions. Blue is water, orange is food, gold is the queen, ivory is the larva, and pink is the other worker. The mint marker is the focal worker.</p>
+  <p>Final doses come from native facts. The cue panel shows the local observation at the decision. This is a controlled engineering fixture. <a href="evidence/paired.csv">All blind trials</a></p>
+</footer>
+<script src="replay.js"></script>
+</html>

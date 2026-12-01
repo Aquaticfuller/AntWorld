@@ -9,11 +9,11 @@ import {setTimeout as sleep} from "node:timers/promises";
 const [browser, host = "http://127.0.0.1:8765", output = "out/op0-browser", mode] = process.argv.slice(2);
 if (!browser) throw Error("Usage: node op0/tests/browser_smoke.mjs <chromium> [local viewer URL] [output]");
 await mkdir(output, {recursive: true});
-const cache = await mkdtemp(join(mode === "pilot-navigation" ? resolve(output) : tmpdir(), "antworld-op0-browser-"));
+const cache = await mkdtemp(join(["pilot-navigation", "pilot-task"].includes(mode) ? resolve(output) : tmpdir(), "antworld-op0-browser-"));
 const processHandle = spawn(browser, ["--headless=new", "--disable-background-networking", "--no-first-run", "--disable-spell-checking",
     "--no-default-browser-check", "--remote-debugging-port=0", "--user-data-dir=" + cache,
     "--window-size=1540,1160", "--disable-dev-shm-usage",
-    ...(process.platform === "win32" && ["nursery", "ecology", "habitat", "m1", "m2", "overhaul", "founder-access", "m1-witnesses", "m1-soak", "pilot-navigation"].includes(mode) ?
+    ...(process.platform === "win32" && ["nursery", "ecology", "habitat", "m1", "m2", "overhaul", "founder-access", "m1-witnesses", "m1-soak", "pilot-navigation", "pilot-task"].includes(mode) ?
         ["--disable-component-update", "--disable-gpu-shader-disk-cache", "--disk-cache-size=1"] : []),
     ...(process.getuid?.() === 0 ? ["--no-sandbox"] : []), "about:blank"],
     {windowsHide: true, stdio: ["ignore", "ignore", "pipe"]});
@@ -157,6 +157,50 @@ async function pilotNavigation() {
     result.gate = {fact: gate.id, time_ms: gate.t};
     result.status = "PASS";
     await writeFile(join(output, "navigation-browser.json"), JSON.stringify(result, null, 2) + "\n");
+    console.log(JSON.stringify(result));
+}
+
+async function pilotTask() {
+    async function chooseCondition(condition) {
+        await evaluate(`(() => { const control = document.querySelector('#condition'); control.value = ${JSON.stringify(condition)};
+            control.dispatchEvent(new Event('change')); })()`);
+        await opened(`views.length === 2 && views.every(view => view.trace.condition === ${JSON.stringify(condition)})`);
+    }
+    const metric = key => evaluate(`Array.from(document.querySelectorAll('[data-metric=${key}]'), item => item.textContent)`);
+    assert.match(await evaluate("document.querySelector('#totals').textContent"), /Local Rule.*Recurrent policy.*Memory reset/);
+    assert.ok(await evaluate("views.every(v => v.trace.seed === 63000)"));
+    await click("#next");
+    assert.ok(await evaluate("now > 0"));
+    await click("#back");
+    assert.equal(await evaluate("now"), 0);
+    const firstDrink = await evaluate("views[0].trace.score.first_water_ms");
+    assert.ok(firstDrink > 0);
+    await evaluate(`(() => { const time = document.querySelector('#time'); time.value = ${firstDrink};
+        time.dispatchEvent(new Event('input')); })()`);
+    assert.match(await evaluate("views[0].fact.textContent"), /Moved into own crop.*water.*fact/);
+    const absorbed = await evaluate("views[0].updates.find(event => event.mass_ug[2] > 0).time_ms");
+    assert.ok(absorbed > firstDrink);
+    await evaluate(`(() => { const time = document.querySelector('#time'); time.value = ${absorbed};
+        time.dispatchEvent(new Event('input')); })()`);
+    assert.match(await evaluate("views[0].fact.textContent"), /Physiology event.*absorbed.*water.*fact/);
+    await click("#end");
+    assert.equal(await evaluate("now"), await evaluate("Number(timeline.max)"));
+    const rawWater = await evaluate("views.map(view => `${view.trace.score.water_absorbed_ug} µg`)");
+    assert.deepEqual(await metric("water_absorbed_ug"), rawWater);
+    await screenshot("worker-task-mixed");
+    await chooseCondition("water-closed");
+    assert.deepEqual(await metric("water_absorbed_ug"), ["0 µg", "0 µg"]);
+    assert.match(await evaluate("views[0].rows[0][0].textContent"), /Not sensed/);
+    await chooseCondition("brood-absent");
+    assert.match(await evaluate("views[0].rows[3][0].textContent"), /Not sensed/);
+    assert.deepEqual(await metric("brood_protein_ug"), ["0 µg", "0 µg"]);
+    await chooseCondition("hydrated");
+    assert.match(await evaluate("views[0].body.textContent"), /body water 93%/);
+    assert.deepEqual(exceptions, []);
+    result.browser = (await send("Browser.getVersion")).product;
+    result.checked_conditions = 4;
+    result.status = "PASS";
+    await writeFile(join(output, "worker-task-browser.json"), JSON.stringify(result, null, 2) + "\n");
     console.log(JSON.stringify(result));
 }
 
@@ -1165,6 +1209,10 @@ try {
             await opened("typeof views !== 'undefined' && views.length === 2 && views[0].trace.family === 'closure'");
             return;
         }
+        if (mode === "pilot-task") {
+            await opened("typeof views !== 'undefined' && views.length === 2 && views[0].trace.condition === 'mixed'");
+            return;
+        }
         if (["live", "activity", "nursery", "ecology", "habitat", "m1", "m2", "overhaul", "founder-access", "m1-soak"].includes(mode)) {
             await wait(() => evaluate("typeof app !== 'undefined' && app.live && liveView.state?.core_available && !$('new-colony').disabled"),
                 "Live controls ready");
@@ -1176,6 +1224,8 @@ try {
     });
     if (mode === "pilot-navigation") {
         await pilotNavigation();
+    } else if (mode === "pilot-task") {
+        await pilotTask();
     } else if (mode === "live") {
         await liveWorld();
     } else if (mode === "nursery") {
