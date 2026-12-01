@@ -37,7 +37,7 @@ struct Arm {
 
 std::string_view probe_action(const Renewal& r) { return r.probe_task ? name(*r.probe_task) : "none"; }
 
-void eval(Split split, const Arm& arm, AssayMode mode = AssayMode::Original) {
+void eval(Split split, const Arm& arm, AssayMode mode, LayoutSet layouts, bool legacy_search) {
     std::cout << "condition,seed,arm,water_collected_ug,water_ingested_ug,water_absorbed_ug,carbs_ingested_ug,"
                  "queen_carbs_ug,brood_protein_ug,peer_carbs_ug,first_water_ms,first_social_ms,"
                  "water_before_social,energy_paid_nj,end_ms,decisions,rest_interrupts,rejections,death,death_ms,survived,joint,state_hash,trace_hash";
@@ -47,8 +47,9 @@ void eval(Split split, const Arm& arm, AssayMode mode = AssayMode::Original) {
                      "water_pickups,water_choices,remembered_choices,carbs_absorbed_ug,full_chain";
     }
     std::cout << '\n';
-    for (const auto& fixture : cases(split, mode)) {
+    for (auto fixture : cases(split, mode, layouts)) {
         if (mode == AssayMode::RouteWithheld && fixture.condition != Condition::Mixed) break;
+        if (legacy_search) fixture.interior_search = false;
         const auto s = run(fixture, arm.start(fixture.seed), {}, true, mode).score;
         std::cout << name(fixture.condition) << ',' << fixture.seed << ',' << arm.name << ',' << s.water_collected << ','
             << s.water_ingested << ',' << s.water_absorbed << ',' << s.carbs_ingested << ',' << s.queen_carbs << ','
@@ -139,6 +140,7 @@ void trace(const Fixture& input, const Arm& arm, AssayMode mode = AssayMode::Ori
             << ",\"remembered_choices\":" << r.remembered_choices << ",\"carbs_absorbed_ug\":" << score.carbs_absorbed
             << ",\"full_chain\":" << score.renewal_success() << '}';
     }
+    if (input.interior_search) std::cout << ",\"explore_motor\":\"interior\"";
     std::cout << ",\"steps\":[\n";
     for (std::size_t i=0; i<steps.size(); ++i) {
         const auto& step = steps[i];
@@ -174,7 +176,10 @@ void trace(const Fixture& input, const Arm& arm, AssayMode mode = AssayMode::Ori
 
 int main(int argc, char** argv) {
     try {
-        const std::string_view command = argc >= 2 ? argv[1] : "";
+        const std::string_view requested = argc >= 2 ? argv[1] : "";
+        const bool food_search = requested.starts_with("search-");
+        const auto command = food_search ? requested.substr(7) : requested;
+        const auto layouts = food_search ? LayoutSet::FoodSearch : LayoutSet::Archived;
         if (command == "gate" && (argc == 2 || argc == 3)) {
             const auto probe = argc == 3 ? RecurrentPolicy::load(argv[2]) : RecurrentPolicy::initialized(114925);
             validate_arena(probe.controller());
@@ -188,22 +193,28 @@ int main(int argc, char** argv) {
         } else if (command == "renewal-train" && argc >= 4 && argc <= 6) {
             const std::string_view reward = argv[3];
             const auto rounds = argc >= 5 ? parse_seed(argv[4]) : 6000;
-            if (argc == 6 && std::string_view(argv[5]) != "varied") throw std::invalid_argument("invalid training layout set");
+            const std::string_view suite = argc == 6 ? argv[5] : "archived";
+            if (suite != "archived" && suite != "varied" && suite != "search") throw std::invalid_argument("invalid training layout set");
             if ((reward != "old" && reward != "new") || rounds < 1 || rounds > 15000)
                 throw std::invalid_argument("invalid renewal reward or training budget");
-            train_renewal(argv[2], std::cout, reward == "old", static_cast<std::size_t>(rounds), argc == 6);
-        } else if ((command == "eval" || command == "renewal-eval" || command == "renewal-probe") && (argc == 4 || argc == 5)) {
+            const auto set = suite == "search" ? LayoutSet::FoodSearch : suite == "varied" ? LayoutSet::Varied : LayoutSet::Archived;
+            train_renewal(argv[2], std::cout, reward == "old", static_cast<std::size_t>(rounds), set);
+        } else if ((command == "eval" || command == "renewal-eval" || command == "renewal-probe" ||
+                    (food_search && command == "renewal-old-motor")) && (argc == 4 || argc == 5)) {
             const std::string_view split = argv[2];
             if (split != "development" && split != "blind") throw std::invalid_argument("invalid assessment split");
             const auto mode = command == "eval" ? AssayMode::Original : command == "renewal-probe" ?
                 AssayMode::RouteWithheld : AssayMode::Renewal;
-            eval(split == "development" ? Split::Development : Split::Blind, Arm{argv[3], argc == 5 ? argv[4] : nullptr}, mode);
+            const bool legacy_search = command == "renewal-old-motor";
+            if (legacy_search && split != "development") throw std::invalid_argument("motor ablation uses the development split");
+            eval(split == "development" ? Split::Development : Split::Blind, Arm{argv[3], argc == 5 ? argv[4] : nullptr},
+                 mode, layouts, legacy_search);
         } else if ((command == "trace" || command == "renewal-trace" || command == "renewal-trace-withheld") &&
                    (argc == 5 || argc == 6)) {
             const auto seed = parse_seed(argv[3]);
             const auto mode = command == "trace" ? AssayMode::Original : command == "renewal-trace-withheld" ?
                 AssayMode::RouteWithheld : AssayMode::Renewal;
-            const auto set = cases(Split::Blind, mode);
+            const auto set = cases(Split::Blind, mode, layouts);
             const auto found = std::find_if(set.begin(), set.end(), [&](const Fixture& entry) {
                 return entry.seed == seed && name(entry.condition) == argv[2];
             });
@@ -212,7 +223,8 @@ int main(int argc, char** argv) {
         } else {
             throw std::invalid_argument("usage: antworld_worker_task gate [weights] | train <weights> [assisted] | "
                 "[renewal-]eval <development|blind> <rule|rnn|reset> [weights] | [renewal-]trace <condition> <seed> <rule|rnn|reset> [weights] | "
-                "renewal-gate | renewal-train <new-directory> <old|new> [rounds [varied]] | renewal-probe <development|blind> <rule|rnn> [weights]");
+                "renewal-gate | renewal-train <new-directory> <old|new> [rounds [varied|search]] | "
+                "[search-]renewal-probe <development|blind> <rule|rnn> [weights] | search-renewal-old-motor development <rule|rnn> [weights]");
         }
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

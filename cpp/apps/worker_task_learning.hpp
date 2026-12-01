@@ -21,6 +21,6 @@ struct RecurrentPolicy {
 };
 
 void train(const std::filesystem::path&, std::ostream&, bool assisted = false);
-void train_renewal(const std::filesystem::path&, std::ostream&, bool old_reward, std::size_t updates, bool varied);
+void train_renewal(const std::filesystem::path&, std::ostream&, bool old_reward, std::size_t updates, LayoutSet);
 
 } // namespace antworld::worker_task

@@ -11,6 +11,7 @@ enum class Feedback : std::uint8_t { Start, Rested, Moved, Collected, Ingested, 
 enum class Condition : std::uint8_t { Mixed, WaterClosed, BroodAbsent, Hydrated };
 enum class Split : std::uint8_t { Train, Development, Blind };
 enum class AssayMode : std::uint8_t { Original, Renewal, RouteWithheld };
+enum class LayoutSet : std::uint8_t { Archived, Varied, FoodSearch };
 enum class WaterCue : std::uint8_t { None, Direct, Remembered, Withheld };
 
 constexpr auto task_count = static_cast<std::size_t>(Task::Count);
@@ -59,10 +60,11 @@ struct Fixture {
     std::array<Cell, 4> ants;
     Cell water, food;
     std::vector<Cell> walls;
+    bool interior_search{};
     [[nodiscard]] bool has_brood() const { return condition != Condition::BroodAbsent; }
 };
 
-[[nodiscard]] std::vector<Fixture> cases(Split, AssayMode = AssayMode::Original, bool varied_training = false);
+[[nodiscard]] std::vector<Fixture> cases(Split, AssayMode = AssayMode::Original, LayoutSet = LayoutSet::Archived);
 
 struct Step {
     SimTime at, end;

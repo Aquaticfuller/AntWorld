@@ -41,13 +41,14 @@ double fraction(std::uint64_t value, std::uint64_t capacity) {
     return static_cast<double>(std::min(value, capacity)) / static_cast<double>(capacity);
 }
 
-Fixture fixture(Split split, Condition family, std::uint64_t seed, bool varied_training = false) {
+Fixture fixture(Split split, Condition family, std::uint64_t seed, LayoutSet layouts = LayoutSet::Archived) {
     const bool variety = ((seed/8) & 1U) != 0;
     Fixture result{split, family, seed, {{{4,4}, {5,4}, {4,6}, {6,5}}}, {4,1}, {2,5},
         {{3,1}, {5,1}, {4,0}}};
+    result.interior_search = layouts == LayoutSet::FoodSearch;
     switch (split) {
     case Split::Train:
-        if (varied_training) {
+        if (layouts != LayoutSet::Archived) {
             constexpr std::array queens{Cell{5,4}, Cell{5,5}, Cell{6,4}, Cell{5,3}};
             constexpr std::array brood{Cell{3,6}, Cell{4,6}, Cell{5,6}, Cell{6,3}, Cell{5,7}, Cell{6,5}};
             constexpr std::array workers{Cell{6,6}, Cell{7,5}, Cell{7,4}, Cell{7,6}, Cell{6,2}};
@@ -70,12 +71,28 @@ Fixture fixture(Split split, Condition family, std::uint64_t seed, bool varied_t
         result.walls.push_back({2, 3});
         break;
     case Split::Development:
+        if (result.interior_search) {
+            result.food = variety ? Cell{5,7} : Cell{1,3};
+            result.ants[1] = {5,5};
+            result.ants[2] = {4,6};
+            result.ants[3] = {6,4};
+            result.walls.insert(result.walls.end(), {{2,4}, {6,6}});
+            break;
+        }
         result.food = variety ? Cell{2,3} : Cell{1,4};
         result.ants[1] = {5,5};
         result.ants[3] = {6,4};
         result.walls.push_back({5, 2});
         break;
     case Split::Blind:
+        if (result.interior_search) {
+            result.food = variety ? Cell{1,5} : Cell{2,7};
+            result.ants[1] = variety ? Cell{6,4} : Cell{5,5};
+            result.ants[2] = variety ? Cell{4,6} : Cell{5,6};
+            result.ants[3] = {6,5};
+            result.walls.insert(result.walls.end(), {{2,3}, {4,7}, {6,7}});
+            break;
+        }
         result.food = variety ? Cell{3,2} : Cell{3,7};
         result.ants[1] = variety ? Cell{5,5} : Cell{6,4};
         result.ants[2] = variety ? Cell{6,3} : Cell{5,6};
@@ -170,7 +187,7 @@ public:
                    bool record_probe = false)
         : world({0x20265441534bULL, input.seed*4 + index(input.condition)}, input.seed,
                 {{-.003, -.003, -.003}, {.043, .003, .043}, .02, contact_m, true}),
-          mode(type), hash_probe(record_probe) {
+          mode(type), hash_probe(record_probe), interior_search(input.interior_search), origin(input.ants[0]) {
         if (renewal_mode()) score.deadline = renewal_horizon;
         BehaviorConfig surface;
         surface.sensing_radius_cells = 3;
@@ -236,7 +253,7 @@ public:
         };
         std::array<std::optional<Cell>, 4> clear{};
         std::optional<Cell> explore;
-        auto best = std::tuple{~0U, std::size_t{5}};
+        auto best = std::tuple{~0U, 0, std::size_t{5}};
         for (std::size_t i=0; i<local.step_count; ++i) {
             const auto& edge = local.steps[i];
             const auto relative = (index(edge.direction) + 4 - index(motor.heading))%4;
@@ -244,7 +261,9 @@ public:
             if (crowd(edge.cell)) continue;
             o.exits[relative] = 1.0;
             clear[index(edge.direction)] = edge.cell;
-            const auto cost = std::tuple{motor.visits[grid_index(edge.cell)], relative};
+            const auto dx = edge.cell.x-origin.x, dz = edge.cell.z-origin.z;
+            // Position is known from the worker's own discrete movement. Only currently clear exits are ranked.
+            const auto cost = std::tuple{motor.visits[grid_index(edge.cell)], interior_search ? dx*dx+dz*dz : 0, relative};
             if (cost < best) { best = cost; explore = edge.cell; }
         }
         if (explore) cut.allow(Task::Explore, {Operation::Move, *explore});
@@ -493,6 +512,8 @@ public:
 private:
     AssayMode mode;
     bool hash_probe;
+    bool interior_search;
+    Cell origin;
     [[nodiscard]] bool renewal_mode() const { return mode != AssayMode::Original; }
 
     bool interesting(const WorldEvent& event, const Observation& before) const {
@@ -553,17 +574,19 @@ Features features(const Observation& o) {
     return values;
 }
 
-std::vector<Fixture> cases(Split split, AssayMode mode, bool varied_training) {
-    if (varied_training && (split != Split::Train || mode != AssayMode::Renewal))
-        throw std::invalid_argument("varied layouts are training-only");
+std::vector<Fixture> cases(Split split, AssayMode mode, LayoutSet layouts) {
+    if ((mode == AssayMode::Original && layouts != LayoutSet::Archived) ||
+        (layouts == LayoutSet::Varied && split != Split::Train)) throw std::invalid_argument("invalid layout split");
     const auto old_seed = split == Split::Train ? 61000U : split == Split::Development ? 62000U : 63000U;
     const auto old_count = split == Split::Train ? 64U : split == Split::Development ? 16U : 24U;
-    const auto seed = varied_training ? 64200U : old_seed + (mode == AssayMode::Original ? 0U : 3000U);
+    const bool varied_training = split == Split::Train && layouts != LayoutSet::Archived;
+    const auto offset = mode == AssayMode::Original ? 0U : layouts == LayoutSet::FoodSearch ? 5000U : 3000U;
+    const auto seed = varied_training ? 64200U : old_seed + offset;
     const auto count = varied_training ? 512U : mode == AssayMode::Original ? old_count : split == Split::Development ? 64U : 128U;
     std::vector<Fixture> result;
     result.reserve(families.size()*count);
     for (const auto condition : families)
-        for (std::uint64_t i=0; i<count; ++i) result.push_back(fixture(split, condition, seed+i, varied_training));
+        for (std::uint64_t i=0; i<count; ++i) result.push_back(fixture(split, condition, seed+i, layouts));
     return result;
 }
 

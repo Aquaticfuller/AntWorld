@@ -16,7 +16,7 @@ from .neural_worker_tasks import TASKS, THRESHOLDS, paired_difference, verify_wi
 
 
 DEFAULT = ROOT / "research" / "neural_worker" / "renewal" / "evidence"
-ROUNDS = {"standard": 6000, "varied": 8000}
+ROUNDS = {"standard": 6000, "varied": 8000, "search": 6000}
 EPISODES_PER_ROUND = 32
 FITS = ("old", "new")
 ARMS = ("rule", *FITS)
@@ -26,6 +26,11 @@ HORIZON = 56000
 STAGES = ("initial", "middle", "final")
 RENEWAL_TIMES = ("first_recovery_ms", "renewed_demand_ms", "offer_ms", "seek_ms", "pickup_ms",
                  "renewed_ingestion_ms", "recovery_ms", "probe_ms")
+
+
+def seeds_for(split, suite):
+    seeds = SPLITS[split]
+    return range(seeds.start+2000, seeds.stop+2000) if suite == "search" else seeds
 
 
 def git_value(*args):
@@ -42,7 +47,7 @@ def train(binary, target, reward, compiler, suite):
     started = time.perf_counter()
     with log.open("wb") as stream:
         command = [str(binary), "renewal-train", str(checkpoints), reward, str(rounds)]
-        if suite == "varied":
+        if suite != "standard":
             command.append(suite)
         subprocess.run(command, stdout=stream, check=True, cwd=ROOT)
     elapsed = time.perf_counter() - started
@@ -81,8 +86,10 @@ def parse_rows(table):
             for row in csv.DictReader(io.StringIO(table))]
 
 
-def evaluate(binary, split, arm, model=None, route="available", inference="greedy"):
+def evaluate(binary, split, arm, model=None, route="available", inference="greedy", suite="standard", legacy_motor=False):
     command = "renewal-probe" if route == "withheld" else "renewal-eval"
+    if suite == "search":
+        command = "search-renewal-old-motor" if legacy_motor else f"search-{command}"
     rows = parse_rows(native(binary, command, split, *native_arm(arm, model, inference)))
     for row in rows:
         row.update(arm=arm, route=route)
@@ -115,13 +122,13 @@ def checkpoints_from(entries, rounds):
     return result
 
 
-def measure_checkpoints(binary, training, inference, rounds):
+def measure_checkpoints(binary, training, inference, rounds, suite):
     entries = []
     for arm in ARMS:
         snapshots = list(range(0, rounds+1, 500)) if arm in FITS else [-1]
         for update in snapshots:
             model = training / arm / "checkpoints" / f"{update}.weights"
-            rows = evaluate(binary, "development", arm, model, inference=inference)
+            rows = evaluate(binary, "development", arm, model, inference=inference, suite=suite)
             for condition in CONDITIONS:
                 for shape in range(2):
                     block = [r for r in rows if r["condition"] == condition and layout(r["seed"]) == shape]
@@ -139,16 +146,17 @@ def develop(binary, training, target):
     require(not target.exists(), "Choose a fresh evidence directory")
     records = {arm: training_record(training, arm) for arm in FITS}
     binary_hash = digest(binary)
+    suite = records["new"].get("suite", "standard")
     require({record["binary_sha256"] for record in records.values()} == {binary_hash} and
-            len({record["rounds"] for record in records.values()}) == 1 and
+            len({(record["rounds"], record.get("suite", "standard")) for record in records.values()}) == 1 and
             len({record["code"] for record in records.values()}) == 1 and
             records["old"]["checkpoints"]["0"] == records["new"]["checkpoints"]["0"], "Unpaired fit identity")
-    entries, selected = measure_checkpoints(binary, training, "greedy", records["old"]["rounds"])
+    entries, selected = measure_checkpoints(binary, training, "greedy", records["old"]["rounds"], suite)
     target.mkdir(parents=True)
     for arm in FITS:
         shutil.copytree(training / arm, target / arm)
     write_rows(target / "development.csv", entries)
-    write_json(target / "freeze.json", {"source": records["old"]["code"], "binary_sha256": binary_hash,
+    write_json(target / "freeze.json", {"source": records["old"]["code"], "binary_sha256": binary_hash, "suite": suite,
               "selected_updates": selected, "development_sha256": digest(target / "development.csv"),
               "selected_sha256": {arm: {phase: records[arm]["checkpoints"][str(update)] for phase, update in checkpoints.items()}
                                   for arm, checkpoints in selected.items()}})
@@ -166,19 +174,21 @@ def validate_freeze(target):
         for phase in STAGES:
             update = freeze["selected_updates"][arm][phase]
             require(record["checkpoints"][str(update)] == freeze["selected_sha256"][arm][phase], "Selected weight identity differs")
-    require(records["new"]["rounds"] == records["old"]["rounds"] and
+    suite = records["new"].get("suite", "standard")
+    require(records["new"]["rounds"] == records["old"]["rounds"] and suite == records["old"].get("suite", "standard") and
+            suite == freeze.get("suite", suite) and
             records["new"]["checkpoints"]["0"] == records["old"]["checkpoints"]["0"], "Unpaired training identity")
     with (target / "development.csv").open(encoding="ascii", newline="") as stream:
         require(checkpoints_from(list(csv.DictReader(stream)), records["new"]["rounds"]) == freeze["selected_updates"],
                 "Greedy checkpoint selection does not follow the predeclared ranking")
-    return freeze
+    return dict(freeze, suite=suite)
 
 
 def develop_sampled(binary, target):
     frozen = validate_freeze(target)
     assess_path = target / "assessment.json"
     require(not assess_path.exists() and not (target / "paired.csv").exists(), "Assessment already frozen or opened")
-    entries, selected = measure_checkpoints(binary, target, "sampled", training_record(target, "new")["rounds"])
+    entries, selected = measure_checkpoints(binary, target, "sampled", training_record(target, "new")["rounds"], frozen["suite"])
     with (target / "development.csv").open(encoding="ascii", newline="") as stream:
         greedy = list(csv.DictReader(stream))
     greedy_count = ranking(greedy, "new", frozen["selected_updates"]["new"]["final"])[0]
@@ -187,7 +197,7 @@ def develop_sampled(binary, target):
     chosen = selected if inference == "sampled" else frozen["selected_updates"]
     development = target / "development-sampled.csv"
     write_rows(development, entries)
-    assessment = {"inference": inference, "code": git_value("rev-parse", "HEAD"), "binary_sha256": digest(binary),
+    assessment = {"inference": inference, "code": git_value("rev-parse", "HEAD"), "binary_sha256": digest(binary), "suite": frozen["suite"],
                   "training_freeze_sha256": digest(target / "freeze.json"), "sampled_development_sha256": digest(development),
                   "worst_layout_greedy": greedy_count, "worst_layout_sampled": sampled_count, "selected_updates": chosen,
                   "selected_sha256": {arm: {phase: digest(target / arm / "checkpoints" / f"{update}.weights")
@@ -217,7 +227,8 @@ def assessment_freeze(target):
     for arm in FITS:
         for phase in STAGES:
             require(digest(weights(target, record, arm, phase)) == record["selected_sha256"][arm][phase], "Assessment weights changed")
-    return record
+    require(record.get("suite", frozen["suite"]) == frozen["suite"], "Assessment suite changed")
+    return dict(record, suite=frozen["suite"])
 
 
 def weights(target, freeze, arm, phase):
@@ -244,15 +255,16 @@ def validate_outcome(row):
     require(row["residual_water_ug"] <= 8 and row["remembered_choices"] <= row["water_choices"], "Invalid renewal telemetry")
 
 
-def keyed(rows):
+def keyed(rows, suite):
     result = {}
     for row in rows:
         validate_outcome(row)
         key = (row["condition"], row["seed"], row["arm"], row["route"])
         require(key not in result, "Duplicate trial")
         result[key] = row
-    expected = {(cond, seed, arm, "available") for cond in CONDITIONS for seed in SPLITS["blind"] for arm in ARMS}
-    expected.update(("mixed", seed, arm, "withheld") for seed in SPLITS["blind"] for arm in ARMS)
+    seeds = seeds_for("blind", suite)
+    expected = {(cond, seed, arm, "available") for cond in CONDITIONS for seed in seeds for arm in ARMS}
+    expected.update(("mixed", seed, arm, "withheld") for seed in seeds for arm in ARMS)
     require(set(result) == expected, "Incomplete held-out coverage")
     return result
 
@@ -281,8 +293,8 @@ def count_outcomes(rows):
             "decision_cutoffs": sum(not r["survived"] and not r["death"] for r in rows)}
 
 
-def analyze(rows):
-    seeds = SPLITS["blind"]
+def analyze(rows, suite):
+    seeds = seeds_for("blind", suite)
     groups = {cond: {arm: count_outcomes([rows[cond, seed, arm, "available"] for seed in seeds]) for arm in ARMS}
               for cond in CONDITIONS}
     mixed = {arm: [rows["mixed", seed, arm, "available"] for seed in seeds] for arm in ARMS}
@@ -326,16 +338,19 @@ def analyze(rows):
 
 def native_trace(binary, target, frozen, spec):
     verb = "renewal-trace-withheld" if spec["route"] == "withheld" else "renewal-trace"
+    if frozen["suite"] == "search":
+        verb = f"search-{verb}"
     model = weights(target, frozen, spec["arm"], spec["stage"])
     return native(binary, verb, spec["condition"], spec["seed"], *native_arm(spec["arm"], model, frozen["inference"]))
 
 
-def check_trace(trace, row, spec):
+def check_trace(trace, row, spec, suite):
     base = row if row is not None else dict(trace["score"], condition=trace["condition"], seed=trace["seed"],
                                              decisions=len(trace["steps"]), state_hash=int(trace["score"]["state_hash"]),
                                              trace_hash=int(trace["score"]["trace_hash"]))
     require((trace["seed"], trace["condition"], trace["route"]) == (spec["seed"], spec["condition"], spec["route"]) and
-            trace["horizon_ms"] == HORIZON, "Trace condition differs")
+            trace["horizon_ms"] == HORIZON and (trace.get("explore_motor") == "interior") == (suite == "search"),
+            "Trace condition differs")
     verify_witness(trace, dict(base, arm=spec["native_arm"]), "local-worker-hydration-v1")
     stored = trace["renewal"]
     tally = dict.fromkeys(stored, 0)
@@ -414,8 +429,9 @@ def check_trace(trace, row, spec):
         require(all(value == row[key] for key, value in tally.items()), "Witness disagrees with the paired trial")
 
 
-def replay_index(rows, inference):
-    seed = SPLITS["blind"].start
+def replay_index(rows, inference, suite):
+    seeds = seeds_for("blind", suite)
+    seed = seeds.start
     specs = {}
 
     def witness(arm, stage="final", route="available", scenario="mixed", selected=seed):
@@ -429,11 +445,11 @@ def replay_index(rows, inference):
               "comparison": {"label": "Blind comparison · final weights and Rule", "panels": [witness(arm) for arm in ARMS]},
               "blocked": {"label": "Negative control · sealed water", "panels": [witness(arm, scenario="water-closed")
                                                                                 for arm in ("rule", "new")]}}
-    eligible = [s for s in SPLITS["blind"] if rows["mixed", s, "new", "available"]["probe_ms"] >= 0]
+    eligible = [s for s in seeds if rows["mixed", s, "new", "available"]["probe_ms"] >= 0]
     if eligible:
         panels["route"] = {"label": "Same prefix · remembered route available or withheld",
                            "panels": [witness("new", route=mode, selected=eligible[0]) for mode in ("available", "withheld")]}
-    failures = [s for s in SPLITS["blind"] if not rows["mixed", s, "new", "available"]["full_chain"]]
+    failures = [s for s in seeds if not rows["mixed", s, "new", "available"]["full_chain"]]
     if failures:
         panels["failure"] = {"label": "New reward · first mixed failure",
                              "panels": [witness(arm, selected=failures[0]) for arm in ("rule", "new")]}
@@ -449,15 +465,15 @@ def collect(binary, target):
     for arm in ARMS:
         model = weights(target, frozen, arm, "final")
         for route in ("available", "withheld"):
-            raw.extend(evaluate(binary, "blind", arm, model, route, frozen["inference"]))
+            raw.extend(evaluate(binary, "blind", arm, model, route, frozen["inference"], frozen["suite"]))
     write_rows(table, raw)
-    rows = keyed(raw)
-    result = analyze(rows)
-    index = replay_index(rows, frozen["inference"])
+    rows = keyed(raw, frozen["suite"])
+    result = analyze(rows, frozen["suite"])
+    index = replay_index(rows, frozen["inference"], frozen["suite"])
     for key, spec in index["witnesses"].items():
         text = native_trace(binary, target, frozen, spec)
         row = rows[spec["condition"], spec["seed"], spec["arm"], spec["route"]] if spec["stage"] == "final" else None
-        check_trace(json.loads(text), row, spec)
+        check_trace(json.loads(text), row, spec, frozen["suite"])
         (target / f"{key}.json").write_text(text, encoding="ascii", newline="\n")
     write_json(target / "analysis.json", result)
     write_json(target / "replays.json", index)
@@ -471,9 +487,9 @@ def verify(binary, target):
     receipt = read_json(target / "receipt.json")
     for path, sha in receipt["artifacts"].items():
         require(digest(target / path) == sha, f"Artifact changed at {path}")
-    rows = keyed(parse_rows((target / "paired.csv").read_text(encoding="ascii")))
-    result = analyze(rows)
-    index = replay_index(rows, frozen["inference"])
+    rows = keyed(parse_rows((target / "paired.csv").read_text(encoding="ascii")), frozen["suite"])
+    result = analyze(rows, frozen["suite"])
+    index = replay_index(rows, frozen["inference"], frozen["suite"])
     require(result == read_json(target / "analysis.json") and index == read_json(target / "replays.json"), "Analysis or replay set differs")
     exact_binary = binary is not None and digest(binary) == receipt["binary_sha256"]
     if binary:
@@ -482,7 +498,7 @@ def verify(binary, target):
     for key, spec in index["witnesses"].items():
         trace = read_json(target / f"{key}.json")
         row = rows[spec["condition"], spec["seed"], spec["arm"], spec["route"]] if spec["stage"] == "final" else None
-        check_trace(trace, row, spec)
+        check_trace(trace, row, spec, frozen["suite"])
         if exact_binary:
             require(trace == json.loads(native_trace(binary, target, frozen, spec)), "Witness differs from the frozen executable")
         views[key] = trace
@@ -496,9 +512,34 @@ def verify(binary, target):
                       "verdict": result["verdict"]}))
 
 
+def motor_check(binary, target, original):
+    frozen = assessment_freeze(original)
+    require(frozen["suite"] == "varied" and not target.exists(), "Use the previous blind freeze and a new motor-check output")
+    pairs = []
+    counts = {}
+    for arm in ARMS:
+        model = weights(original, frozen, arm, "final")
+        counts[arm] = {}
+        for motor in ("original", "interior"):
+            rows = evaluate(binary, "development", arm, model, inference=frozen["inference"], suite="search",
+                            legacy_motor=(motor == "original"))
+            require({(r["condition"], r["seed"]) for r in rows} == {(cond, seed) for cond in CONDITIONS
+                    for seed in seeds_for("development", "search")}, "Motor ablation is unpaired")
+            for row in rows:
+                validate_outcome(row)
+                pairs.append(dict(row, motor=motor))
+            counts[arm][motor] = count_outcomes([r for r in rows if r["condition"] == "mixed"])
+    target.mkdir(parents=True)
+    write_rows(target / "motor-paired.csv", pairs)
+    write_json(target / "motor-check.json", {"source_assessment_sha256": digest(original / "assessment.json"),
+               "binary_sha256": digest(binary), "rows_sha256": digest(target / "motor-paired.csv"), "mixed": counts})
+    print(json.dumps({arm: {motor: result["full_chain"]["successes"] for motor, result in group.items()}
+                      for arm, group in counts.items()}))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("train", "develop", "sample-checks", "collect", "verify"))
+    parser.add_argument("command", choices=("train", "develop", "sample-checks", "collect", "verify", "motor-check"))
     parser.add_argument("--binary", type=Path)
     parser.add_argument("--target", type=Path, default=DEFAULT)
     parser.add_argument("--training", type=Path)
@@ -522,6 +563,8 @@ def main():
         develop_sampled(binary, target)
     elif args.command == "collect":
         collect(binary, target)
+    elif args.command == "motor-check":
+        motor_check(binary, target, DEFAULT.parent / "varied")
     else:
         verify(binary, target)
 
