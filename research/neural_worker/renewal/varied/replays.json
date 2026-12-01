@@ -1,0 +1,131 @@
+{
+  "scenes": {
+    "blocked": {
+      "label": "Negative control \u00b7 sealed water",
+      "panels": [
+        "water-closed-66000-rule-final-available",
+        "water-closed-66000-new-final-available"
+      ]
+    },
+    "comparison": {
+      "label": "Blind comparison \u00b7 final weights and Rule",
+      "panels": [
+        "mixed-66000-rule-final-available",
+        "mixed-66000-old-final-available",
+        "mixed-66000-new-final-available"
+      ]
+    },
+    "failure": {
+      "label": "New reward \u00b7 first mixed failure",
+      "panels": [
+        "mixed-66000-rule-final-available",
+        "mixed-66000-new-final-available"
+      ]
+    },
+    "learning": {
+      "label": "New reward \u00b7 training checkpoints",
+      "panels": [
+        "mixed-66000-new-initial-available",
+        "mixed-66000-new-middle-available",
+        "mixed-66000-new-final-available"
+      ]
+    },
+    "old-learning": {
+      "label": "Old reward \u00b7 training checkpoints",
+      "panels": [
+        "mixed-66000-old-initial-available",
+        "mixed-66000-old-middle-available",
+        "mixed-66000-old-final-available"
+      ]
+    },
+    "route": {
+      "label": "Same prefix \u00b7 remembered route available or withheld",
+      "panels": [
+        "mixed-66000-new-final-available",
+        "mixed-66000-new-final-withheld"
+      ]
+    }
+  },
+  "witnesses": {
+    "mixed-66000-new-final-available": {
+      "arm": "new",
+      "condition": "mixed",
+      "native_arm": "rnn",
+      "route": "available",
+      "seed": 66000,
+      "stage": "final"
+    },
+    "mixed-66000-new-final-withheld": {
+      "arm": "new",
+      "condition": "mixed",
+      "native_arm": "rnn",
+      "route": "withheld",
+      "seed": 66000,
+      "stage": "final"
+    },
+    "mixed-66000-new-initial-available": {
+      "arm": "new",
+      "condition": "mixed",
+      "native_arm": "rnn",
+      "route": "available",
+      "seed": 66000,
+      "stage": "initial"
+    },
+    "mixed-66000-new-middle-available": {
+      "arm": "new",
+      "condition": "mixed",
+      "native_arm": "rnn",
+      "route": "available",
+      "seed": 66000,
+      "stage": "middle"
+    },
+    "mixed-66000-old-final-available": {
+      "arm": "old",
+      "condition": "mixed",
+      "native_arm": "rnn",
+      "route": "available",
+      "seed": 66000,
+      "stage": "final"
+    },
+    "mixed-66000-old-initial-available": {
+      "arm": "old",
+      "condition": "mixed",
+      "native_arm": "rnn",
+      "route": "available",
+      "seed": 66000,
+      "stage": "initial"
+    },
+    "mixed-66000-old-middle-available": {
+      "arm": "old",
+      "condition": "mixed",
+      "native_arm": "rnn",
+      "route": "available",
+      "seed": 66000,
+      "stage": "middle"
+    },
+    "mixed-66000-rule-final-available": {
+      "arm": "rule",
+      "condition": "mixed",
+      "native_arm": "rule",
+      "route": "available",
+      "seed": 66000,
+      "stage": "final"
+    },
+    "water-closed-66000-new-final-available": {
+      "arm": "new",
+      "condition": "water-closed",
+      "native_arm": "rnn",
+      "route": "available",
+      "seed": 66000,
+      "stage": "final"
+    },
+    "water-closed-66000-rule-final-available": {
+      "arm": "rule",
+      "condition": "water-closed",
+      "native_arm": "rule",
+      "route": "available",
+      "seed": 66000,
+      "stage": "final"
+    }
+  }
+}

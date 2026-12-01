@@ -1,0 +1,402 @@
+{
+  "choice_and_route": {
+    "new": {
+      "available_full_chain": 96,
+      "available_pickup": 128,
+      "available_recovery": 126,
+      "eligible": 128,
+      "selected_but_no_pickup": 0,
+      "selected_water_at_probe": 16,
+      "unprobed": 0,
+      "water_offered_but_never_selected": 0,
+      "withheld_full_chain": 99,
+      "withheld_pickup": 122,
+      "withheld_recovery": 122
+    },
+    "old": {
+      "available_full_chain": 61,
+      "available_pickup": 75,
+      "available_recovery": 75,
+      "eligible": 75,
+      "selected_but_no_pickup": 0,
+      "selected_water_at_probe": 5,
+      "unprobed": 53,
+      "water_offered_but_never_selected": 0,
+      "withheld_full_chain": 2,
+      "withheld_pickup": 45,
+      "withheld_recovery": 45
+    },
+    "rule": {
+      "available_full_chain": 54,
+      "available_pickup": 88,
+      "available_recovery": 88,
+      "eligible": 88,
+      "selected_but_no_pickup": 0,
+      "selected_water_at_probe": 88,
+      "unprobed": 40,
+      "water_offered_but_never_selected": 0,
+      "withheld_full_chain": 56,
+      "withheld_pickup": 88,
+      "withheld_recovery": 88
+    }
+  },
+  "conditions": {
+    "brood-absent": {
+      "new": {
+        "alive_without_demand": 0,
+        "decision_cutoffs": 0,
+        "dehydration_deaths": 0,
+        "energy_deaths": 0,
+        "first_recovery": 128,
+        "full_chain": {
+          "cases": 128,
+          "rate": 0.0,
+          "successes": 0,
+          "wilson_95": [
+            0.0,
+            0.029136956273508416
+          ]
+        },
+        "post_recovery_brood": 0,
+        "post_recovery_queen": 125,
+        "renewed_demand": 128,
+        "second_pickup": 128,
+        "second_recovery": 128,
+        "survived": 128
+      },
+      "old": {
+        "alive_without_demand": 32,
+        "decision_cutoffs": 0,
+        "dehydration_deaths": 13,
+        "energy_deaths": 0,
+        "first_recovery": 128,
+        "full_chain": {
+          "cases": 128,
+          "rate": 0.0,
+          "successes": 0,
+          "wilson_95": [
+            0.0,
+            0.029136956273508416
+          ]
+        },
+        "post_recovery_brood": 0,
+        "post_recovery_queen": 39,
+        "renewed_demand": 95,
+        "second_pickup": 82,
+        "second_recovery": 63,
+        "survived": 115
+      },
+      "rule": {
+        "alive_without_demand": 0,
+        "decision_cutoffs": 0,
+        "dehydration_deaths": 0,
+        "energy_deaths": 0,
+        "first_recovery": 128,
+        "full_chain": {
+          "cases": 128,
+          "rate": 0.0,
+          "successes": 0,
+          "wilson_95": [
+            0.0,
+            0.029136956273508416
+          ]
+        },
+        "post_recovery_brood": 0,
+        "post_recovery_queen": 99,
+        "renewed_demand": 128,
+        "second_pickup": 128,
+        "second_recovery": 128,
+        "survived": 128
+      }
+    },
+    "hydrated": {
+      "new": {
+        "alive_without_demand": 0,
+        "decision_cutoffs": 0,
+        "dehydration_deaths": 0,
+        "energy_deaths": 0,
+        "first_recovery": 128,
+        "full_chain": {
+          "cases": 128,
+          "rate": 0.7734375,
+          "successes": 99,
+          "wilson_95": [
+            0.6935732116243923,
+            0.8373675154135328
+          ]
+        },
+        "post_recovery_brood": 102,
+        "post_recovery_queen": 123,
+        "renewed_demand": 128,
+        "second_pickup": 128,
+        "second_recovery": 128,
+        "survived": 128
+      },
+      "old": {
+        "alive_without_demand": 128,
+        "decision_cutoffs": 0,
+        "dehydration_deaths": 0,
+        "energy_deaths": 0,
+        "first_recovery": 128,
+        "full_chain": {
+          "cases": 128,
+          "rate": 0.0,
+          "successes": 0,
+          "wilson_95": [
+            0.0,
+            0.029136956273508416
+          ]
+        },
+        "post_recovery_brood": 0,
+        "post_recovery_queen": 0,
+        "renewed_demand": 0,
+        "second_pickup": 0,
+        "second_recovery": 0,
+        "survived": 128
+      },
+      "rule": {
+        "alive_without_demand": 0,
+        "decision_cutoffs": 0,
+        "dehydration_deaths": 0,
+        "energy_deaths": 0,
+        "first_recovery": 128,
+        "full_chain": {
+          "cases": 128,
+          "rate": 0.7109375,
+          "successes": 91,
+          "wilson_95": [
+            0.6271668442501395,
+            0.7824160023219742
+          ]
+        },
+        "post_recovery_brood": 91,
+        "post_recovery_queen": 96,
+        "renewed_demand": 128,
+        "second_pickup": 128,
+        "second_recovery": 128,
+        "survived": 128
+      }
+    },
+    "mixed": {
+      "new": {
+        "alive_without_demand": 0,
+        "decision_cutoffs": 0,
+        "dehydration_deaths": 0,
+        "energy_deaths": 29,
+        "first_recovery": 128,
+        "full_chain": {
+          "cases": 128,
+          "rate": 0.75,
+          "successes": 96,
+          "wilson_95": [
+            0.6684443704768313,
+            0.8169871513864144
+          ]
+        },
+        "post_recovery_brood": 99,
+        "post_recovery_queen": 101,
+        "renewed_demand": 128,
+        "second_pickup": 128,
+        "second_recovery": 126,
+        "survived": 99
+      },
+      "old": {
+        "alive_without_demand": 47,
+        "decision_cutoffs": 0,
+        "dehydration_deaths": 0,
+        "energy_deaths": 0,
+        "first_recovery": 128,
+        "full_chain": {
+          "cases": 128,
+          "rate": 0.5234375,
+          "successes": 67,
+          "wilson_95": [
+            0.43749793124049374,
+            0.6080112739341855
+          ]
+        },
+        "post_recovery_brood": 81,
+        "post_recovery_queen": 67,
+        "renewed_demand": 81,
+        "second_pickup": 81,
+        "second_recovery": 81,
+        "survived": 128
+      },
+      "rule": {
+        "alive_without_demand": 0,
+        "decision_cutoffs": 0,
+        "dehydration_deaths": 0,
+        "energy_deaths": 0,
+        "first_recovery": 128,
+        "full_chain": {
+          "cases": 128,
+          "rate": 0.734375,
+          "successes": 94,
+          "wilson_95": [
+            0.6518470619103658,
+            0.8032449898364271
+          ]
+        },
+        "post_recovery_brood": 125,
+        "post_recovery_queen": 94,
+        "renewed_demand": 128,
+        "second_pickup": 128,
+        "second_recovery": 128,
+        "survived": 128
+      }
+    },
+    "water-closed": {
+      "new": {
+        "alive_without_demand": 0,
+        "decision_cutoffs": 0,
+        "dehydration_deaths": 128,
+        "energy_deaths": 0,
+        "first_recovery": 0,
+        "full_chain": {
+          "cases": 128,
+          "rate": 0.0,
+          "successes": 0,
+          "wilson_95": [
+            0.0,
+            0.029136956273508416
+          ]
+        },
+        "post_recovery_brood": 0,
+        "post_recovery_queen": 0,
+        "renewed_demand": 0,
+        "second_pickup": 0,
+        "second_recovery": 0,
+        "survived": 0
+      },
+      "old": {
+        "alive_without_demand": 0,
+        "decision_cutoffs": 0,
+        "dehydration_deaths": 128,
+        "energy_deaths": 0,
+        "first_recovery": 0,
+        "full_chain": {
+          "cases": 128,
+          "rate": 0.0,
+          "successes": 0,
+          "wilson_95": [
+            0.0,
+            0.029136956273508416
+          ]
+        },
+        "post_recovery_brood": 0,
+        "post_recovery_queen": 0,
+        "renewed_demand": 0,
+        "second_pickup": 0,
+        "second_recovery": 0,
+        "survived": 0
+      },
+      "rule": {
+        "alive_without_demand": 0,
+        "decision_cutoffs": 0,
+        "dehydration_deaths": 128,
+        "energy_deaths": 0,
+        "first_recovery": 0,
+        "full_chain": {
+          "cases": 128,
+          "rate": 0.0,
+          "successes": 0,
+          "wilson_95": [
+            0.0,
+            0.029136956273508416
+          ]
+        },
+        "post_recovery_brood": 0,
+        "post_recovery_queen": 0,
+        "renewed_demand": 0,
+        "second_pickup": 0,
+        "second_recovery": 0,
+        "survived": 0
+      }
+    }
+  },
+  "gate": {
+    "absent_brood": true,
+    "each_layout_at_least_90_percent": false,
+    "mixed_at_least_90_percent": false,
+    "sealed_water": true
+  },
+  "mixed_layouts": {
+    "new": [
+      {
+        "cases": 64,
+        "rate": 0.5,
+        "successes": 32,
+        "wilson_95": [
+          0.3810209474394701,
+          0.6189790525605299
+        ]
+      },
+      {
+        "cases": 64,
+        "rate": 1.0,
+        "successes": 64,
+        "wilson_95": [
+          0.9433759402071946,
+          1.0
+        ]
+      }
+    ],
+    "old": [
+      {
+        "cases": 64,
+        "rate": 0.265625,
+        "successes": 17,
+        "wilson_95": [
+          0.17296379074222612,
+          0.38482873728565137
+        ]
+      },
+      {
+        "cases": 64,
+        "rate": 0.78125,
+        "successes": 50,
+        "wilson_95": [
+          0.6656721604337418,
+          0.8649768059328052
+        ]
+      }
+    ],
+    "rule": [
+      {
+        "cases": 64,
+        "rate": 0.46875,
+        "successes": 30,
+        "wilson_95": [
+          0.35175987425176036,
+          0.5892791294852899
+        ]
+      },
+      {
+        "cases": 64,
+        "rate": 1.0,
+        "successes": 64,
+        "wilson_95": [
+          0.9433759402071946,
+          1.0
+        ]
+      }
+    ]
+  },
+  "paired_new_minus": {
+    "old": {
+      "bootstrap_95": [
+        0.125,
+        0.328125
+      ],
+      "difference": 0.2265625
+    },
+    "rule": {
+      "bootstrap_95": [
+        -0.03125,
+        0.0625
+      ],
+      "difference": 0.015625
+    }
+  },
+  "verdict": "NO_GO"
+}
