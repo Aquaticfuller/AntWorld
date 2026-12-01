@@ -68,8 +68,8 @@ def training_record(target, arm):
     return record
 
 
-def native_arm(arm, model):
-    return ["rule"] if arm == "rule" else ["rnn", model]
+def native_arm(arm, model, inference):
+    return ["rule"] if arm == "rule" else ["sampled" if inference == "sampled" else "rnn", model]
 
 
 def parse_rows(table):
@@ -77,9 +77,9 @@ def parse_rows(table):
             for row in csv.DictReader(io.StringIO(table))]
 
 
-def evaluate(binary, split, arm, model=None, route="available"):
+def evaluate(binary, split, arm, model=None, route="available", inference="greedy"):
     command = "renewal-probe" if route == "withheld" else "renewal-eval"
-    rows = parse_rows(native(binary, command, split, *native_arm(arm, model)))
+    rows = parse_rows(native(binary, command, split, *native_arm(arm, model, inference)))
     for row in rows:
         row.update(arm=arm, route=route)
     return rows
@@ -96,20 +96,21 @@ def layout(seed):
     return (seed//8) & 1
 
 
-def develop(binary, training, target):
-    require(not target.exists(), "Choose a fresh evidence directory")
-    records = {arm: training_record(training, arm) for arm in FITS}
-    binary_hash = digest(binary)
-    require({record["binary_sha256"] for record in records.values()} == {binary_hash} and
-            len({record["code"] for record in records.values()}) == 1 and
-            records["old"]["checkpoints"]["0"] == records["new"]["checkpoints"]["0"], "Unpaired fit identity")
+def ranking(entries, arm, update):
+    block = [r for r in entries if r["arm"] == arm and int(r["update"]) == update and r["condition"] == "mixed"]
+    require(len(block) == 2, "Missing development layouts")
+    passes = [int(r["complete"]) for r in block]
+    return min(passes), sum(passes), sum(int(r["survived"]) for r in block), -update
+
+
+def measure_checkpoints(binary, training, inference):
     entries = []
     selected = {}
     for arm in ARMS:
         snapshots = list(range(0, ROUNDS+1, 500)) if arm in FITS else [-1]
         for update in snapshots:
             model = training / arm / "checkpoints" / f"{update}.weights"
-            rows = evaluate(binary, "development", arm, model)
+            rows = evaluate(binary, "development", arm, model, inference=inference)
             for condition in CONDITIONS:
                 for shape in range(2):
                     block = [r for r in rows if r["condition"] == condition and layout(r["seed"]) == shape]
@@ -122,12 +123,19 @@ def develop(binary, training, target):
                                     "survived": sum(r["survived"] for r in block)})
         if arm not in FITS:
             continue
-        def ranking(update):
-            rows = [row for row in entries if row["arm"] == arm and row["update"] == update and row["condition"] == "mixed"]
-            passes = [row["complete"] for row in rows]
-            return min(passes), sum(passes), sum(row["survived"] for row in rows), -update
-        final = max((at for at in snapshots if at >= 3000), key=ranking)
+        final = max((at for at in snapshots if at >= 3000), key=lambda at: ranking(entries, arm, at))
         selected[arm] = dict(initial=0, middle=(final//1000)*500, final=final)
+    return entries, selected
+
+
+def develop(binary, training, target):
+    require(not target.exists(), "Choose a fresh evidence directory")
+    records = {arm: training_record(training, arm) for arm in FITS}
+    binary_hash = digest(binary)
+    require({record["binary_sha256"] for record in records.values()} == {binary_hash} and
+            len({record["code"] for record in records.values()}) == 1 and
+            records["old"]["checkpoints"]["0"] == records["new"]["checkpoints"]["0"], "Unpaired fit identity")
+    entries, selected = measure_checkpoints(binary, training, "greedy")
     target.mkdir(parents=True)
     for arm in FITS:
         shutil.copytree(training / arm, target / arm)
@@ -149,6 +157,42 @@ def validate_freeze(target):
             update = freeze["selected_updates"][arm][phase]
             require(record["checkpoints"][str(update)] == freeze["selected_sha256"][arm][phase], "Selected weight identity differs")
     return freeze
+
+
+def develop_sampled(binary, target):
+    frozen = validate_freeze(target)
+    assess_path = target / "assessment.json"
+    require(not assess_path.exists() and not (target / "paired.csv").exists(), "Assessment already frozen or opened")
+    entries, selected = measure_checkpoints(binary, target, "sampled")
+    with (target / "development.csv").open(encoding="ascii", newline="") as stream:
+        greedy = list(csv.DictReader(stream))
+    greedy_count = ranking(greedy, "new", frozen["selected_updates"]["new"]["final"])[0]
+    sampled_count = ranking(entries, "new", selected["new"]["final"])[0]
+    inference = "sampled" if sampled_count > greedy_count else "greedy"
+    chosen = selected if inference == "sampled" else frozen["selected_updates"]
+    development = target / "development-sampled.csv"
+    write_rows(development, entries)
+    assessment = {"inference": inference, "code": git_value("rev-parse", "HEAD"), "binary_sha256": digest(binary),
+                  "training_freeze_sha256": digest(target / "freeze.json"), "sampled_development_sha256": digest(development),
+                  "worst_layout_greedy": greedy_count, "worst_layout_sampled": sampled_count, "selected_updates": chosen,
+                  "selected_sha256": {arm: {phase: digest(target / arm / "checkpoints" / f"{update}.weights")
+                                            for phase, update in marks.items()} for arm, marks in chosen.items()}}
+    write_json(assess_path, assessment)
+    print(json.dumps(assessment))
+
+
+def assessment_freeze(target):
+    frozen = validate_freeze(target)
+    path = target / "assessment.json"
+    if not path.exists():
+        return dict(frozen, inference="greedy")
+    record = read_json(path)
+    require(digest(target / "freeze.json") == record["training_freeze_sha256"] and
+            digest(target / "development-sampled.csv") == record["sampled_development_sha256"], "Assessment freeze changed")
+    for arm in FITS:
+        for phase in STAGES:
+            require(digest(weights(target, record, arm, phase)) == record["selected_sha256"][arm][phase], "Assessment weights changed")
+    return record
 
 
 def weights(target, freeze, arm, phase):
@@ -258,7 +302,7 @@ def analyze(rows):
 def native_trace(binary, target, frozen, spec):
     verb = "renewal-trace-withheld" if spec["route"] == "withheld" else "renewal-trace"
     model = weights(target, frozen, spec["arm"], spec["stage"])
-    return native(binary, verb, spec["condition"], spec["seed"], *native_arm(spec["arm"], model))
+    return native(binary, verb, spec["condition"], spec["seed"], *native_arm(spec["arm"], model, frozen["inference"]))
 
 
 def check_trace(trace, row, spec):
@@ -267,7 +311,7 @@ def check_trace(trace, row, spec):
                                              trace_hash=int(trace["score"]["trace_hash"]))
     require((trace["seed"], trace["condition"], trace["route"]) == (spec["seed"], spec["condition"], spec["route"]) and
             trace["horizon_ms"] == HORIZON, "Trace condition differs")
-    verify_witness(trace, dict(base, arm="rule" if spec["arm"] == "rule" else "rnn"), "local-worker-hydration-v1")
+    verify_witness(trace, dict(base, arm=spec["native_arm"]), "local-worker-hydration-v1")
     stored = trace["renewal"]
     tally = dict.fromkeys(stored, 0)
     tally.update(dict.fromkeys(RENEWAL_TIMES, -1), probe_task="none", probe_hash=stored["probe_hash"])
@@ -345,25 +389,115 @@ def check_trace(trace, row, spec):
         require(all(value == row[key] for key, value in tally.items()), "Witness disagrees with the paired trial")
 
 
+def replay_index(rows, inference):
+    seed = SPLITS["blind"].start
+    specs = {}
+
+    def witness(arm, stage="final", route="available", scenario="mixed", selected=seed):
+        key = f"{scenario}-{selected}-{arm}-{stage}-{route}"
+        method = native_arm(arm, None, inference)[0]
+        specs[key] = {"arm": arm, "stage": stage, "route": route, "condition": scenario, "seed": selected, "native_arm": method}
+        return key
+
+    panels = {"learning": {"label": "New reward · training checkpoints", "panels": [witness("new", stage) for stage in STAGES]},
+              "old-learning": {"label": "Old reward · training checkpoints", "panels": [witness("old", stage) for stage in STAGES]},
+              "comparison": {"label": "Blind comparison · final weights and Rule", "panels": [witness(arm) for arm in ARMS]},
+              "blocked": {"label": "Negative control · sealed water", "panels": [witness(arm, scenario="water-closed")
+                                                                                for arm in ("rule", "new")]}}
+    eligible = [s for s in SPLITS["blind"] if rows["mixed", s, "new", "available"]["probe_ms"] >= 0]
+    if eligible:
+        panels["route"] = {"label": "Same prefix · remembered route available or withheld",
+                           "panels": [witness("new", route=mode, selected=eligible[0]) for mode in ("available", "withheld")]}
+    failures = [s for s in SPLITS["blind"] if not rows["mixed", s, "new", "available"]["full_chain"]]
+    if failures:
+        panels["failure"] = {"label": "New reward · first mixed failure",
+                             "panels": [witness(arm, selected=failures[0]) for arm in ("rule", "new")]}
+    return {"scenes": panels, "witnesses": specs}
+
+
+def collect(binary, target):
+    frozen = assessment_freeze(target)
+    require(digest(binary) == frozen["binary_sha256"], "Use the frozen assessment executable")
+    table = target / "paired.csv"
+    require(not table.exists(), "Keep the original blind table")
+    raw = []
+    for arm in ARMS:
+        model = weights(target, frozen, arm, "final")
+        for route in ("available", "withheld"):
+            raw.extend(evaluate(binary, "blind", arm, model, route, frozen["inference"]))
+    write_rows(table, raw)
+    rows = keyed(raw)
+    result = analyze(rows)
+    index = replay_index(rows, frozen["inference"])
+    for key, spec in index["witnesses"].items():
+        text = native_trace(binary, target, frozen, spec)
+        row = rows[spec["condition"], spec["seed"], spec["arm"], spec["route"]] if spec["stage"] == "final" else None
+        check_trace(json.loads(text), row, spec)
+        (target / f"{key}.json").write_text(text, encoding="ascii", newline="\n")
+    write_json(target / "analysis.json", result)
+    write_json(target / "replays.json", index)
+    files = {path.relative_to(target).as_posix(): digest(path) for path in sorted(target.rglob("*")) if path.is_file()}
+    write_json(target / "receipt.json", {"artifacts": files, "binary_sha256": digest(binary)})
+    print(json.dumps({"trials": len(rows), "witnesses": len(index["witnesses"]), "verdict": result["verdict"]}))
+
+
+def verify(binary, target):
+    frozen = assessment_freeze(target)
+    receipt = read_json(target / "receipt.json")
+    for path, sha in receipt["artifacts"].items():
+        require(digest(target / path) == sha, f"Artifact changed at {path}")
+    rows = keyed(parse_rows((target / "paired.csv").read_text(encoding="ascii")))
+    result = analyze(rows)
+    index = replay_index(rows, frozen["inference"])
+    require(result == read_json(target / "analysis.json") and index == read_json(target / "replays.json"), "Analysis or replay set differs")
+    exact_binary = binary is not None and digest(binary) == receipt["binary_sha256"]
+    if binary:
+        native(binary, "renewal-gate")
+    views = {}
+    for key, spec in index["witnesses"].items():
+        trace = read_json(target / f"{key}.json")
+        row = rows[spec["condition"], spec["seed"], spec["arm"], spec["route"]] if spec["stage"] == "final" else None
+        check_trace(trace, row, spec)
+        if exact_binary:
+            require(trace == json.loads(native_trace(binary, target, frozen, spec)), "Witness differs from the frozen executable")
+        views[key] = trace
+    if route := index["scenes"].get("route"):
+        control, hidden = [views[key] for key in route["panels"]]
+        cut = control["renewal"]["probe_ms"]
+        require(cut == hidden["renewal"]["probe_ms"] and all(
+            [item for item in control[key] if item[clock] <= cut] == [item for item in hidden[key] if item[clock] <= cut]
+            for key, clock in (("events", "time_ms"), ("steps", "end_ms"))), "Recorded pre-intervention traces differ")
+    print(json.dumps({"paired_trials": len(rows), "verified_witnesses": len(views), "native_replays": exact_binary,
+                      "verdict": result["verdict"]}))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("train", "develop"))
-    parser.add_argument("--binary", type=Path, required=True)
+    parser.add_argument("command", choices=("train", "develop", "sample-checks", "collect", "verify"))
+    parser.add_argument("--binary", type=Path)
     parser.add_argument("--target", type=Path, default=DEFAULT)
     parser.add_argument("--training", type=Path)
     parser.add_argument("--reward", choices=FITS)
     parser.add_argument("--compiler", default="recorded local compiler")
     args = parser.parse_args()
-    binary = args.binary.resolve(strict=True)
+    binary = args.binary.resolve(strict=True) if args.binary else None
     target = args.target.resolve()
+    if args.command != "verify" and not binary:
+        parser.error("--binary is required for this command")
     if args.command == "train":
         if not args.reward or target == DEFAULT:
             parser.error("--reward and an explicit scratch --target are required for training")
         train(binary, target, args.reward, args.compiler)
-    else:
+    elif args.command == "develop":
         if not args.training:
             parser.error("--training is required to freeze development checkpoints")
         develop(binary, args.training.resolve(strict=True), target)
+    elif args.command == "sample-checks":
+        develop_sampled(binary, target)
+    elif args.command == "collect":
+        collect(binary, target)
+    else:
+        verify(binary, target)
 
 
 if __name__ == "__main__":

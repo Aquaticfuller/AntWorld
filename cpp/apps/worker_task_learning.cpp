@@ -239,6 +239,14 @@ Policy RecurrentPolicy::controller(bool reset_memory) const {
     };
 }
 
+Policy RecurrentPolicy::sampled_controller(std::uint64_t world_seed) const {
+    return [this, choices=Rng(world_seed ^ 0x72656e6577616cULL), memory=Memory{}](const Observation& observation) mutable {
+        const auto step = predict(*this, features(observation), memory, observation.legal);
+        memory = step.memory;
+        return sample(step, choices);
+    };
+}
+
 void train(const std::filesystem::path& path, std::ostream& log, bool assisted) {
     auto model = Model::initialized(training_seed);
     Rng choices(training_seed ^ 0x192e561ff3952b68ULL), layouts(training_seed ^ 0x28f424ec85c3213aULL);

@@ -25,10 +25,14 @@ struct Arm {
     std::optional<RecurrentPolicy> model;
     Arm(std::string_view selection, const char* weights) : name(selection) {
         if (selection == "rule" && !weights) return;
-        if ((selection != "rnn" && selection != "reset") || !weights) throw std::invalid_argument("invalid task policy arm");
+        if ((selection != "rnn" && selection != "reset" && selection != "sampled") || !weights)
+            throw std::invalid_argument("invalid task policy arm");
         model = RecurrentPolicy::load(weights);
     }
-    [[nodiscard]] Policy start() const { return model ? model->controller(name == "reset") : Policy{rule}; }
+    [[nodiscard]] Policy start(std::uint64_t seed) const {
+        if (!model) return rule;
+        return name == "sampled" ? model->sampled_controller(seed) : model->controller(name == "reset");
+    }
 };
 
 std::string_view probe_action(const Renewal& r) { return r.probe_task ? name(*r.probe_task) : "none"; }
@@ -45,7 +49,7 @@ void eval(Split split, const Arm& arm, AssayMode mode = AssayMode::Original) {
     std::cout << '\n';
     for (const auto& fixture : cases(split, mode)) {
         if (mode == AssayMode::RouteWithheld && fixture.condition != Condition::Mixed) break;
-        const auto s = run(fixture, arm.start(), {}, true, mode).score;
+        const auto s = run(fixture, arm.start(fixture.seed), {}, true, mode).score;
         std::cout << name(fixture.condition) << ',' << fixture.seed << ',' << arm.name << ',' << s.water_collected << ','
             << s.water_ingested << ',' << s.water_absorbed << ',' << s.carbs_ingested << ',' << s.queen_carbs << ','
             << s.brood_protein << ',' << s.peer_carbs << ',' << time_ms(s.first_water) << ',' << time_ms(s.first_social) << ','
@@ -94,7 +98,7 @@ template <class T> void numbers(const T& values) {
 
 void trace(const Fixture& input, const Arm& arm, AssayMode mode = AssayMode::Original) {
     std::vector<Step> steps;
-    const auto episode = run(input, arm.start(), [&](const auto& step, const auto&) { steps.push_back(step); }, true, mode);
+    const auto episode = run(input, arm.start(input.seed), [&](const auto& step, const auto&) { steps.push_back(step); }, true, mode);
     const auto& score = episode.score;
     const auto contract = mode == AssayMode::Original ? "local-worker-task-v1" : "local-worker-hydration-v1";
     std::cout << std::setprecision(17) << "{\"contract\":\"" << contract << "\",\"condition\":\"" << name(input.condition)

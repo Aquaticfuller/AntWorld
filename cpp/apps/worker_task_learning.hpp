@@ -17,6 +17,7 @@ struct RecurrentPolicy {
     [[nodiscard]] static RecurrentPolicy load(const std::filesystem::path&);
     void save(const std::filesystem::path&) const;
     [[nodiscard]] Policy controller(bool reset_memory = false) const;
+    [[nodiscard]] Policy sampled_controller(std::uint64_t world_seed) const;
 };
 
 void train(const std::filesystem::path&, std::ostream&, bool assisted = false);
