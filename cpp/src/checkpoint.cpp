@@ -174,7 +174,7 @@ void WorldRuntime::write_checkpoint(Writer& w,const State& s,bool frame,
     }
 }
 std::unique_ptr<WorldRuntime::State> WorldRuntime::decode(std::span<const std::uint8_t> bytes,const RuntimeLimits& limits,
-                                                        std::shared_ptr<const EventPrefix> prefix,bool resume) {
+                                                        std::shared_ptr<const EventPrefix> prefix,bool resume,EntityId pilot_worker) {
     ensure(bytes.size() >= 124 && bytes.size() <= limits.checkpoint_bytes, "invalid checkpoint size or host budget");
     Reader checksum{bytes.last(8)};
     ensure(hash_bytes(bytes.first(bytes.size()-8)) == checksum.get(), "checkpoint checksum mismatch");
@@ -844,7 +844,7 @@ std::unique_ptr<WorldRuntime::State> WorldRuntime::decode(std::span<const std::u
     std::set<EventId> spatial_waits;
     validate_geometry_evidence(*s,limits,spatial_waits);
     validate_physiology_evidence(*s,limits,spatial_waits);
-    validate_autonomy_evidence(*s);
+    validate_autonomy_evidence(*s,pilot_worker);
     validate_long_term_evidence(*s);
     validate_care_evidence(*s);
     rebuild_nutrition_budget(*s);

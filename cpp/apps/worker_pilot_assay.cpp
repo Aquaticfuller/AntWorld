@@ -17,6 +17,23 @@ bool open(const Case& input, Cell cell) {
         std::find(input.blocked.begin(),input.blocked.end(),cell)==input.blocked.end();
 }
 
+std::vector<Cell> path_around(Cell from, Cell to, std::int32_t lane) {
+    std::vector<Cell> path{from};
+    while (from.x!=lane) {
+        from.x+=from.x<lane ? 1 : -1;
+        path.push_back(from);
+    }
+    while (from.z!=to.z) {
+        from.z+=from.z<to.z ? 1 : -1;
+        path.push_back(from);
+    }
+    while (from.x!=to.x) {
+        from.x+=from.x<to.x ? 1 : -1;
+        path.push_back(from);
+    }
+    return path;
+}
+
 FoodMass mixture(std::uint64_t amount) {
     return {amount/2,0,amount-amount/2,0};
 }
@@ -91,6 +108,22 @@ WorkerIntent movement(std::size_t side) {
     return static_cast<WorkerIntent>(static_cast<std::size_t>(WorkerIntent::Forward)+side);
 }
 
+WorkerIntent familiarize(const Case& input, const WorkerPilotRequest& request) {
+    const auto& local=request.local;
+    if (local.at_review) return WorkerIntent::Depart;
+    if (local.allows(WorkerIntent::Collect)) return WorkerIntent::Collect;
+    if (local.allows(WorkerIntent::Deliver)) return WorkerIntent::Deliver;
+    const auto& path=local.cargo_fraction>0 ? input.familiar_back : input.familiar_out;
+    const auto current=std::find_if(path.begin(),path.end(),[&](Cell cell){return input.position(cell)==request.position;});
+    require(current!=path.end() && current+1!=path.end(),"familiarization departed its paid path");
+    const auto next=*(current+1);
+    const Cell delta{next.x-current->x,next.z-current->z};
+    const auto edge=std::find(edges.begin(),edges.end(),delta);
+    require(edge!=edges.end(),"nonlocal familiarization step");
+    const auto absolute=static_cast<unsigned>(edge-edges.begin());
+    return movement((absolute+4-static_cast<unsigned>(request.heading))%4);
+}
+
 WorkerIntent oracle_corridor(const WorkerPilot& env, const Case& input, const WorkerPilotRequest& request) {
     const auto& local=request.local;
     if (local.at_review) return WorkerIntent::Depart;
@@ -149,7 +182,60 @@ std::vector<Case> cases(Split split) {
     return result;
 }
 
-Feasibility feasibility(const Case& input) {
+std::vector<Case> navigation_cases(bool training) {
+    std::vector<Case> result;
+    const auto count=training ? 48U : 16U;
+    for (const std::string_view family:{"fresh","unmarked","aligned","conflict-unmarked","conflict","closure","narrow"}) {
+        for (std::uint32_t i=0;i<count;++i) {
+            const bool narrow=family=="narrow";
+            const auto seed=(training ? 27000U : 56000U)+i+(narrow ? 200U : 0U);
+            Case c{training ? Split::Train : Split::Blind,family,static_cast<std::uint32_t>(result.size()),seed,
+                   {{0,0,0},9,9,.01},{},{1,4},{7,4},mixture(4*load_ug)};
+            c.navigation.emplace();
+            c.trails=family!="unmarked" && family!="conflict-unmarked";
+            Rng rng(seed^UINT64_C(0xe6295b143f8d7003));
+            const auto pick=[&](std::uint64_t n) {return static_cast<std::int32_t>(rng.next()%n);};
+            if (narrow) {
+                const auto gap=training ? 2+pick(5) : 1+6*pick(2);
+                c.food.z=2+pick(5);
+                for (std::int32_t z=0;z<9;++z) if (z!=gap) c.blocked.push_back({4,z});
+            } else {
+                c.depot={4,training ? 6+pick(2) : 7+pick(2)};
+                c.food={4,training ? 1+pick(2) : pick(2)};
+                const auto left=path_around(c.depot,c.food,training ? 1+pick(3) : pick(2));
+                const auto right=path_around(c.depot,c.food,training ? 5+pick(3) : 7+pick(2));
+                for (std::int32_t z=0;z<9;++z) for (std::int32_t x=0;x<9;++x) {
+                    const Cell cell{x,z};
+                    if (std::find(left.begin(),left.end(),cell)==left.end() &&
+                        std::find(right.begin(),right.end(),cell)==right.end()) c.blocked.push_back(cell);
+                }
+                if (family!="fresh") {
+                    c.familiar_out=left;
+                    c.familiar_back=family=="conflict" || family=="conflict-unmarked" ? right : left;
+                    std::reverse(c.familiar_back.begin(),c.familiar_back.end());
+                    if (family=="closure") c.navigation->close_after_delivery=left[1];
+                }
+            }
+            const auto flips=pick(8);
+            const auto transform=[&](Cell cell) {
+                if (flips&1) std::swap(cell.x,cell.z);
+                if (flips&2) cell.x=8-cell.x;
+                if (flips&4) cell.z=8-cell.z;
+                return cell;
+            };
+            c.depot=transform(c.depot);
+            c.food=transform(c.food);
+            for (auto* path:{&c.blocked,&c.familiar_out,&c.familiar_back})
+                for (auto& cell:*path) cell=transform(cell);
+            if (c.navigation->close_after_delivery)
+                c.navigation->close_after_delivery=transform(*c.navigation->close_after_delivery);
+            result.push_back(std::move(c));
+        }
+    }
+    return result;
+}
+
+Feasibility feasibility(const Case& input, bool after_closure) {
     Feasibility result;
     if (!open(input,input.depot) || !open(input,input.food) || !input.stock.total_ug()) return result;
     const auto index=[&](Cell c) {
@@ -162,7 +248,8 @@ Feasibility feasibility(const Case& input) {
         const auto at=queue[i];
         for (const auto delta:edges) {
             const Cell next{at.x+delta.x,at.z+delta.z};
-            if (!open(input,next) || distances[index(next)]>=0) continue;
+            if (!open(input,next) || distances[index(next)]>=0 ||
+                (after_closure && input.navigation && input.navigation->close_after_delivery==next)) continue;
             distances[index(next)]=distances[index(at)]+1;
             queue.push_back(next);
         }
@@ -183,16 +270,18 @@ WorkerPilot make_world(const Case& input, RuntimeLimits limits, SimTime review_i
     WorldRuntime world({UINT64_C(0x20264e5750),input.seed},input.seed,config,limits);
     EcologicalClosureConfig ecology;
     ecology.distance_clock=ecology.activity_cost=true;
+    ecology.portable_field=input.navigation.has_value();
     ecology.unloaded_m_per_s=.02;
     ecology.loaded_m_per_s=.0125;
     world.configure_ecological_closure(ecology);
     BehaviorConfig behavior;
-    behavior.trails_enabled=false;
+    behavior.trails_enabled=input.trails;
     behavior.sensing_radius_cells=2;
     behavior.route_capacity=32;
     behavior.step_duration={500};
     behavior.decision_delay={40};
-    behavior.memory_lifetime=deadline;
+    const auto horizon=input.navigation ? navigation_deadline : deadline;
+    behavior.memory_lifetime=horizon;
     world.configure_surface(input.surface,input.blocked,behavior);
     SocialConfig social;
     social.decision_interval=review_interval;
@@ -210,7 +299,7 @@ WorkerPilot make_world(const Case& input, RuntimeLimits limits, SimTime review_i
     physiology.absorption_period={17000};
     world.enable_physiology(worker,{{},input.energy_nj,760,0},physiology);
     world.set_autonomy(worker);
-    return WorkerPilot(std::move(world),worker,deadline);
+    return WorkerPilot(std::move(world),worker,horizon,true,input.navigation);
 }
 
 WorkerIntent random_policy(const WorkerPilotObservation& local, Rng& rng) {
@@ -223,7 +312,7 @@ WorkerIntent random_policy(const WorkerPilotObservation& local, Rng& rng) {
     return choices[rng.next()%count];
 }
 
-WorkerIntent rule(const WorkerPilotObservation& local, Rng& rng) {
+WorkerIntent rule(const WorkerPilotObservation& local, Rng& rng, bool navigation) {
     for (const auto intent:{WorkerIntent::Depart,WorkerIntent::Collect,WorkerIntent::Deliver})
         if (local.allows(intent)) return intent;
     if (local.at_review) return WorkerIntent::Wait;
@@ -240,8 +329,31 @@ WorkerIntent rule(const WorkerPilotObservation& local, Rng& rng) {
             }
         }
         if (direction!=WorkerIntent::Wait) return direction;
-        for (std::size_t i=0;i<4;++i)
-            if (local.relative[i].learned_route && local.allows(movement(i))) return movement(i);
+        auto remembered=WorkerIntent::Wait;
+        std::size_t exits=0, new_edges=0;
+        bool remembered_barrier=false;
+        for (std::size_t i=0;i<4;++i) {
+            const auto& edge=local.relative[i];
+            if (local.allows(movement(i))) {
+                ++exits;
+                if (!edge.visited) ++new_edges;
+                if (edge.learned_route && remembered==WorkerIntent::Wait) remembered=movement(i);
+            } else if (edge.learned_route) remembered_barrier=true;
+        }
+        if (navigation && !local.inspected && local.allows(WorkerIntent::Wait) &&
+            (remembered_barrier || (exits>1 && (local.at_depot || (remembered==WorkerIntent::Wait && new_edges>1)))))
+            return WorkerIntent::Wait;
+        if (remembered!=WorkerIntent::Wait) return remembered;
+        if (navigation) {
+            for (std::size_t i=0;i<4;++i) {
+                const auto& edge=local.relative[i];
+                if (!edge.visited && edge.trail>strongest && local.allows(movement(i))) {
+                    strongest=edge.trail;
+                    direction=movement(i);
+                }
+            }
+            if (direction!=WorkerIntent::Wait) return direction;
+        }
     }
     std::array<unsigned,4> weights{};
     unsigned total=0;
@@ -260,10 +372,12 @@ WorkerIntent rule(const WorkerPilotObservation& local, Rng& rng) {
 }
 
 Result run(const Case& input, const Policy& policy, Ablation ablation,
-           std::vector<Decision>* choices, std::vector<WorldEvent>* facts) {
+           std::vector<Decision>* choices, std::vector<WorldEvent>* facts,bool measure_identity) {
     auto env=make_world(input);
     const auto& world=env.world();
     const auto actor=env.worker().id;
+    const auto required=3U+(input.familiar_out.empty() ? 0U : 1U);
+    const auto budget_choices=input.navigation ? navigation_choices : max_choices;
     Result result;
     EventId cursor;
     auto pending=env.next();
@@ -278,13 +392,19 @@ Result run(const Case& input, const Policy& policy, Ablation ablation,
                 if (f.actor!=actor) continue;
                 if (decision && (f.kind==FactKind::Moved || f.kind==FactKind::FoodCollected ||
                     f.kind==FactKind::FoodDelivered || f.kind==FactKind::Rested || f.kind==FactKind::ActionRejected ||
-                    f.kind==FactKind::AntDied)) decision->result_fact=f.id;
+                    f.kind==FactKind::AntDied)) {
+                    decision->result_fact=f.id;
+                    decision->result_kind=f.kind;
+                    decision->completed_at=f.time;
+                }
                 if (f.kind==FactKind::BehaviorChanged && f.payload==static_cast<std::uint64_t>(IndividualBehavior::Forage)) {
                     require(decision && decision->intent==WorkerIntent::Depart && f.source==decision->request.source &&
                             !trip.launch.value,"trip started without a new policy departure");
                     trip.departure=f.source;
                     trip.launch=f.id;
                     decision->result_fact=f.id;
+                    decision->result_kind=f.kind;
+                    decision->completed_at=f.time;
                 } else if (f.kind==FactKind::Moved) {
                     require(trip.launch.value,"movement lacks a trip");
                     ++result.moves;
@@ -318,7 +438,7 @@ Result run(const Case& input, const Policy& policy, Ablation ablation,
         }
     };
     verify(nullptr);
-    while (pending && result.trips.size()<3 && result.choices<max_choices) {
+    while (pending && result.trips.size()<required && result.choices<budget_choices) {
         auto local=pending->local;
         for (auto& direction:local.relative) {
             if (ablation==Ablation::FoodCue) direction.food=0;
@@ -327,9 +447,11 @@ Result run(const Case& input, const Policy& policy, Ablation ablation,
         pending->local=local;
         Decision choice;
         choice.request=*pending;
-        choice.intent=policy(local);
+        choice.familiarizing=!input.familiar_out.empty() && result.trips.empty();
+        choice.intent=choice.familiarizing ? familiarize(input,*pending) : policy(local);
+        if (choice.familiarizing) ++result.familiarization_choices;
         if (facts) choice.energy_before_nj=world.query_physiology(env.worker())->dissipated_energy_nj;
-        pending=env.step(choice.intent,3);
+        pending=env.step(choice.intent,required);
         verify(&choice);
         ++result.choices;
         if (choices) {
@@ -339,7 +461,7 @@ Result run(const Case& input, const Policy& policy, Ablation ablation,
             choices->push_back(choice);
         }
     }
-    const auto state=world.summary();
+    const auto state=measure_identity ? world.snapshot() : world.summary();
     const auto physiology=*world.query_physiology(env.worker());
     result.end_ms=state.now.milliseconds;
     result.fact_count=cursor.value;
@@ -348,8 +470,8 @@ Result run(const Case& input, const Policy& policy, Ablation ablation,
     result.stock_exhausted=!state.food_ledger.available.total_ug();
     result.paid_energy_nj=physiology.dissipated_energy_nj;
     result.death=physiology.death_cause;
-    result.terminal=result.trips.size()==3 ? "three" : result.death!=DeathCause::None ? "death" :
-        result.choices==max_choices ? "choice-limit" : "time-limit";
+    result.terminal=result.trips.size()==required ? "three" : result.death!=DeathCause::None ? "death" :
+        result.choices==budget_choices ? "choice-limit" : "time-limit";
     budgets(input,world,result,state);
     return result;
 }
@@ -403,9 +525,12 @@ void validate_gate() {
     require(coincident.world().surface_snapshot().counters.deliveries==1 &&
             delivered.milliseconds==2*coincident_interval.milliseconds,
             "same-tick test did not reach its paid delivery");
+    WorkerPilot after_credit(coincident.snapshot());
     const auto later_review=coincident.next();
     require(later_review && later_review->local.at_review && later_review->time.milliseconds==delivered.milliseconds+1,
             "same-tick review exposed a choice before the delivery could commit");
+    require(after_credit.next()==later_review && after_credit.world().checkpoint()==coincident.world().checkpoint(),
+            "v1 pilot continuation lost its paid trip boundary");
 
     Rng rng(input.seed);
     std::vector<Decision> decisions;
@@ -444,6 +569,90 @@ void validate_gate() {
         if (negative.family=="energy") require(trial.death==DeathCause::EnergyDepleted,"energy control did not die");
         if (negative.family=="short") require(trial.trips.size()==2 && trial.trips.back().amount.total_ug()==load_ug/2 &&
             trial.stock_exhausted,"finite source did not pay only a partial last load");
+    }
+}
+
+void validate_navigation() {
+    const auto fixtures=navigation_cases(true);
+    const auto pick=[&](std::string_view family) -> const Case& {
+        return *std::find_if(fixtures.begin(),fixtures.end(),[&](const Case& c){return c.family==family;});
+    };
+    const auto& closure=pick("closure");
+    require(feasibility(closure,true).path_cells>0,"closure fixture has no alternate path");
+    auto env=make_world(closure);
+    auto request=env.next();
+    for (std::size_t n=0;env.world().summary().food_ledger.stored.total_ug()==0;++n) {
+        require(request && n<navigation_choices,"closure familiarization did not deliver");
+        request=env.step(familiarize(closure,*request));
+    }
+    require(request && request->local.at_review && request->local.allows(WorkerIntent::Depart),"missing post-credit review");
+    request=env.step(WorkerIntent::Depart);
+    require(request && !request->local.at_review,"missing post-closure decision");
+    const auto gate=closure.navigation->close_after_delivery;
+    const auto sense=env.world().sense(env.worker());
+    require(std::none_of(sense.steps.begin(),sense.steps.begin()+sense.step_count,
+        [&](const LocalStep& step){return step.cell==gate;}),"closed passage leaked as an admissible step");
+    require(std::any_of(request->local.relative.begin(),request->local.relative.end(),[](const auto& edge){
+        return edge.learned_route && !edge.clear && !edge.touched_barrier;
+    }),"closure was not distinguished from the acquired route");
+    WorkerPilot restored(env.snapshot());
+    require(restored.next()==request,"closure changed across pilot continuation");
+    const auto probe_start=request->time.milliseconds;
+    const auto after=env.step(WorkerIntent::Wait);
+    require(after==restored.step(WorkerIntent::Wait) && env.world().checkpoint()==restored.world().checkpoint(),
+            "paid scan diverged after restoring the pilot envelope");
+    require(after && after->local.inspected && !after->local.allows(WorkerIntent::Wait) &&
+            std::any_of(after->local.relative.begin(),after->local.relative.end(),[](const auto& edge){
+                return edge.learned_route && !edge.clear && edge.touched_barrier;
+            }),"completed scan did not expose contact with the closed familiar edge");
+    const auto events=env.world().committed_events();
+    const auto& probe=events.back();
+    require(probe.kind==FactKind::Rested && probe.time.milliseconds-probe_start==worker_probe_duration.milliseconds,
+            "scan did not occupy the native clock");
+
+    for (const auto family:{"aligned","conflict","conflict-unmarked","closure"}) {
+        const auto& input=pick(family);
+        Rng rng(input.seed);
+        std::vector<Decision> decisions;
+        std::vector<WorldEvent> facts;
+        const auto trial=run(input,[&](const auto& local){return rule(local,rng,true);},Ablation::None,&decisions,&facts);
+        require(trial.trips.size()>=2,"navigation test did not deliver after familiarization");
+        const auto first=trial.trips.front().delivered_at;
+        bool scanned=false, saw_turn=false, deposited=false;
+        for (const auto& d:decisions) {
+            const auto t=d.request.time.milliseconds;
+            const auto turn=worker_turn_duration(d.intent).milliseconds;
+            if (!d.result_fact.value) continue;
+            const auto& f=facts[d.result_fact.value-1];
+            if (f.kind==FactKind::Rested) {
+                require(f.time.milliseconds-t==worker_probe_duration.milliseconds &&
+                        d.energy_after_nj-d.energy_before_nj>=7200,"probe did not pay basal work time");
+                scanned=true;
+            } else if (f.kind==FactKind::Moved) {
+                const auto translation=d.request.local.cargo_fraction>0 ? 800 : 500;
+                require(f.time.milliseconds-t>=translation+turn,"turn shortened the paid motion interval");
+                saw_turn|=turn>0;
+                if (f.deposited_units>0) {
+                    require(d.request.local.cargo_fraction>0 && input.trails,"field update without paid carrier motion");
+                    deposited=true;
+                }
+                if (f.time>=first && input.navigation->close_after_delivery)
+                    require(f.position!=input.position(*input.navigation->close_after_delivery),"worker walked through the closed gate");
+            }
+        }
+        require(scanned && saw_turn && deposited==input.trails,"missing native scan, turn or trail witness");
+        const auto sampled=std::find_if(decisions.begin(),decisions.end(),[](const auto& d){
+            return !d.familiarizing && d.request.local.at_depot && d.request.local.inspected;
+        });
+        require(sampled!=decisions.end(),"missing acknowledged depot scan");
+        const auto& local=sampled->request.local;
+        if (input.family=="conflict")
+            require(std::any_of(local.relative.begin(),local.relative.end(),[](const auto& edge){
+                return edge.clear && edge.trail>0 && !edge.learned_route;
+            }),"return trail did not oppose the remembered outbound edge");
+        if (!input.trails)
+            require(std::none_of(local.relative.begin(),local.relative.end(),[](const auto& edge){return edge.trail>0;}),
+                    "signal appeared in the unmarked control");
     }
 }
 

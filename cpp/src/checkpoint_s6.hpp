@@ -128,7 +128,7 @@ template <class S> void read_social(Reader &r, S &s,bool care_motion) {
            "contact budget exceeded");
   rebuild_contacts(s);
 }
-template <class S> void validate_autonomy_evidence(const S &s) {
+template <class S> void validate_autonomy_evidence(const S &s, EntityId pilot_worker) {
   typename S::Autonomy audit;
   std::map<EntityId, LifeStage> stages;
   std::map<EntityId, PositionM> positions;
@@ -193,6 +193,18 @@ template <class S> void validate_autonomy_evidence(const S &s) {
     if (e.kind == FactKind::BehaviorChanged) {
       if (audit.contains(e.actor))
         audit.at(e.actor).last_program_change = e.time;
+      // A pilot delivery retires the trip in the same transaction. Only the
+      // explicit pilot envelope can authorize that non-autonomy transition.
+      if (pilot_worker.value && e.actor==pilot_worker && e.source.value &&
+          e.payload==static_cast<std::uint64_t>(IndividualBehavior::Paused) && e.id.value>1) {
+        const auto delivery=s.journal.at(e.id.value-2);
+        if (delivery.kind==FactKind::FoodDelivered && delivery.transferred.total_ug() &&
+            delivery.actor==e.actor && delivery.source==e.source && delivery.time==e.time &&
+            delivery.position==e.position) {
+          ensure(audit.contains(e.actor) && audit.at(e.actor).enabled,"pilot delivery without active autonomy");
+          continue;
+        }
+      }
       const bool local_finish=e.source.value && last_local_action && last_local_action->source==e.source &&
           last_local_action->actor==e.actor && last_local_action->time==e.time && last_local_action->position==e.position;
       const bool local_offer=local_finish && local_traffic(s) && e.payload==static_cast<std::uint64_t>(IndividualBehavior::Nurse) &&

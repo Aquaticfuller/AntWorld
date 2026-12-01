@@ -172,7 +172,9 @@ private:
     class Transaction;
     std::unique_ptr<State> state_;
     RuntimeLimits limits_;
-    WorkerPilot* worker_pilot_{}; // Present only during an experimental host advance.
+    WorkerPilot* worker_pilot_{}; // Scoped to an experimental single-worker envelope.
+    [[nodiscard]] bool pilot_navigation(EntityId) const;
+    [[nodiscard]] std::optional<Cell> pilot_closed_passage() const;
     [[nodiscard]] bool pilot_controls(EntityId) const;
     [[nodiscard]] bool pilot_depart(const ScheduledEvent&, const AntState&);
     [[nodiscard]] BehaviorDecision pilot_foraging(const ScheduledEvent&, const AntState&, const LocalObservation&);
@@ -296,7 +298,8 @@ private:
                                             std::optional<std::size_t> retained_facts = {});
     static void write_checkpoint(detail::Writer&,const State&,bool frame,std::optional<std::size_t> retained_facts = {});
     static std::unique_ptr<State> decode(std::span<const std::uint8_t>, const RuntimeLimits&,
-                                         std::shared_ptr<const EventPrefix> prefix = {},bool resume = false);
+                                         std::shared_ptr<const EventPrefix> prefix = {},bool resume = false,
+                                         EntityId pilot_worker = {});
 public:
     static constexpr std::uint32_t long_term_schema_version = 9, long_term_physics_version = 11;
     static constexpr std::uint32_t allocation_schema_version = 10, allocation_physics_version = 12;

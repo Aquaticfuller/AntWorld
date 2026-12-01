@@ -71,7 +71,7 @@ bool WorldRuntime::spatially_clear(PositionM a, PositionM b, std::int32_t half) 
         return false;
     if (s.config.continuous_spatial_motion) {
         if (!inside(a,s.config) || !inside(b,s.config) ||
-            (s.surface && !surface_allows(*s.surface,s.geometry!=nullptr,a,b))) return false;
+            (s.surface && !surface_allows(*s.surface,s.geometry!=nullptr,a,b,pilot_closed_passage()))) return false;
         return !s.geometry || continuous_clear(geometry_view(s,limits_),a,b,half);
     }
     return !s.geometry ||

@@ -1,7 +1,9 @@
 #include "worker_pilot_learning.hpp"
 
+#include <algorithm>
 #include <charconv>
 #include <chrono>
+#include <cmath>
 #include <iomanip>
 #include <iostream>
 #include <stdexcept>
@@ -51,13 +53,15 @@ void manifest() {
 struct FixedPolicy {
     std::string_view kind;
     std::optional<Mlp> model;
-    explicit FixedPolicy(std::string_view source)
-        : kind(source=="rule" || source=="random" ? source : "mlp") {
+    bool navigation;
+    explicit FixedPolicy(std::string_view source,bool navigation_mode=false)
+        : kind(source=="rule" || source=="random" ? source : "mlp"), navigation(navigation_mode) {
         if (kind=="mlp") model=Mlp::load(std::string(source));
+        if (model && model->navigation!=navigation) throw std::invalid_argument("model and observation contract differ");
     }
     WorkerIntent choose(const WorkerPilotObservation& local, Rng& rng) const {
         if (model) return model->choose(local,rng);
-        return kind=="rule" ? rule(local,rng) : random_policy(local,rng);
+        return kind=="rule" ? rule(local,rng,navigation) : random_policy(local,rng);
     }
 };
 
@@ -83,6 +87,59 @@ void evaluate(Split split,const FixedPolicy& policy,Ablation ablation) {
     }
 }
 
+void evaluate_navigation(const FixedPolicy& policy) {
+    std::cout << "family,index,seed,policy,deliveries,first_delivery_ms,first_trip_moves,shortest_leg,choices,moves,reversals,"
+                 "probes,contacts,first_on_memory,first_on_return_edge,first_read_trail,closed_visits,rejections,"
+                 "scored_carbs_ug,scored_water_ug,total_energy_nj,end_ms,terminal,events,state_hash,trace_hash\n";
+    for (const auto& c:navigation_cases(false)) {
+        auto rng=policy_stream(c);
+        std::vector<Decision> decisions;
+        const auto r=run(c,[&](const auto& local){return policy.choose(local,rng);},Ablation::None,&decisions,nullptr,true);
+        const auto primed=c.familiar_out.empty() ? 0U : 1U;
+        if (r.trips.size()<primed) throw std::logic_error("navigation assay did not complete its shared preparation");
+        const auto trials=std::span(r.trips).subspan(primed);
+        const auto observations=std::span(decisions).subspan(r.familiarization_choices);
+        std::size_t moves=0,reversals=0,probes=0,contacts=0,closed_visits=0;
+        int first_memory=-1,first_return_edge=-1,first_read=-1;
+        for (const auto& d:observations) {
+            if (d.result_kind==FactKind::Rested) ++probes;
+            if (d.request.local.inspected)
+                for (const auto& side:d.request.local.relative) contacts+=side.touched_barrier;
+            if (d.result_kind!=FactKind::Moved) continue;
+            ++moves;
+            reversals+=d.intent==WorkerIntent::Back;
+            const auto slot=static_cast<unsigned>(d.intent)-static_cast<unsigned>(WorkerIntent::Forward);
+            constexpr std::array<Cell,4> deltas{{{0,1},{1,0},{0,-1},{-1,0}}};
+            const auto edge=deltas[(static_cast<unsigned>(d.request.heading)+slot)%4];
+            if (c.navigation->close_after_delivery) {
+                const auto gate=c.position(*c.navigation->close_after_delivery);
+                auto destination=d.request.position;
+                destination.x+=c.surface.cell_size_m*edge.x;
+                destination.z+=c.surface.cell_size_m*edge.z;
+                if (std::abs(destination.x-gate.x)<1e-9 && std::abs(destination.z-gate.z)<1e-9) ++closed_visits;
+            }
+            if (primed && d.request.local.at_depot && first_memory<0) {
+                const Cell target{c.depot.x+edge.x,c.depot.z+edge.z};
+                first_memory=target==c.familiar_out[1];
+                first_return_edge=target==c.familiar_back[c.familiar_back.size()-2];
+                first_read=d.request.local.relative[slot].trail>0;
+            }
+        }
+        const auto began=primed ? r.trips.front().delivered_at.milliseconds : 0;
+        const auto setup_mass=primed ? r.trips.front().amount : FoodMass{};
+        const auto shortest=feasibility(c,true).path_cells;
+        if (shortest<=0) throw std::logic_error("navigation fixture has no legal reference path");
+        std::cout << c.family << ',' << c.index << ',' << c.seed << ',' << policy.kind << ',' << trials.size() << ','
+                  << (trials.empty() ? -1 : trials.front().delivered_at.milliseconds-began) << ','
+                  << (trials.empty() ? 0 : trials.front().outbound_moves+trials.front().loaded_moves) << ','
+                  << shortest << ',' << observations.size() << ',' << moves << ',' << reversals << ',' << probes << ','
+                  << contacts << ',' << first_memory << ',' << first_return_edge << ',' << first_read << ',' << closed_visits << ','
+                  << r.rejects << ',' << r.stored.carbs_ug-setup_mass.carbs_ug << ',' << r.stored.water_ug-setup_mass.water_ug
+                  << ',' << r.paid_energy_nj << ',' << r.end_ms-began << ',' << r.terminal << ',' << r.fact_count << ','
+                  << r.state_hash << ',' << r.trace_hash << '\n';
+    }
+}
+
 const char* name(FactKind kind) {
     switch (kind) {
     case FactKind::Moved: return "moved";
@@ -103,9 +160,9 @@ void trace(const Case& c, const FixedPolicy& policy) {
     auto rng=policy_stream(c);
     std::vector<Decision> decisions;
     std::vector<WorldEvent> facts;
-    const auto r=run(c,[&](const auto& obs){return policy.choose(obs,rng);},Ablation::None,&decisions,&facts);
+    const auto r=run(c,[&](const auto& obs){return policy.choose(obs,rng);},Ablation::None,&decisions,&facts,c.navigation.has_value());
     std::cout << std::setprecision(17)
-              << "{\"contract\":1,\"policy\":\"" << policy.kind << "\",\"family\":\"" << c.family << "\",\"seed\":"
+              << "{\"contract\":" << (c.navigation ? 2 : 1) << ",\"policy\":\"" << policy.kind << "\",\"family\":\"" << c.family << "\",\"seed\":"
               << c.seed << ",\"world\":\"" << facts.front().world.str() << "\",\"width\":" << c.surface.width
               << ",\"height\":" << c.surface.height << ",\"cell_m\":" << c.surface.cell_size_m
               << ",\"origin\":[" << c.surface.origin_m.x << ',' << c.surface.origin_m.z
@@ -116,7 +173,16 @@ void trace(const Case& c, const FixedPolicy& policy) {
         const auto b=c.blocked[i];
         std::cout << (i?",":"") << '[' << b.x << ',' << b.z << ']';
     }
-    std::cout << "],\"end_ms\":" << r.end_ms << ",\"terminal\":\"" << r.terminal << "\",\"events\":[\n";
+    std::cout << ']';
+    if (c.navigation) {
+        const bool primed=!c.familiar_out.empty();
+        std::cout << ",\"familiarization_end_ms\":" << (primed ? r.trips.at(0).delivered_at.milliseconds : 0)
+                  << ",\"trails\":" << (c.trails ? "true" : "false") << ",\"closed_passage\":";
+        if (const auto gate=c.navigation->close_after_delivery) {
+            std::cout << '[' << gate->x << ',' << gate->z << "],\"gate_delivery\":" << r.trips.at(0).delivery.value;
+        } else std::cout << "null,\"gate_delivery\":0";
+    }
+    std::cout << ",\"end_ms\":" << r.end_ms << ",\"terminal\":\"" << r.terminal << "\",\"events\":[\n";
     for (std::size_t i=0;i<facts.size();++i) {
         const auto& f=facts[i];
         std::cout << (i?",":"") << "{\"id\":" << f.id.value << ",\"t\":" << f.time.milliseconds
@@ -125,7 +191,9 @@ void trace(const Case& c, const FixedPolicy& policy) {
                   << ",\"x\":" << f.position.x << ",\"y\":" << f.position.y << ",\"z\":" << f.position.z
                   << ",\"resource\":" << f.resource.value << ",\"carbs_ug\":" << f.transferred.carbs_ug
                   << ",\"water_ug\":" << f.transferred.water_ug << ",\"outcome\":" << static_cast<unsigned>(f.outcome)
-                  << ",\"payload\":" << f.payload << "}\n";
+                  << ",\"payload\":" << f.payload;
+        if (c.navigation) std::cout << ",\"deposited_units\":" << f.deposited_units;
+        std::cout << "}\n";
     }
     std::cout << "],\"decisions\":[\n";
     for (std::size_t i=0;i<decisions.size();++i) {
@@ -133,9 +201,16 @@ void trace(const Case& c, const FixedPolicy& policy) {
         std::cout << (i?",":"") << "{\"t\":" << d.request.time.milliseconds << ",\"scheduled\":" << d.request.source.value
                   << ",\"intent\":\"" << intent_name(d.intent) << "\",\"mask\":" << static_cast<unsigned>(d.request.local.legal)
                   << ",\"result\":" << d.result_fact.value << ",\"elapsed_ms\":" << d.elapsed_ms
-                  << ",\"energy_paid_nj\":" << d.energy_after_nj-d.energy_before_nj << ",\"input\":[";
-        const auto vector=features(d.request.local);
-        for (std::size_t j=0;j<vector.size();++j) std::cout << (j?",":"") << vector[j];
+                  << ",\"energy_paid_nj\":" << d.energy_after_nj-d.energy_before_nj;
+        if (c.navigation) {
+            std::cout << ",\"heading\":" << static_cast<unsigned>(d.request.heading)
+                      << ",\"position\":[" << d.request.position.x << ',' << d.request.position.z << ']'
+                      << ",\"familiarizing\":" << (d.familiarizing ? "true" : "false")
+                      << ",\"turn_ms\":" << (d.result_kind==FactKind::Moved ? worker_turn_duration(d.intent).milliseconds : 0);
+        }
+        std::cout << ",\"input\":[";
+        const auto vector=navigation_features(d.request.local);
+        for (std::size_t j=0;j<(c.navigation ? navigation_input_count : input_count);++j) std::cout << (j?",":"") << vector[j];
         std::cout << "]}\n";
     }
     std::cout << "],\"trips\":[";
@@ -170,14 +245,21 @@ int main(int argc, char** argv) {
         if (command=="gate" && argc==2) {
             validate_gate();
             std::cout << "NWP-0 physical and continuation gate: PASS\n";
+        } else if (command=="navigation-gate" && argc==2) {
+            validate_navigation();
+            std::cout << "Single-worker navigation physical and continuation gate: PASS\n";
         } else if (command=="benchmark" && argc==2) benchmark();
         else if (command=="manifest" && argc==2) manifest();
         else if (command=="train" && argc==4) train(parse_index(argv[2]),argv[3],std::cout);
+        else if (command=="navigation-train" && argc==4) train(parse_index(argv[2]),argv[3],std::cout,true);
         else if (command=="eval" && argc==5) evaluate(parse_split(argv[2]),FixedPolicy(argv[3]),parse_ablation(argv[4]));
+        else if (command=="navigation-eval" && argc==3) evaluate_navigation(FixedPolicy(argv[2],true));
         else if (command=="trace" && argc==5) trace(cases(parse_split(argv[2])).at(parse_index(argv[3])),FixedPolicy(argv[4]));
+        else if (command=="navigation-trace" && argc==4) trace(navigation_cases(false).at(parse_index(argv[2])),FixedPolicy(argv[3],true));
         else throw std::invalid_argument(
             "usage: antworld_neural_worker gate|benchmark|manifest|train <1..3> <model>|"
-            "eval <split> <rule|random|model> <full|no-memory|no-food-cue>|trace <split> <index> <rule|random|model>");
+            "eval <split> <rule|random|model> <full|no-memory|no-food-cue>|trace <split> <index> <rule|random|model>|"
+            "navigation-gate|navigation-train <1..3> <model>|navigation-eval <rule|model>|navigation-trace <index> <rule|model>");
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

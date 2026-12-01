@@ -11,6 +11,8 @@ inline constexpr SimTime deadline{120000};
 inline constexpr std::size_t max_choices=160;
 inline constexpr std::uint64_t load_ug=160;
 inline constexpr std::uint64_t initial_energy_nj=120000000;
+inline constexpr SimTime navigation_deadline{180000};
+inline constexpr std::size_t navigation_choices=240;
 
 enum class Split { Gate, Train, Development, Blind, Control };
 enum class Ablation { None, Memory, FoodCue };
@@ -25,6 +27,9 @@ struct Case {
     Cell depot, food;
     FoodMass stock;
     std::uint64_t energy_nj{initial_energy_nj};
+    std::optional<WorkerPilotNavigation> navigation{};
+    bool trails{};
+    std::vector<Cell> familiar_out{}, familiar_back{};
     [[nodiscard]] PositionM position(Cell cell) const;
 };
 
@@ -39,8 +44,10 @@ struct Decision {
     std::int64_t elapsed_ms{};
     std::uint64_t collected_ug{}, delivered_ug{};
     EventId result_fact;
+    FactKind result_kind{FactKind::Diagnostic};
+    SimTime completed_at;
     std::uint64_t energy_before_nj{}, energy_after_nj{};
-    bool rejected{}, died{};
+    bool rejected{}, died{}, familiarizing{};
 };
 
 struct Trip {
@@ -53,7 +60,7 @@ struct Trip {
 };
 
 struct Result {
-    std::size_t choices{};
+    std::size_t choices{}, familiarization_choices{};
     std::uint64_t moves{}, collects{}, rejects{}, paid_energy_nj{};
     std::int64_t end_ms{};
     bool stock_exhausted{};
@@ -67,13 +74,15 @@ struct Result {
 using Policy=std::function<WorkerIntent(const WorkerPilotObservation&)>;
 
 [[nodiscard]] std::vector<Case> cases(Split);
-[[nodiscard]] Feasibility feasibility(const Case&);
+[[nodiscard]] std::vector<Case> navigation_cases(bool training);
+[[nodiscard]] Feasibility feasibility(const Case&, bool after_closure=false);
 [[nodiscard]] WorkerPilot make_world(const Case&, RuntimeLimits={}, SimTime review_interval={1100});
-[[nodiscard]] WorkerIntent rule(const WorkerPilotObservation&, Rng&);
+[[nodiscard]] WorkerIntent rule(const WorkerPilotObservation&, Rng&, bool navigation=false);
 [[nodiscard]] WorkerIntent random_policy(const WorkerPilotObservation&, Rng&);
 [[nodiscard]] Result run(const Case&, const Policy&, Ablation=Ablation::None,
-    std::vector<Decision>* choices=nullptr, std::vector<WorldEvent>* facts=nullptr);
+    std::vector<Decision>* choices=nullptr, std::vector<WorldEvent>* facts=nullptr, bool measure_identity=false);
 void validate_gate();
+void validate_navigation();
 [[nodiscard]] std::string_view intent_name(WorkerIntent);
 [[nodiscard]] std::string_view split_name(Split);
 

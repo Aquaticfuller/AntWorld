@@ -49,22 +49,23 @@ struct SurfaceDefinition {
         const Cell cell{static_cast<std::int32_t>(x),static_cast<std::int32_t>(z)};
         return open(cell)?std::optional{cell}:std::nullopt;
     }
-    bool clear_segment(PositionM from,PositionM to) const {
+    bool clear_segment(PositionM from,PositionM to,std::optional<Cell> closed={}) const {
         const auto start=tile(from),end=tile(to);
         if (!start || !end) return false;
+        const auto available=[&](Cell cell) { return closed!=cell && open(cell); };
         const auto [x,z]=coordinates(from);
         const auto [end_x,end_z]=coordinates(to);
         const auto dx=end_x-x,dz=end_z-z;
         const auto border_x=dx==0 && x==std::floor(x);
         const auto border_z=dz==0 && z==std::floor(z);
         const auto pass=[&](Cell p) {
-            return open(p) && (!border_x || open({p.x-1,p.z})) &&
-                (!border_z || open({p.x,p.z-1})) && (!(border_x && border_z) || open({p.x-1,p.z-1}));
+            return available(p) && (!border_x || available({p.x-1,p.z})) &&
+                (!border_z || available({p.x,p.z-1})) && (!(border_x && border_z) || available({p.x-1,p.z-1}));
         };
         const auto endpoint_clear=[&](Cell cell,double px,double pz) {
             const bool bx=px==std::floor(px),bz=pz==std::floor(pz);
-            return open(cell) && (!bx || open({cell.x-1,cell.z})) &&
-                (!bz || open({cell.x,cell.z-1})) && (!(bx && bz) || open({cell.x-1,cell.z-1}));
+            return available(cell) && (!bx || available({cell.x-1,cell.z})) &&
+                (!bz || available({cell.x,cell.z-1})) && (!(bx && bz) || available({cell.x-1,cell.z-1}));
         };
         if (!endpoint_clear(*start,x,z) || !endpoint_clear(*end,end_x,end_z)) return false;
         auto at=*start;
@@ -94,14 +95,14 @@ struct SurfaceDefinition {
         return cell;
     }
 };
-inline bool surface_allows(const SurfaceDefinition& surface,bool mixed,PositionM a,PositionM b) {
+inline bool surface_allows(const SurfaceDefinition& surface,bool mixed,PositionM a,PositionM b,std::optional<Cell> closed={}) {
     const auto y=surface.config.origin_m.y;
     const auto on_plane=[&](PositionM p) {
         return std::abs(p.y-y)<=arithmetic_margin(std::max(std::abs(p.y),std::abs(y)),surface.config.cell_size_m);
     };
     if (on_plane(a)) a.y=y;
     if (on_plane(b)) b.y=y;
-    if (!mixed) return a.y==y && b.y==y && surface.clear_segment(a,b);
+    if (!mixed) return a.y==y && b.y==y && surface.clear_segment(a,b,closed);
     if (a.y<y && b.y<y) return true;
     if (b.y<a.y) std::swap(a,b);
     if (a.y<y) {

@@ -1,5 +1,6 @@
 #include "antworld/core/worker_pilot.hpp"
 #include "state.hpp"
+#include <numeric>
 
 namespace antworld {
 using namespace detail;
@@ -27,24 +28,28 @@ WorkerPilotObservation body(const AntState& ant, const PhysiologyState& p) {
 }
 } // namespace
 
-WorkerPilot::WorkerPilot(WorldRuntime&& world, AntRef worker, SimTime deadline, bool learned_route)
-    : world_(std::move(world)), worker_(worker), deadline_(deadline), learned_route_(learned_route) {
+WorkerPilot::WorkerPilot(WorldRuntime&& world, AntRef worker, SimTime deadline, bool learned_route,
+                         std::optional<WorkerPilotNavigation> navigation)
+    : world_(std::move(world)), worker_(worker), deadline_(deadline), learned_route_(learned_route), navigation_(navigation) {
     validate();
     const auto& s=*world_.state_;
     if (s.m.now!=SimTime{} || s.foragers.contains(worker.id) || !world_.at_foraging_home(*world_.query_ant(worker)))
         throw std::invalid_argument("pilot reset requires a fresh worker at its depot");
+    if (navigation_) world_.worker_pilot_=this;
 }
 
 WorkerPilot::WorkerPilot(const WorkerPilotSnapshot& snapshot)
     : world_(restore(snapshot)), worker_(snapshot.worker_), deadline_(snapshot.deadline_),
-      learned_route_(snapshot.learned_route_) {
+      learned_route_(snapshot.learned_route_), navigation_(snapshot.navigation_) {
     validate();
+    if (navigation_) world_.worker_pilot_=this;
 }
 
 WorldRuntime WorkerPilot::restore(const WorkerPilotSnapshot& snapshot) {
-    if (snapshot.contract_!=contract_version) throw std::invalid_argument("unsupported worker pilot contract");
+    if (snapshot.contract_!=(snapshot.navigation_ ? navigation_contract_version : contract_version))
+        throw std::invalid_argument("unsupported worker pilot contract");
     WorldRuntime world(snapshot.worker_.world,0);
-    world.restore(snapshot.core_);
+    world.state_=WorldRuntime::decode(snapshot.core_,world.limits_,{},false,snapshot.worker_.id);
     return world;
 }
 
@@ -57,31 +62,41 @@ void WorkerPilot::validate() const {
         !s.ecological->activity_cost || s.ecological->recruitment || s.ecological->founding_habitat ||
         !s.config.continuous_spatial_motion || s.geometry || s.care_profile || s.long_term || s.founding ||
         s.ants.size()!=1 || s.colonies.rows.size()!=1 || s.foods.rows.size()>1 ||
-        s.surface->behavior.trails_enabled || !ant || ant->caste!=Caste::Worker || !ant->carrying_capacity_ug ||
+        (!navigation_ && s.surface->behavior.trails_enabled) || !ant || ant->caste!=Caste::Worker || !ant->carrying_capacity_ug ||
         !physiology || !autonomy || (ant->alive() && (!autonomy->enabled || ant->stage!=LifeStage::Adult)) ||
         (physiology->behavior!=IndividualBehavior::Paused && physiology->behavior!=IndividualBehavior::Forage) ||
         s.m.resolution_commands || deadline_<s.m.now)
         throw std::invalid_argument("worker pilot requires a single-worker physical surface assay");
+    if (navigation_ && navigation_->close_after_delivery) {
+        const auto gate=*navigation_->close_after_delivery;
+        if (!s.surface->open(gate) || s.food_cells.contains(gate) ||
+            s.surface->tile(s.colonies.rows[s.colonies.index.at(ant->colony)].nest_position)==gate ||
+            (s.m.foraging.deliveries && s.surface->tile(ant->position)==gate))
+            throw std::invalid_argument("pilot gate must be an open access cell outside the depot and source");
+    }
 }
 
 WorkerPilotSnapshot WorkerPilot::snapshot() const {
     WorkerPilotSnapshot result;
+    result.contract_=navigation_ ? navigation_contract_version : contract_version;
     result.worker_=worker_;
     result.deadline_=deadline_;
     result.learned_route_=learned_route_;
+    result.navigation_=navigation_;
     result.core_=world_.checkpoint();
     return result;
 }
 
 void WorkerPilot::advance(SimTime time) {
+    const auto previous=world_.worker_pilot_;
     world_.worker_pilot_=this;
     try {
         world_.advance_to(time);
     } catch (...) {
-        world_.worker_pilot_=nullptr;
+        world_.worker_pilot_=previous;
         throw;
     }
-    world_.worker_pilot_=nullptr;
+    world_.worker_pilot_=previous;
 }
 
 std::optional<WorkerPilotRequest> WorkerPilot::next(std::uint64_t stop_after_deliveries) {
@@ -132,6 +147,16 @@ bool WorldRuntime::pilot_controls(EntityId id) const {
     return worker_pilot_ && worker_pilot_->worker_.id==id;
 }
 
+bool WorldRuntime::pilot_navigation(EntityId id) const {
+    return pilot_controls(id) && worker_pilot_->navigation_.has_value();
+}
+
+std::optional<Cell> WorldRuntime::pilot_closed_passage() const {
+    if (worker_pilot_ && worker_pilot_->navigation_ && state_->m.foraging.deliveries)
+        return worker_pilot_->navigation_->close_after_delivery;
+    return {};
+}
+
 bool WorldRuntime::pilot_depart(const ScheduledEvent& wake, const AntState& ant) {
     const auto& s=*state_;
     auto local=body(ant,*query_physiology({s.world,ant.id}));
@@ -163,6 +188,8 @@ BehaviorDecision WorldRuntime::pilot_foraging(const ScheduledEvent& wake, const 
     const auto& f=s.foragers.at(ant.id);
     const auto& config=s.surface->behavior;
     auto local=body(ant,*query_physiology({s.world,ant.id}));
+    const bool navigation=pilot_navigation(ant.id);
+    local.inspected=navigation && f.mode==BehaviorMode::Rest;
     const bool loaded=ant.carried_food.total_ug()!=0;
     local.at_depot=cues.current==f.path[0] && at_foraging_home(ant);
     const auto path_end=f.path.begin()+f.path_size;
@@ -176,6 +203,8 @@ BehaviorDecision WorldRuntime::pilot_foraging(const ScheduledEvent& wake, const 
         const auto& step=cues.steps[i];
         const auto slot=(static_cast<unsigned>(step.direction)+4-heading)%4;
         auto& side=local.relative[slot];
+        if (navigation && (slot==0 || local.inspected))
+            side.trail=static_cast<float>(step.trail_units/config.trail_cap_units);
         side.visited=std::find(f.path.begin(),path_end,step.cell)!=path_end;
         side.clear=side.visited || f.path_size<config.route_capacity;
         side.home_trace=f.path_size>1 && step.cell==f.path[f.path_size-2];
@@ -183,6 +212,21 @@ BehaviorDecision WorldRuntime::pilot_foraging(const ScheduledEvent& wake, const 
         if (side.clear) {
             relative[slot]=&step;
             local.legal|=bit(static_cast<WorkerIntent>(static_cast<unsigned>(WorkerIntent::Forward)+slot));
+        }
+    }
+    if (navigation && remembered_next) {
+        const auto edge=direction(cues.current,*(remembered+1));
+        if (edge!=Direction::None) local.relative[(static_cast<unsigned>(edge)+4-heading)%4].learned_route=true;
+    }
+    if (local.inspected) {
+        for (unsigned slot=0;slot<local.relative.size();++slot) {
+            const auto next=neighbor(cues.current,static_cast<Direction>((slot+heading)%4));
+            const auto center=s.surface->center(next);
+            // A paid sweep reaches the neighboring cell face. This is a
+            // flat fixture contact proxy with no articulated antenna anatomy.
+            const PositionM reach{std::midpoint(ant.position.x,center.x), ant.position.y,
+                                  std::midpoint(ant.position.z,center.z)};
+            local.relative[slot].touched_barrier=!spatially_clear(ant.position,reach,body_half(ant.id));
         }
     }
     const FoodCue* contact=nullptr;
@@ -201,8 +245,10 @@ BehaviorDecision WorldRuntime::pilot_foraging(const ScheduledEvent& wake, const 
     local.at_food=contact!=nullptr;
     if (!loaded && contact) local.legal|=bit(WorkerIntent::Collect);
     if (loaded && local.at_depot) local.legal|=bit(WorkerIntent::Deliver);
+    if (local.inspected && local.legal!=bit(WorkerIntent::Wait))
+        local.legal=static_cast<std::uint8_t>(local.legal & ~bit(WorkerIntent::Wait));
 
-    const auto intent=worker_pilot_->choose({s.m.now,wake.id,ant.position,local});
+    const auto intent=worker_pilot_->choose({s.m.now,wake.id,ant.position,local,navigation ? f.heading : Direction::None});
     BehaviorDecision result;
     if (intent==WorkerIntent::Collect) {
         result.action=ActionKind::CollectFood;

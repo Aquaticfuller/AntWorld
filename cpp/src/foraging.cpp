@@ -1,4 +1,5 @@
 #include "state.hpp"
+#include "antworld/core/worker_pilot.hpp"
 #include "anatomy.hpp"
 #include "behavior_rng.hpp"
 #include "care_internal.hpp"
@@ -675,6 +676,15 @@ void WorldRuntime::resolve_wakes(Transaction& tx, const std::vector<ScheduledEve
             if (!std::isfinite(travel_ms) || travel_ms>=static_cast<double>(INT64_MAX))
                 throw std::overflow_error("spatial travel exceeds the simulation clock");
             duration.milliseconds=std::max(duration.milliseconds,static_cast<std::int64_t>(travel_ms));
+        }
+        if (pilot_navigation(ant.id)) {
+            if (r.decision.action==ActionKind::Rest) duration=worker_probe_duration;
+            if (r.decision.action==ActionKind::Move) {
+                const auto edge=direction(r.local.current,r.decision.destination);
+                const auto relative=(static_cast<unsigned>(edge)+4-static_cast<unsigned>(f.heading))%4;
+                const auto turn=worker_turn_duration(static_cast<WorkerIntent>(static_cast<unsigned>(WorkerIntent::Forward)+relative));
+                if (turn.milliseconds) duration=later(duration,turn);
+            }
         }
         action.key={later(s.m.now,duration),Phase::Resolution,0,0,0};
         switch (r.decision.action) {

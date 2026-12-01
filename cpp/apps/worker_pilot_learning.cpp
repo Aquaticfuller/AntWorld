@@ -23,6 +23,7 @@ constexpr double learning_rate=.00075;
 constexpr double evaluation_temperature=.8;
 constexpr std::array<std::uint64_t,3> initializations{402101,702203,902309};
 constexpr auto model_signature="antworld-worker-pilot-mlp-v1";
+constexpr auto navigation_signature="antworld-worker-navigation-mlp-v2";
 constexpr std::size_t value_output=worker_intent_count;
 
 struct Inference {
@@ -31,7 +32,7 @@ struct Inference {
     double value{};
 };
 struct Experience {
-    Features input;
+    NavigationFeatures input;
     std::uint8_t legal{};
     WorkerIntent intent{};
     double old_log_probability{}, old_value{}, target_value{}, advantage{};
@@ -43,16 +44,16 @@ double unit(Rng& rng) {
 
 template<class Function>
 void parameters(Mlp& model, Function visit) {
-    for (auto& row:model.input) for (auto& value:row) visit(value);
+    for (std::size_t i=0;i<model.inputs();++i) for (auto& value:model.input[i]) visit(value);
     for (auto& value:model.hidden_bias) visit(value);
     for (auto& row:model.output) for (auto& value:row) visit(value);
     for (auto& value:model.out_bias) visit(value);
 }
 
-Inference infer(const Mlp& model, const Features& observation, std::uint8_t legal, double temperature=1.) {
+Inference infer(const Mlp& model, const NavigationFeatures& observation, std::uint8_t legal, double temperature=1.) {
     Inference result;
     result.hidden=model.hidden_bias;
-    for (std::size_t j=0;j<input_count;++j) {
+    for (std::size_t j=0;j<model.inputs();++j) {
         const auto feature=observation[j];
         if (feature==0) continue;
         for (std::size_t i=0;i<hidden_count;++i) result.hidden[i]+=feature*model.input[j][i];
@@ -149,12 +150,12 @@ void accumulate(Mlp& gradient, const Mlp& model, const Experience& e) {
         }
         const auto hidden_delta=hidden_derivative*(1.-h*h);
         gradient.hidden_bias[i]+=hidden_delta;
-        for (std::size_t j=0;j<input_count;++j) gradient.input[j][i]+=e.input[j]*hidden_delta;
+        for (std::size_t j=0;j<model.inputs();++j) gradient.input[j][i]+=e.input[j]*hidden_delta;
     }
 }
 
 struct Optimizer {
-    static constexpr auto count=hidden_count*(input_count+worker_intent_count+2)+worker_intent_count+1;
+    static constexpr auto count=hidden_count*(navigation_input_count+worker_intent_count+2)+worker_intent_count+1;
     std::array<double,count> mean{}, variance{};
     double beta_product{1.}, variance_product{1.};
 
@@ -196,6 +197,7 @@ void fit(Mlp& model, Optimizer& optimizer, std::vector<Experience>& data, Rng& r
         for (std::size_t i=0;i<order.size();i+=batch_size) {
             const auto end=std::min(i+batch_size,order.size());
             Mlp gradient{};
+            gradient.navigation=model.navigation;
             for (auto j=i;j<end;++j) accumulate(gradient,model,data[order[j]]);
             optimizer.update(model,gradient,end-i);
         }
@@ -222,10 +224,23 @@ Features features(const WorkerPilotObservation& local) {
     return result;
 }
 
+NavigationFeatures navigation_features(const WorkerPilotObservation& local) {
+    NavigationFeatures result{};
+    const auto base=features(local);
+    std::copy(base.begin(),base.end(),result.begin());
+    auto i=base.size();
+    result[i++]=local.inspected;
+    for (const auto& side:local.relative) {
+        result[i++]=side.trail;
+        result[i++]=side.touched_barrier;
+    }
+    return result;
+}
+
 void Mlp::save(const std::filesystem::path& path) const {
     std::ofstream file(path,std::ios::binary);
     if (!file) throw std::runtime_error("cannot create worker pilot weights");
-    file << model_signature << ' ' << input_count << ' ' << hidden_count << ' ' << worker_intent_count << '\n'
+    file << (navigation ? navigation_signature : model_signature) << ' ' << inputs() << ' ' << hidden_count << ' ' << worker_intent_count << '\n'
          << std::setprecision(std::numeric_limits<double>::max_digits10);
     auto values=*this;
     parameters(values,[&](double value){file << value << '\n';});
@@ -236,10 +251,12 @@ Mlp Mlp::load(const std::filesystem::path& path) {
     std::ifstream file(path,std::ios::binary);
     std::string signature;
     std::size_t input_size{}, hidden_size{}, actions{};
-    if (!(file>>signature>>input_size>>hidden_size>>actions) || signature!=model_signature ||
-        input_size!=input_count || hidden_size!=hidden_count || actions!=worker_intent_count)
-        throw std::invalid_argument("incompatible worker pilot model");
     Mlp result{};
+    if (!(file>>signature>>input_size>>hidden_size>>actions) || (signature!=navigation_signature && signature!=model_signature))
+        throw std::invalid_argument("incompatible worker pilot signature");
+    result.navigation=signature==navigation_signature;
+    if (input_size!=result.inputs() || hidden_size!=hidden_count || actions!=worker_intent_count)
+        throw std::invalid_argument("incompatible worker pilot model dimensions");
     parameters(result,[&](auto& value) {
         if (!(file>>value) || !std::isfinite(value) || std::abs(value)>64.)
             throw std::invalid_argument("invalid worker pilot weight");
@@ -249,29 +266,31 @@ Mlp Mlp::load(const std::filesystem::path& path) {
 }
 
 WorkerIntent Mlp::choose(const WorkerPilotObservation& local, Rng& rng) const {
-    return sample(infer(*this,features(local),local.legal,evaluation_temperature),rng);
+    return sample(infer(*this,navigation_features(local),local.legal,evaluation_temperature),rng);
 }
 
-void train(unsigned initialization, const std::filesystem::path& model_path, std::ostream& progress) {
+void train(unsigned initialization, const std::filesystem::path& model_path, std::ostream& progress, bool navigation) {
     if (!initialization || initialization>initializations.size())
         throw std::invalid_argument("initialization must be 1, 2, or 3");
-    validate_gate();
-    const auto worlds=cases(Split::Train);
+    if (navigation) validate_navigation();
+    else validate_gate();
+    const auto worlds=navigation ? navigation_cases(true) : cases(Split::Train);
     const auto easy=static_cast<std::size_t>(std::count_if(worlds.begin(),worlds.end(),
-        [](const Case& i){return i.family=="open";}));
+        [navigation](const Case& i){return i.family==(navigation ? "fresh" : "open");}));
     const auto seed=initializations[initialization-1];
     Rng weights(seed);
     Rng sampling(seed^UINT64_C(0x87aa19c35c118bf5));
     Rng world_order(seed^UINT64_C(0xd609fbbb1ee562ed));
     Rng minibatches(seed^UINT64_C(0x2ef9262da77f086b));
     Mlp policy{};
-    for (auto& row:policy.input) for (auto& value:row) value=.25*(2.*unit(weights)-1.);
+    policy.navigation=navigation;
+    for (std::size_t i=0;i<policy.inputs();++i) for (auto& value:policy.input[i]) value=.25*(2.*unit(weights)-1.);
     for (auto& row:policy.output) for (auto& value:row) value=.05*(2.*unit(weights)-1.);
     Optimizer optimizer;
     progress << "update,initialization,episodes,choices,first,three,delivered_ug,mean_base_return\n";
     for (std::size_t update=0;update<updates;++update) {
         std::vector<Experience> data;
-        data.reserve(episodes_per_update*max_choices);
+        data.reserve(episodes_per_update*(navigation ? navigation_choices : max_choices));
         std::size_t first=0, three=0;
         std::uint64_t delivered=0;
         double returns=0;
@@ -281,7 +300,7 @@ void train(unsigned initialization, const std::filesystem::path& model_path, std
             std::vector<Decision> outcomes;
             auto select=[&](const WorkerPilotObservation& local) {
                 Experience stored;
-                stored.input=features(local);
+                stored.input=navigation_features(local);
                 stored.legal=local.legal;
                 const auto guess=infer(policy,stored.input,stored.legal);
                 stored.intent=sample(guess,sampling);
@@ -291,12 +310,14 @@ void train(unsigned initialization, const std::filesystem::path& model_path, std
                 return stored.intent;
             };
             const auto result=run(input,select,Ablation::None,&outcomes);
-            if (data.size()-start!=outcomes.size() || outcomes.empty())
+            const auto paid_choices=std::span(outcomes).subspan(result.familiarization_choices);
+            if (data.size()-start!=paid_choices.size() || paid_choices.empty())
                 throw std::logic_error("pilot trajectory and native outcomes disagree");
-            returns+=complete_experience(std::span(data).subspan(start),outcomes);
-            first+=!result.trips.empty();
-            three+=result.trips.size()==3;
-            delivered+=result.stored.total_ug();
+            returns+=complete_experience(std::span(data).subspan(start),paid_choices);
+            const auto training_trips=std::span(result.trips).subspan(input.familiar_out.empty() ? 0 : 1);
+            first+=!training_trips.empty();
+            three+=training_trips.size()==3;
+            for (const auto& trip:training_trips) delivered+=trip.amount.total_ug();
         }
         fit(policy,optimizer,data,minibatches);
         progress << update+1 << ',' << initialization << ',' << episodes_per_update << ',' << data.size() << ','
