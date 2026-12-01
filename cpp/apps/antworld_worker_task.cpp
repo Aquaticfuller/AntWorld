@@ -185,12 +185,13 @@ int main(int argc, char** argv) {
         } else if (command == "renewal-gate" && argc == 2) {
             validate_renewal();
             std::cout << "Repeated hydration, legal route, intervention and native continuation: PASS\n";
-        } else if (command == "renewal-train" && (argc == 4 || argc == 5)) {
+        } else if (command == "renewal-train" && argc >= 4 && argc <= 6) {
             const std::string_view reward = argv[3];
-            const auto rounds = argc == 5 ? parse_seed(argv[4]) : 6000;
+            const auto rounds = argc >= 5 ? parse_seed(argv[4]) : 6000;
+            if (argc == 6 && std::string_view(argv[5]) != "varied") throw std::invalid_argument("invalid training layout set");
             if ((reward != "old" && reward != "new") || rounds < 1 || rounds > 15000)
                 throw std::invalid_argument("invalid renewal reward or training budget");
-            train_renewal(argv[2], std::cout, reward == "old", static_cast<std::size_t>(rounds));
+            train_renewal(argv[2], std::cout, reward == "old", static_cast<std::size_t>(rounds), argc == 6);
         } else if ((command == "eval" || command == "renewal-eval" || command == "renewal-probe") && (argc == 4 || argc == 5)) {
             const std::string_view split = argv[2];
             if (split != "development" && split != "blind") throw std::invalid_argument("invalid assessment split");
@@ -211,7 +212,7 @@ int main(int argc, char** argv) {
         } else {
             throw std::invalid_argument("usage: antworld_worker_task gate [weights] | train <weights> [assisted] | "
                 "[renewal-]eval <development|blind> <rule|rnn|reset> [weights] | [renewal-]trace <condition> <seed> <rule|rnn|reset> [weights] | "
-                "renewal-gate | renewal-train <new-directory> <old|new> [rounds] | renewal-probe <development|blind> <rule|rnn> [weights]");
+                "renewal-gate | renewal-train <new-directory> <old|new> [rounds [varied]] | renewal-probe <development|blind> <rule|rnn> [weights]");
         }
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

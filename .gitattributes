@@ -35,4 +35,4 @@ experiments/r0/diagnostics/** -text whitespace=blank-at-eol,blank-at-eof,space-b
 experiments/r0_r1/diagnostics/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 experiments/r0_r1/receipts/** -text whitespace=-blank-at-eol,-blank-at-eof,space-before-tab,cr-at-eol
 # Preserve native stdout from the Windows training runs covered by their receipts.
-research/neural_worker/renewal/evidence/*/training.csv -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+research/neural_worker/renewal/**/training.csv -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

@@ -62,7 +62,7 @@ struct Fixture {
     [[nodiscard]] bool has_brood() const { return condition != Condition::BroodAbsent; }
 };
 
-[[nodiscard]] std::vector<Fixture> cases(Split, AssayMode = AssayMode::Original);
+[[nodiscard]] std::vector<Fixture> cases(Split, AssayMode = AssayMode::Original, bool varied_training = false);
 
 struct Step {
     SimTime at, end;

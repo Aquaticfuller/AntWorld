@@ -1,4 +1,5 @@
 #include "worker_task_assay.hpp"
+#include "antworld/core/rng.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -40,12 +41,30 @@ double fraction(std::uint64_t value, std::uint64_t capacity) {
     return static_cast<double>(std::min(value, capacity)) / static_cast<double>(capacity);
 }
 
-Fixture fixture(Split split, Condition family, std::uint64_t seed) {
+Fixture fixture(Split split, Condition family, std::uint64_t seed, bool varied_training = false) {
     const bool variety = ((seed/8) & 1U) != 0;
     Fixture result{split, family, seed, {{{4,4}, {5,4}, {4,6}, {6,5}}}, {4,1}, {2,5},
         {{3,1}, {5,1}, {4,0}}};
     switch (split) {
     case Split::Train:
+        if (varied_training) {
+            constexpr std::array queens{Cell{5,4}, Cell{5,5}, Cell{6,4}, Cell{5,3}};
+            constexpr std::array brood{Cell{3,6}, Cell{4,6}, Cell{5,6}, Cell{6,3}, Cell{5,7}, Cell{6,5}};
+            constexpr std::array workers{Cell{6,6}, Cell{7,5}, Cell{7,4}, Cell{7,6}, Cell{6,2}};
+            constexpr std::array food{Cell{1,4}, Cell{2,3}, Cell{2,4}, Cell{2,5}, Cell{3,2}, Cell{3,7},
+                                      Cell{2,6}, Cell{1,5}, Cell{2,2}, Cell{2,7}};
+            constexpr std::array stones{Cell{2,3}, Cell{5,2}, Cell{4,7}, Cell{3,5}, Cell{2,5}, Cell{3,3}, Cell{6,7}};
+            Rng rng(seed ^ 0x766172696564ULL);
+            const auto draw = [&](const auto& cells) { return cells[rng.next()%cells.size()]; };
+            result.ants[1] = draw(queens);
+            result.ants[2] = draw(brood);
+            result.ants[3] = draw(workers);
+            result.food = draw(food);
+            for (const auto stone : stones) {
+                if (rng.next()%3 == 0 && stone != result.food) result.walls.push_back(stone);
+            }
+            break;
+        }
         result.food = variety ? Cell{2,4} : Cell{2,5};
         result.ants[2] = variety ? Cell{3,6} : Cell{4,6};
         result.walls.push_back({2, 3});
@@ -534,15 +553,17 @@ Features features(const Observation& o) {
     return values;
 }
 
-std::vector<Fixture> cases(Split split, AssayMode mode) {
+std::vector<Fixture> cases(Split split, AssayMode mode, bool varied_training) {
+    if (varied_training && (split != Split::Train || mode != AssayMode::Renewal))
+        throw std::invalid_argument("varied layouts are training-only");
     const auto old_seed = split == Split::Train ? 61000U : split == Split::Development ? 62000U : 63000U;
     const auto old_count = split == Split::Train ? 64U : split == Split::Development ? 16U : 24U;
-    const auto seed = old_seed + (mode == AssayMode::Original ? 0U : 3000U);
-    const auto count = mode == AssayMode::Original ? old_count : split == Split::Development ? 64U : 128U;
+    const auto seed = varied_training ? 64200U : old_seed + (mode == AssayMode::Original ? 0U : 3000U);
+    const auto count = varied_training ? 512U : mode == AssayMode::Original ? old_count : split == Split::Development ? 64U : 128U;
     std::vector<Fixture> result;
     result.reserve(families.size()*count);
     for (const auto condition : families)
-        for (std::uint64_t i=0; i<count; ++i) result.push_back(fixture(split, condition, seed+i));
+        for (std::uint64_t i=0; i<count; ++i) result.push_back(fixture(split, condition, seed+i, varied_training));
     return result;
 }
 

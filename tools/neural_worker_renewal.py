@@ -16,7 +16,7 @@ from .neural_worker_tasks import TASKS, THRESHOLDS, paired_difference, verify_wi
 
 
 DEFAULT = ROOT / "research" / "neural_worker" / "renewal" / "evidence"
-ROUNDS = 6000
+ROUNDS = {"standard": 6000, "varied": 8000}
 EPISODES_PER_ROUND = 32
 FITS = ("old", "new")
 ARMS = ("rule", *FITS)
@@ -32,7 +32,8 @@ def git_value(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
 
-def train(binary, target, reward, compiler):
+def train(binary, target, reward, compiler, suite):
+    rounds = ROUNDS[suite]
     folder = target / reward
     folder.mkdir(parents=True)
     checkpoints = folder / "checkpoints"
@@ -40,18 +41,20 @@ def train(binary, target, reward, compiler):
     code = git_value("rev-parse", "HEAD")
     started = time.perf_counter()
     with log.open("wb") as stream:
-        subprocess.run([str(binary), "renewal-train", str(checkpoints), reward, str(ROUNDS)],
-                       stdout=stream, check=True, cwd=ROOT)
+        command = [str(binary), "renewal-train", str(checkpoints), reward, str(rounds)]
+        if suite == "varied":
+            command.append(suite)
+        subprocess.run(command, stdout=stream, check=True, cwd=ROOT)
     elapsed = time.perf_counter() - started
     with log.open(encoding="ascii", newline="") as stream:
         rows = list(csv.DictReader(stream))
-    require([int(row["update"]) for row in rows] == list(range(1, ROUNDS+1)), "Incomplete training log")
+    require([int(row["update"]) for row in rows] == list(range(1, rounds+1)), "Incomplete training log")
     require(all(int(row["episodes"]) == EPISODES_PER_ROUND for row in rows), "Incomplete training batch")
     record = {"reward": reward, "code": code, "binary_sha256": digest(binary), "compiler": compiler,
-              "platform": platform.platform(), "log_sha256": digest(log), "rounds": ROUNDS,
-              "episodes": ROUNDS*EPISODES_PER_ROUND, "decisions": sum(int(row["decisions"]) for row in rows),
+              "platform": platform.platform(), "log_sha256": digest(log), "rounds": rounds, "suite": suite,
+              "episodes": rounds*EPISODES_PER_ROUND, "decisions": sum(int(row["decisions"]) for row in rows),
               "seed": 614297, "rule_guidance": False, "wall_seconds": round(elapsed, 3),
-              "checkpoints": {str(at): digest(checkpoints / f"{at}.weights") for at in range(0, ROUNDS+1, 500)}}
+              "checkpoints": {str(at): digest(checkpoints / f"{at}.weights") for at in range(0, rounds+1, 500)}}
     write_json(folder / "training.json", record)
     print(json.dumps(record), flush=True)
 
@@ -59,10 +62,11 @@ def train(binary, target, reward, compiler):
 def training_record(target, arm):
     folder = target / arm
     record = read_json(folder / "training.json")
-    require(record["reward"] == arm and record["rounds"] == ROUNDS and not record["rule_guidance"] and
-            record["episodes"] == ROUNDS*EPISODES_PER_ROUND, "Training budget or arm differs")
+    rounds = ROUNDS[record.get("suite", "standard")]
+    require(record["reward"] == arm and record["rounds"] == rounds and not record["rule_guidance"] and
+            record["episodes"] == rounds*EPISODES_PER_ROUND, "Training budget or arm differs")
     require(digest(folder / "training.csv") == record["log_sha256"], "Training log hash differs")
-    require(set(map(int, record["checkpoints"])) == set(range(0, ROUNDS+1, 500)), "Checkpoints missing")
+    require(set(map(int, record["checkpoints"])) == set(range(0, rounds+1, 500)), "Checkpoints missing")
     for update, sha in record["checkpoints"].items():
         require(digest(folder / "checkpoints" / f"{update}.weights") == sha, "Checkpoint hash differs")
     return record
@@ -103,11 +107,11 @@ def ranking(entries, arm, update):
     return min(passes), sum(passes), sum(int(r["survived"]) for r in block), -update
 
 
-def measure_checkpoints(binary, training, inference):
+def measure_checkpoints(binary, training, inference, rounds):
     entries = []
     selected = {}
     for arm in ARMS:
-        snapshots = list(range(0, ROUNDS+1, 500)) if arm in FITS else [-1]
+        snapshots = list(range(0, rounds+1, 500)) if arm in FITS else [-1]
         for update in snapshots:
             model = training / arm / "checkpoints" / f"{update}.weights"
             rows = evaluate(binary, "development", arm, model, inference=inference)
@@ -133,9 +137,10 @@ def develop(binary, training, target):
     records = {arm: training_record(training, arm) for arm in FITS}
     binary_hash = digest(binary)
     require({record["binary_sha256"] for record in records.values()} == {binary_hash} and
+            len({record["rounds"] for record in records.values()}) == 1 and
             len({record["code"] for record in records.values()}) == 1 and
             records["old"]["checkpoints"]["0"] == records["new"]["checkpoints"]["0"], "Unpaired fit identity")
-    entries, selected = measure_checkpoints(binary, training, "greedy")
+    entries, selected = measure_checkpoints(binary, training, "greedy", records["old"]["rounds"])
     target.mkdir(parents=True)
     for arm in FITS:
         shutil.copytree(training / arm, target / arm)
@@ -163,7 +168,7 @@ def develop_sampled(binary, target):
     frozen = validate_freeze(target)
     assess_path = target / "assessment.json"
     require(not assess_path.exists() and not (target / "paired.csv").exists(), "Assessment already frozen or opened")
-    entries, selected = measure_checkpoints(binary, target, "sampled")
+    entries, selected = measure_checkpoints(binary, target, "sampled", training_record(target, "new")["rounds"])
     with (target / "development.csv").open(encoding="ascii", newline="") as stream:
         greedy = list(csv.DictReader(stream))
     greedy_count = ranking(greedy, "new", frozen["selected_updates"]["new"]["final"])[0]
@@ -478,6 +483,7 @@ def main():
     parser.add_argument("--target", type=Path, default=DEFAULT)
     parser.add_argument("--training", type=Path)
     parser.add_argument("--reward", choices=FITS)
+    parser.add_argument("--suite", choices=tuple(ROUNDS), default="standard")
     parser.add_argument("--compiler", default="recorded local compiler")
     args = parser.parse_args()
     binary = args.binary.resolve(strict=True) if args.binary else None
@@ -487,7 +493,7 @@ def main():
     if args.command == "train":
         if not args.reward or target == DEFAULT:
             parser.error("--reward and an explicit scratch --target are required for training")
-        train(binary, target, args.reward, args.compiler)
+        train(binary, target, args.reward, args.compiler, args.suite)
     elif args.command == "develop":
         if not args.training:
             parser.error("--training is required to freeze development checkpoints")

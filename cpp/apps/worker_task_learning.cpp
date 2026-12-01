@@ -299,12 +299,12 @@ void train(const std::filesystem::path& path, std::ostream& log, bool assisted) 
     model.save(path);
 }
 
-void train_renewal(const std::filesystem::path& folder, std::ostream& log, bool old_reward, std::size_t rounds) {
+void train_renewal(const std::filesystem::path& folder, std::ostream& log, bool old_reward, std::size_t rounds, bool varied) {
     constexpr std::size_t batch = 32, save_every = 500;
     auto model = Model::initialized(training_seed);
     Rng action_seeds(training_seed ^ 0x192e561ff3952b68ULL), layouts(training_seed ^ 0x28f424ec85c3213aULL);
     Optimizer optimizer;
-    const auto fixtures = cases(Split::Train, AssayMode::Renewal);
+    const auto fixtures = cases(Split::Train, AssayMode::Renewal, varied);
     const auto group = fixtures.size()/4;
     const auto save = [&](std::size_t update) { model.save(folder / (std::to_string(update)+".weights")); };
     if (std::filesystem::exists(folder / "0.weights")) throw std::invalid_argument("choose an unused checkpoint folder");
