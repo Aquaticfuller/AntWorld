@@ -1,0 +1,29 @@
+{
+  "identical": {
+    "156": {
+      "end_ms": 19450800000,
+      "fact_sha256": "3ba2dd17fc7dd39c99d3fda58a9484d57cd121ed85c37934b323cd51d79357e8",
+      "frame_sha256": "2b5a19f416e81b251eb87fbe0dfb40c68987ddc0421491230bbc2e8af6a3e6b7",
+      "input_cut_sha256": "1dcdb9aa772473057fdcb410b0e911009623ac428d4a1fa45d6d09f4062e1ed2",
+      "new_facts": 2906,
+      "physics": 156,
+      "resume_sha256": "d2e51d33e4c46189a76e04b108c9fd2e99cfe9e4568bde05384aa42ae18e64c1",
+      "schema": 149,
+      "start_ms": 19440000000
+    },
+    "157": {
+      "end_ms": 19450800000,
+      "fact_sha256": "d0780fbe087dc14af12fbc7b8861d2228922b78c27cee0148cfca121ea24d35a",
+      "frame_sha256": "cc1a2bd798cde654a1c5e5f3c6e62a0b281b2c805fab7822b88dcbe6f2c5823b",
+      "input_cut_sha256": "e70dbaa2bf8bd26c9f9fdac3156252d5a4c7356f7a441c66af51757f440d7f90",
+      "new_facts": 5603,
+      "physics": 157,
+      "resume_sha256": "8e7a82a35502d8f186a97a5c46a12fe2d39fb38b11115e983dce90f672546c38",
+      "schema": 150,
+      "start_ms": 19440000000
+    }
+  },
+  "input_sha256": "1dcdb9aa772473057fdcb410b0e911009623ac428d4a1fa45d6d09f4062e1ed2",
+  "original_binary_sha256": "ecee357bcfda9fa4f5648e11672c14edec802b91da1ff9bbd73d4f499f063738",
+  "pilot_build_binary_sha256": "6d54ceb94ccf05bdc00b970a8e01097809bff37d4794c2060cd22bfe31c7fe77"
+}

@@ -8,7 +8,9 @@ From the repository root with Python 3.11 or later, start the local read-only fi
 python -B -m http.server 8765 --bind 127.0.0.1 --directory research/neural_worker
 ```
 
-Open the recorded replay on localhost. The two panels use the same input, world seed 30000, and shared time slider. Play, advance to the next recorded action, or seek to the end. The Rule has two paid deliveries in this case. MLP initialization 1 has three. The blocked control has zero. The display advances through committed positions and transactions. [Open replay](http://127.0.0.1:8765/replay.html) · [Preview](evidence/replay-pair.png).
+Open the [local navigation replay](http://127.0.0.1:8765/replay.html?case=closure) to compare the controllers after a known passage closes. The scenario menu offers trail and route memory in conflict, a same-heading unmarked control, and a narrow opening. The cue table shows the trail sample, remembered edge and contact after a paid scan. See the [follow-up protocol](navigation/PROTOCOL.md) and [results](navigation/RESULTS.md).
+
+The [original replay](http://127.0.0.1:8765/replay.html?case=original) shows the two initial policies at seed 30000. Local Rule delivers twice, and the original primary MLP delivers three times. The original blocked control has zero deliveries. The [preview](evidence/replay-pair.png) shows the original comparison.
 
 For offline use, open `replay.html` as a local file and select one or both `evidence/trace-blind-0-*.json` files. Reload with `evidence/trace-control-0-mlp-1.json` to observe the blocked source. No Unity, package installation, network service outside localhost, or weight loading in OP0 is required.
 

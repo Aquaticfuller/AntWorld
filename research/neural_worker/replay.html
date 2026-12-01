@@ -4,204 +4,75 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AntWorld · Single-worker replay</title>
 <style>
-  :root { color-scheme: dark; color: #ebede4; background: #18211e; font: 16px system-ui, sans-serif; }
-  body { max-width: 1050px; margin: 0 auto; padding: 2rem 1.25rem; }
-  h1 { font: 2.8rem Georgia, serif; margin: .3rem 0 1rem; }
-  p { line-height: 1.5; color: #bfc9c1; }
-  button, select, .file-pick { font: inherit; color: inherit; padding: .35rem .65rem; background: #34453d; border: 1px solid #718474; border-radius: 5px; }
+  :root { color-scheme: dark; color: #ebede4; background: #16221e; font: 16px system-ui, sans-serif; }
+  body { max-width: 1010px; margin: auto; padding: 1.4rem 1.2rem 2rem; }
+  h1 { font: clamp(2rem,6vw,3rem) Georgia, serif; margin: .35rem 0 .6rem; }
+  p { line-height: 1.5; color: #bcc9c0; }
+  header p { max-width: 65ch; margin: 0 0 1.15rem; }
+  button, select, .file-pick { font: inherit; color: inherit; padding: .34rem .65rem; background: #2d4238; border: 1px solid #6b8475; border-radius: 5px; }
   .file-pick { cursor: pointer; }
   .file-pick input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
   button:disabled { opacity: .5; }
-  button:hover:enabled, .file-pick:hover { background: #455f50; }
-  :focus-visible, .file-pick:focus-within { outline: 2px solid #f7c877; outline-offset: 4px; }
-  .controls { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
-  #clock { font-variant-numeric: tabular-nums; min-width: 5.8rem; }
-  #time { width: 100%; margin: 1rem 0; accent-color: #f7c877; }
-  #boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: 1rem; }
-  section { padding: 1rem; border: 1px solid #506459; border-radius: 12px; background: #24312a; }
-  section h2 { margin: .2rem 0; font-size: 1.2rem; }
-  canvas { display: block; width: 100%; max-width: 510px; height: auto; margin: .8rem auto; border-radius: 6px; }
-  .gold { color: #f7c877; } .green { color: #b7d8a3; } .rock { color: #a6acb9; }
-  [role=status] { color: #f5d7aa; min-height: 1.5rem; }
-  footer { color: #abb8ae; font-size: .9rem; margin-top: 1rem; }
+  button:hover:enabled, .file-pick:hover { background: #435c4e; }
+  :focus-visible, .file-pick:focus-within { outline: 2px solid #f7c877; outline-offset: 3px; }
+  .controls { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; }
+  #clock { font-variant-numeric: tabular-nums; min-width: 5.8rem; margin-left: auto; }
+  #time { width: 100%; margin: .65rem 0 .8rem; accent-color: #f7c877; }
+  #boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 315px), 1fr)); gap: .85rem; }
+  section { padding: .8rem; border: 1px solid #486255; border-radius: 9px; background: #22362b; }
+  section h2 { margin: .1rem 0 .25rem; font-size: 1.15rem; }
+  section p { margin: .25rem 0; font-size: .875rem; }
+  canvas { display: block; width: 100%; max-width: 365px; height: auto; margin: .55rem auto; border-radius: 6px; }
+  .gold { color: #f7c877; } .green { color: #b7d8a3; } .violet { color: #e1b4fb; } .brick { color: #f2aa97; }
+  .description, #status { margin: .55rem 0; min-height: 1.3rem; font-size: .9rem; }
+  #status:empty { display: none; }
+  #status { color: #f5d7aa; }
+  .facts { min-height: 2.65rem; }
+  .cue-panel { margin-top: .55rem; border-top: 1px solid #486255; padding-top: .55rem; }
+  .cue-table { border-collapse: collapse; width: 100%; font-size: .82rem; }
+  .cue-table th, .cue-table td { text-align: left; padding: .18rem .26rem; }
+  .cue-table thead { color: #c1cec3; }
+  .cue-table tbody th { font-weight: normal; }
+  .cue-table tr[data-chosen] { background: #374b31; color: #f6e2a3; }
+  footer { color: #aebbb3; font-size: .85rem; margin-top: .8rem; line-height: 1.55; }
 </style>
 <header>
   <h1>One worker, three trips</h1>
-  <p>Replay an AntWorld engineering assay from the C++ Core. The worker advances only at committed moves.
-    Load a second trace to compare the same world at the same simulation time.</p>
+  <p>Compare Local Rule and Neural MLP in the same C++ Core world. Step through a known route, a local trail or a passage that closes after delivery.</p>
 </header>
 <div class="controls">
-  <label class="file-pick">Open up to two traces <input id="files" type="file" accept=".json,application/json" multiple></label>
-  <button id="pair" type="button">Load recorded pair</button>
-  <button id="blocked" type="button">Load blocked control</button>
+  <label for="scenario">Scenario</label>
+  <select id="scenario">
+    <optgroup label="Local navigation">
+      <option value="conflict">Memory and trail disagree</option>
+      <option value="conflict-unmarked">Same return route, trail disabled</option>
+      <option value="closure">Familiar passage closes</option>
+      <option value="narrow">Unfamiliar narrow opening</option>
+    </optgroup>
+    <optgroup label="Original pilot">
+      <option value="original">Original Rule and MLP</option>
+      <option value="blocked">Original blocked control</option>
+    </optgroup>
+  </select>
+  <button id="load" type="button">Load scenario</button>
+  <label class="file-pick">Open traces <input id="files" type="file" accept=".json,application/json" multiple></label>
 </div>
+<p id="scenario-note" class="description"></p>
 <p id="status" role="status"></p>
 <div class="controls">
   <button id="play" type="button" disabled>Play</button>
-  <button id="next" type="button" disabled>Next recorded action</button>
+  <button id="next" type="button" disabled>Next decision or fact</button>
+  <button id="skip" type="button" hidden>Skip familiarization</button>
   <label for="speed">Speed</label>
   <select id="speed"><option value="1">1×</option><option value="5">5×</option><option value="20">20×</option></select>
-  <output id="clock" for="time">0.0 s</output>
+  <label id="smooth-label" hidden><input id="smooth" type="checkbox" checked> Interpolate recorded steps</label>
+  <output id="clock" for="time">0.000 s</output>
 </div>
 <input id="time" type="range" min="0" max="0" step="1" value="0" aria-label="Simulation time" disabled>
 <main id="boards"></main>
-<footer><span class="gold">Gold square: depot</span> · <span class="green">Green circle: source</span> ·
-  <span class="rock">Gray: blocked cells</span> · The trail connects committed positions. At an episode's end the final recorded position is held.</footer>
-<script>
-  'use strict';
-  const get = selector => document.querySelector(selector);
-  const timeline = get('#time');
-  const relevant = new Set(['moved', 'collected', 'delivered', 'died', 'rejected', 'rested']);
-  const display = {moved:'Moved', collected:'Source debit', delivered:'Depot credit', died:'Died', rejected:'Rejected', rested:'Rest completed'};
-  let views = [], eventTimes = [], playing = false, now = 0, previous = 0;
-  function prepare(trace) {
-    if (trace.contract !== 1 || !Number.isFinite(trace.end_ms) || trace.end_ms < 1 || !trace.events?.length ||
-        trace.events.length > 10000 || trace.width < 1 || trace.width > 100 || trace.height < 1 ||
-        trace.height > 100 || trace.cell_m <= 0) throw Error('Invalid Worker Pilot v1 trace.');
-    const article = document.createElement('section');
-    const title = document.createElement('h2');
-    title.textContent = `${trace.policy === 'mlp' ? 'Neural MLP' : trace.policy === 'rule' ? 'Local Rule' : 'Random'} · ${trace.family}`;
-    const detail = document.createElement('div');
-    detail.textContent = `World seed ${trace.seed} · Source ${trace.initial_carbs_ug + trace.initial_water_ug} µg`;
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 630;
-    canvas.setAttribute('aria-label', 'Committed worker positions on the physical assay surface');
-    canvas.setAttribute('role', 'img');
-    const facts = document.createElement('div');
-    article.append(title, detail, canvas, facts);
-    get('#boards').append(article);
-    return {trace, canvas, facts, events: trace.events.filter(e => relevant.has(e.kind))};
-  }
-  function draw(view) {
-    const {trace, canvas, facts, events} = view;
-    const context = canvas.getContext('2d');
-    const unit = canvas.width / Math.max(trace.width, trace.height);
-    const x = cell => (cell + .5) * unit;
-    const y = cell => (trace.height - cell - .5) * unit;
-    const rectangle = (cell, color, padding = 1) => {
-      context.fillStyle = color;
-      context.fillRect(x(cell[0]) - unit/2 + padding, y(cell[1]) - unit/2 + padding, unit - 2*padding, unit - 2*padding);
-    };
-    const circle = (cell, radius, color) => {
-      context.fillStyle = color;
-      context.beginPath();
-      context.arc(x(cell[0]), y(cell[1]), radius * unit, 0, Math.PI * 2);
-      context.fill();
-    };
-    context.fillStyle = '#14211c';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    for (let row=0; row<trace.height; row++) for (let col=0; col<trace.width; col++) rectangle([col, row], '#33433a');
-    for (const cell of trace.blocked) rectangle(cell, '#64717a', 2);
-    rectangle(trace.depot, '#f7c877', unit * .17);
-    let cell = trace.depot, last, cargo = 0, delivered = 0, times = 0, heading, spent = 0;
-    context.beginPath();
-    context.moveTo(x(cell[0]), y(cell[1]));
-    for (const event of events) {
-      if (event.t > now) break;
-      const mass = event.carbs_ug + event.water_ug;
-      if (event.kind === 'moved') {
-        const target = [(event.x - trace.origin[0])/trace.cell_m, (event.z - trace.origin[1])/trace.cell_m];
-        heading = Math.atan2(y(target[1]) - y(cell[1]), x(target[0]) - x(cell[0]));
-        cell = target;
-        context.lineTo(x(cell[0]), y(cell[1]));
-      }
-      if (event.kind === 'collected') {
-        cargo += mass;
-        spent += mass;
-      }
-      if (event.kind === 'delivered') {
-        cargo -= mass;
-        delivered += mass;
-        times += 1;
-      }
-      last = event;
-    }
-    context.strokeStyle = '#8ba99b';
-    context.lineWidth = 3;
-    context.stroke();
-    const available = trace.initial_carbs_ug + trace.initial_water_ug - spent;
-    if (available) circle(trace.source, .12 + .15 * Math.sqrt(available/(trace.initial_carbs_ug + trace.initial_water_ug)), '#b7d8a3');
-    circle(cell, .22, last?.kind === 'died' ? '#ce8468' : '#141814');
-    if (heading !== undefined) {
-      context.save();
-      context.translate(x(cell[0]), y(cell[1]));
-      context.rotate(heading);
-      context.fillStyle = cargo ? '#aff0b5' : '#eff0dd';
-      context.beginPath();
-      context.moveTo(.24*unit, 0);
-      context.lineTo(.04*unit, -.09*unit);
-      context.lineTo(.04*unit, .09*unit);
-      context.fill();
-      context.restore();
-    }
-    const recent = last ? `${display[last.kind]} · fact ${last.id} at ${(last.t/1000).toFixed(3)} s` : 'At the depot';
-    const ended = now >= trace.end_ms ? ` · End: ${trace.terminal}` : '';
-    facts.textContent = `${times} deliveries · ${delivered} µg in depot · ${cargo} µg carried. ${recent}${ended}`;
-  }
-  function render() {
-    timeline.value = Math.round(now);
-    get('#clock').value = `${(now / 1000).toFixed(2)} s`;
-    for (const view of views) draw(view);
-  }
-  function stop() { playing = false; get('#play').textContent = 'Play'; }
-  function load(traces) {
-    stop();
-    get('#boards').replaceChildren();
-    views = traces.map(prepare);
-    eventTimes = [...new Set(views.flatMap(view => view.events.map(event => event.t)))].sort((a,b) => a-b);
-    timeline.max = Math.max(...traces.map(trace => trace.end_ms));
-    timeline.disabled = get('#play').disabled = get('#next').disabled = false;
-    const same = traces.length < 2 || traces.every(t => t.world === traces[0].world &&
-      JSON.stringify([t.width,t.height,t.cell_m,t.origin,t.depot,t.source,t.blocked,t.initial_carbs_ug,t.initial_water_ug,t.initial_energy_nj]) ===
-      JSON.stringify([traces[0].width,traces[0].height,traces[0].cell_m,traces[0].origin,traces[0].depot,traces[0].source,
-                      traces[0].blocked,traces[0].initial_carbs_ug,traces[0].initial_water_ug,traces[0].initial_energy_nj]));
-    get('#status').textContent = same ? '' : 'Different starting worlds. Only visual comparison is available.';
-    now = 0;
-    render();
-  }
-  async function recorded(names) {
-    try {
-      const traces = await Promise.all(names.map(async name => {
-        const reply = await fetch(`evidence/trace-${name}.json`);
-        if (!reply.ok) throw Error('Unavailable');
-        return reply.json();
-      }));
-      load(traces);
-    } catch (_) {
-      get('#status').textContent = 'Open the viewer via the local server, or select the recorded JSON files in the evidence folder.';
-    }
-  }
-  get('#pair').onclick = () => recorded(['blind-0-rule', 'blind-0-mlp-1']);
-  get('#blocked').onclick = () => recorded(['control-0-mlp-1']);
-  get('#files').onchange = async event => {
-    try {
-      const files = Array.from(event.target.files);
-      if (!files.length) return;
-      if (files.length > 2 || files.some(file => file.size > 2_000_000)) throw Error('Choose one or two recorded trace files.');
-      load(await Promise.all(files.map(async file => JSON.parse(await file.text()))));
-    } catch (error) { get('#status').textContent = error.message; }
-  };
-  function tick(real) {
-    if (!playing) return;
-    now = Math.min(Number(timeline.max), now + (real - previous) * Number(get('#speed').value));
-    previous = real;
-    render();
-    if (now < Number(timeline.max)) requestAnimationFrame(tick);
-    else stop();
-  }
-  get('#play').onclick = () => {
-    if (playing) { stop(); return; }
-    if (now === Number(timeline.max)) now = 0;
-    playing = true;
-    get('#play').textContent = 'Pause';
-    previous = performance.now();
-    requestAnimationFrame(tick);
-  };
-  get('#next').onclick = () => {
-    stop();
-    now = eventTimes.find(t => t > now) ?? Number(timeline.max);
-    render();
-  };
-  timeline.oninput = () => { now = Number(timeline.value); render(); };
-  if (location.protocol !== 'file:') get('#pair').click();
-</script>
+<footer><span class="gold">Gold depot</span> · <span class="green">Green food source</span> ·
+  <span class="violet">Violet deposit locations</span> · <span class="brick">Red closed passage</span> · Gray wall.
+  The thin line joins committed positions. Optional interpolation shows the recorded step between its measured endpoints.
+  The probe shows a cell-face contact proxy. Violet marks show where deposits occurred. Use the cue table for sampled strength.</footer>
+<script src="replay.js"></script>
+</html>

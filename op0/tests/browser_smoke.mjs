@@ -3,17 +3,17 @@ import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
 import {mkdtemp, mkdir, readFile, rm, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
-import {join} from "node:path";
+import {join, resolve} from "node:path";
 import {setTimeout as sleep} from "node:timers/promises";
 
 const [browser, host = "http://127.0.0.1:8765", output = "out/op0-browser", mode] = process.argv.slice(2);
 if (!browser) throw Error("Usage: node op0/tests/browser_smoke.mjs <chromium> [local viewer URL] [output]");
-const cache = await mkdtemp(join(tmpdir(), "antworld-op0-browser-"));
 await mkdir(output, {recursive: true});
+const cache = await mkdtemp(join(mode === "pilot-navigation" ? resolve(output) : tmpdir(), "antworld-op0-browser-"));
 const processHandle = spawn(browser, ["--headless=new", "--disable-background-networking", "--no-first-run", "--disable-spell-checking",
     "--no-default-browser-check", "--remote-debugging-port=0", "--user-data-dir=" + cache,
     "--window-size=1540,1160", "--disable-dev-shm-usage",
-    ...(process.platform === "win32" && ["nursery", "ecology", "habitat", "m1", "m2", "overhaul", "founder-access", "m1-witnesses", "m1-soak"].includes(mode) ?
+    ...(process.platform === "win32" && ["nursery", "ecology", "habitat", "m1", "m2", "overhaul", "founder-access", "m1-witnesses", "m1-soak", "pilot-navigation"].includes(mode) ?
         ["--disable-component-update", "--disable-gpu-shader-disk-cache", "--disk-cache-size=1"] : []),
     ...(process.getuid?.() === 0 ? ["--no-sandbox"] : []), "about:blank"],
     {windowsHide: true, stdio: ["ignore", "ignore", "pipe"]});
@@ -93,6 +93,54 @@ async function opened(ready = 'document.documentElement?.dataset.ready === "true
             throw error;
         }
     }, "Rendered world");
+}
+
+async function pilotNavigation() {
+    const seek = t => evaluate(`(() => { const control = document.querySelector('#time'); control.value = ${t};
+        control.dispatchEvent(new Event('input')); return Number(control.value); })()`);
+    const scenario = async name => {
+        await evaluate(`(() => { const control = document.querySelector('#scenario'); control.value = ${JSON.stringify(name)};
+            control.dispatchEvent(new Event('change')); })()`);
+        await wait(() => evaluate(`views[0]?.trace.family === ${JSON.stringify(name)}`), name);
+    };
+    const gate = await evaluate("views[0].byId.get(views[0].trace.gate_delivery)");
+    assert.ok(gate.id > 0);
+    assert.equal(gate.kind, "delivered");
+    const gatePixel = () => evaluate(`(() => { const {trace,canvas} = views[0];
+        const [x,z] = trace.closed_passage, unit = canvas.width / Math.max(trace.width,trace.height);
+        return Array.from(canvas.getContext('2d').getImageData((x + .08) * unit,(trace.height - z - .9) * unit,1,1).data); })()`);
+    await seek(gate.t - 1);
+    const open = await gatePixel();
+    await click("#skip");
+    assert.equal(await evaluate("Number(timeline.value)"), gate.t);
+    assert.notDeepEqual(await gatePixel(), open);
+    await click("#next");
+    assert.ok((await evaluate("Number(timeline.value)")) > gate.t);
+    const probe = await evaluate("views[0].trace.decisions.find(d => !d.familiarizing && views[0].byId.get(d.result)?.kind === 'rested')");
+    await seek(probe.t);
+    assert.match(await evaluate("views[0].current.textContent"), /Stationary probe/);
+    await seek(await evaluate(`views[0].trace.decisions.find(d=>d.t > ${probe.t} && d.input[26]).t`));
+    assert.match(await evaluate("views[0].rows.textContent"), /Known.*Barrier/);
+    await screenshot("navigation-closure");
+    await click("#play");
+    await wait(() => evaluate(`Number(timeline.value) > ${probe.t + 350}`), "Native replay clock advances");
+    await click("#play");
+    assert.equal(await evaluate("document.querySelector('#play').textContent"), "Play");
+    await seek(await evaluate("Number(timeline.max)"));
+    assert.ok(await evaluate("views.every(v => v.ledger.textContent.includes('End ·'))"));
+    await scenario("conflict");
+    await click("#skip");
+    assert.ok(await evaluate("views.every(v => v.trace.events.some(e => e.t <= now && e.deposited_units > 0))"));
+    await scenario("conflict-unmarked");
+    assert.ok(await evaluate("views.every(v => v.trace.events.every(e => e.deposited_units === 0))"));
+    await scenario("narrow");
+    assert.ok(await evaluate("document.querySelector('#skip').hidden"));
+    assert.deepEqual(exceptions, []);
+    result.browser = (await send("Browser.getVersion")).product;
+    result.gate = {fact: gate.id, time_ms: gate.t};
+    result.status = "PASS";
+    await writeFile(join(output, "navigation-browser.json"), JSON.stringify(result, null, 2) + "\n");
+    console.log(JSON.stringify(result));
 }
 
 async function r0World() {
@@ -1096,6 +1144,10 @@ try {
     await send("Emulation.setDeviceMetricsOverride", {width: 1480, height: 1080, deviceScaleFactor: 1, mobile: false});
     await timed("first_browser_view_ms", async () => {
         await send("Page.navigate", {url: host});
+        if (mode === "pilot-navigation") {
+            await opened("typeof views !== 'undefined' && views.length === 2 && views[0].trace.family === 'closure'");
+            return;
+        }
         if (["live", "activity", "nursery", "ecology", "habitat", "m1", "m2", "overhaul", "founder-access", "m1-soak"].includes(mode)) {
             await wait(() => evaluate("typeof app !== 'undefined' && app.live && liveView.state?.core_available && !$('new-colony').disabled"),
                 "Live controls ready");
@@ -1105,7 +1157,9 @@ try {
         result.shell_paint_ms = await evaluate("performance.getEntriesByType('paint').find(x => x.name === 'first-contentful-paint')?.startTime ?? null");
         result.world_ready_ms_after_navigation = await evaluate("performance.getEntriesByName('op0-world-ready')[0].startTime");
     });
-    if (mode === "live") {
+    if (mode === "pilot-navigation") {
+        await pilotNavigation();
+    } else if (mode === "live") {
         await liveWorld();
     } else if (mode === "nursery") {
         await nurseryWorld();

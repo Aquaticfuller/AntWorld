@@ -1,0 +1,23 @@
+{
+  "artifacts": {
+    "analysis.json": "b5a7de52e2865400def4c3afdd1bd95cfa4635fecde16b8807fbe8dbe889354c",
+    "mlp-1.weights": "514dfe75a1243fffb85a602bb820f6d8b5e7f09c4bc0461cf313bcce15b8624d",
+    "mlp-2.weights": "889b029a6d38f3f517ba1c1b95b24eeb3f64627790922b553d86f95384b8d315",
+    "mlp-3.weights": "627e97d53a4e7b28ac9d4666c567e9a33fb5765f020e1a828c247329c211f774",
+    "orientation.json": "2dca9fe11fed1e789caec26e8477ba085f675067a4523dbdcefc6ebd09772d1a",
+    "paired.csv": "6ef069a2c2cfbc304e7f100e4cff84ce380d17a395c8a4b5f4444a1a8a0b9a23",
+    "trace-closure-mlp-1.json": "4603d9853cb390644b815c3cabcc615d0d7de3e647e6307eca7fa1269ee748d3",
+    "trace-closure-rule.json": "ebad677c94f387204c880947879f71391c555bee5287426712e7eb12a617ce6f",
+    "trace-conflict-mlp-1.json": "620eae33084e374955bad05116368a633abbfe4e703624efc78b4aaa783c958e",
+    "trace-conflict-rule.json": "9c31b2305107925714958735c5205067b82fcb113005b01920fbc6279b0b7133",
+    "trace-conflict-unmarked-mlp-1.json": "b28f062368cc7d909c2d062fce7a5df59fc7ebdf7fd784d2f59c61414ebacb6d",
+    "trace-conflict-unmarked-rule.json": "90d2c89d65d59cdfaf546df409894f3d564518364164987110af445c7209f66e",
+    "trace-narrow-mlp-1.json": "65268a2841d0f800a8e15bd21c8439b511f4ad5828fad4a5ccc7dbe0577c9c76",
+    "trace-narrow-rule.json": "45368949a402f517a38adabc7c2fe23d3dd4ef38f8378d9218203ff05896c1c1",
+    "train-1.csv": "9050228d04b13d59a298a51016c4c9096adda54a9164dfba3d61ab7cecdbafe0",
+    "train-2.csv": "69d93c0acc9a4149613c86f6db0b47208de8abc4c8d7c9fc5d54e5b133756fd6",
+    "train-3.csv": "63dde19197e9102dcc0f19723ef467f9d54140056aea8f97109a857eaf9f812e",
+    "training.json": "f38c36078cffe1b1894380f590ab26757154bcc611af9aab5e9422abc3415564"
+  },
+  "binary_sha256": "5e7fec274f598c462cd3719d1b3e9b0fba31458988af0d81db5fcc00284c86da"
+}

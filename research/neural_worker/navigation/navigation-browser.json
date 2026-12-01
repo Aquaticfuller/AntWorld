@@ -1,0 +1,9 @@
+{
+  "first_browser_view_ms": 263.64,
+  "browser": "Chrome/158.0.8127.37",
+  "gate": {
+    "fact": 154,
+    "time_ms": 22070
+  },
+  "status": "PASS"
+}

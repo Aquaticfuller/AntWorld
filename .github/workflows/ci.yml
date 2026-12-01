@@ -33,6 +33,8 @@ jobs:
               Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
           if (-not $binary) { throw 'Missing neural worker pilot executable' }
           python -B -m tools.neural_worker_pilot verify --binary $binary
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B -m tools.neural_worker_navigation verify --binary $binary
       - name: Exercise the native live clock, save and restore
         if: matrix.configuration == 'Release'
         shell: pwsh

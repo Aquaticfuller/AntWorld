@@ -1,0 +1,56 @@
+{
+  "actual_heading": "west",
+  "actual_intent": "forward",
+  "decision": 118,
+  "frozen_trace_sha256": "28396111bae3ca94b8759fa7a4ab35ed7fcb6a0bbce65f7cfb1d0542cb84b41a",
+  "frozen_weights_sha256": "2c67579fb79eb982705db8b05568a02b40492f9db4886e1ce9c7149fe496b462",
+  "outcomes": [
+    {
+      "facing": "north",
+      "mlp": {
+        "east": 0.7707161811252091,
+        "north": 0.22887685540961825,
+        "south": 2.0929848364123068e-05,
+        "wait": 0.0003739442594831043,
+        "west": 1.208935732540585e-05
+      },
+      "rule_move": "east"
+    },
+    {
+      "facing": "east",
+      "mlp": {
+        "east": 0.9995011193218956,
+        "north": 3.1685263261024633e-06,
+        "south": 0.000480472491851549,
+        "wait": 1.504528996900126e-05,
+        "west": 1.9436995775428532e-07
+      },
+      "rule_move": "east"
+    },
+    {
+      "facing": "south",
+      "mlp": {
+        "east": 8.749744414047119e-05,
+        "north": 1.2080253962857922e-06,
+        "south": 0.9984683746076732,
+        "wait": 7.401668234210519e-05,
+        "west": 0.0013689032404478967
+      },
+      "rule_move": "east"
+    },
+    {
+      "facing": "west",
+      "mlp": {
+        "east": 4.791570092901919e-06,
+        "north": 0.002666323641625629,
+        "south": 0.00011678405835549578,
+        "wait": 0.00022577132409672886,
+        "west": 0.9969863294058293
+      },
+      "rule_move": "east"
+    }
+  ],
+  "remembered_edge": "east",
+  "seed": 30000,
+  "time_ms": 30840
+}

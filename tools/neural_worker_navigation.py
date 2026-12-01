@@ -43,7 +43,10 @@ def write_json(path, value):
 
 
 def native(binary, *args):
-    return subprocess.run([str(binary), *map(str, args)], check=True, capture_output=True, text=True, encoding="utf-8").stdout
+    command = [str(binary), *map(str, args)]
+    process = subprocess.run(command, capture_output=True, text=True, encoding="utf-8")
+    require(process.returncode == 0, f"{args[0]} failed with exit {process.returncode}\n{process.stderr.strip()}")
+    return process.stdout
 
 
 def legacy_probabilities(model, features, mask):
@@ -132,6 +135,10 @@ def first_path(row):
     return row["first_trip_moves"] / (2 * row["shortest_leg"])
 
 
+def pair_key(row):
+    return row["index"], row["seed"], row["shortest_leg"]
+
+
 def paired_interval(differences):
     rng = random.Random(8323)
     count = len(differences)
@@ -146,7 +153,6 @@ def summarize(rows):
                 for arm in ARMS}
         reference = data["rule"]
         require(len(reference) == 16 and len({r["seed"] for r in reference}) == 16, f"Missing cases for {family}")
-        pair_key = lambda r: (r["index"], r["seed"], r["shortest_leg"])
         result[family] = {}
         for arm, trials in data.items():
             require(list(map(pair_key, trials)) == list(map(pair_key, reference)), f"Mismatched paired cases for {family} and {arm}")
@@ -236,6 +242,17 @@ def policy_path(target, arm):
     return arm if arm == "rule" else target / f"{arm}.weights"
 
 
+def portable_witness(view):
+    """Ordered physical facts and policy choices, independent of the native state digest."""
+    facts = [(f["id"], f["t"], f["native_kind"], f["actor"], f["scheduled"], f["resource"],
+              f["carbs_ug"], f["water_ug"], f["outcome"], f["payload"],
+              cell_on_trace(view, (f["x"], f["z"])), f["deposited_units"] > 0) for f in view["events"]]
+    choices = [(d["t"], d["scheduled"], d["intent"], d["mask"], d["result"],
+                d["energy_paid_nj"], d["heading"], d["turn_ms"], d["familiarizing"])
+               for d in view["decisions"]]
+    return view["trips"], view["terminal"], view["end_ms"], facts, choices
+
+
 def collect(binary, target):
     require(not (target / "paired.csv").exists(), "Choose a fresh directory to record a new assessment")
     write_json(target / "orientation.json", orientation())
@@ -260,7 +277,9 @@ def collect(binary, target):
 
 
 def verify(target, binary):
-    for name, sha in read_json(target / "receipt.json")["artifacts"].items():
+    receipt = read_json(target / "receipt.json")
+    exact = binary is not None and digest(binary) == receipt["binary_sha256"]
+    for name, sha in receipt["artifacts"].items():
         require(digest(target / name) == sha, f"SHA-256 mismatch for {name}")
     for arm, metrics in read_json(target / "training.json")["models"].items():
         require(digest(target / f"{arm}.weights") == metrics["weights_sha256"], f"Weights for {arm} changed after training")
@@ -283,10 +302,12 @@ def verify(target, binary):
             match = next(r for r in rows if r["index"] == index and r["arm"] == arm)
             verify_trace(trace, match)
             if binary:
-                require(json.loads(native(binary, "navigation-trace", index, policy_path(target, arm))) == trace,
-                        f"Native replay differs for {family} and {arm}")
+                fresh = json.loads(native(binary, "navigation-trace", index, policy_path(target, arm)))
+                matching = fresh == trace if exact else portable_witness(fresh) == portable_witness(trace)
+                require(matching, f"Native replay differs for {family} and {arm}")
     return {"checked_runs": len(rows), "checked_replays": len(REPLAYS) * 2,
-            "native_replays": bool(binary), "neural_recommendation": analysis["neural_recommendation"]}
+            "native_replays": "exact" if exact else "portable" if binary else "not_requested",
+            "neural_recommendation": analysis["neural_recommendation"]}
 
 
 def main():
