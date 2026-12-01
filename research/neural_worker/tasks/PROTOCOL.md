@@ -20,4 +20,8 @@ Count water absorbed by the worker, carbohydrate actually ingested into its crop
 
 The recurrent model trains on native rollouts with capped rewards for the four material outcomes, a survival term and a small time and rejection cost. A shared feature schema and masked action set apply to all policies. Record both training procedure and final weights before running the blind command. The reset-memory arm is diagnostic. Retain incomplete bouts, deaths, undesirable choices and losing results.
 
+The first fit uses seed 614297, a 20-unit recurrent tanh layer, an eight-action masked head and a scalar value head. Train with on-policy actor-critic, 120 updates of 24 complete episodes, generalized advantage estimation and backpropagation through each recorded episode. Each batch has six episodes per condition. The reward is detailed in `worker_task_learning.cpp`. Greedy evaluation reads the same cue fields and mask on every decision. The reset arm retains immediate action feedback and clears only the learned recurrent state. The first held-out seed in each condition supplies the paired replay witnesses.
+
+The arena advances one native move or transfer at a time. A move lasts 350 ms, a handling action 460 ms and a planned rest 1,250 ms. In this arena physiology accrues native basal expenditure throughout the elapsed time. Predictive task switching, movement energetics by caste and live-game persistence remain separate engineering questions.
+
 The input interaction is motivated by a black garden ant experiment in which the effect of food deprivation on trail marking depended on available food volume. The study supplies neither physiological coefficients nor policy targets for this pilot. [Mailleux et al., 2006](https://doi.org/10.1242/jeb.02461).
