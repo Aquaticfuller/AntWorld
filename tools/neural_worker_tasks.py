@@ -110,8 +110,8 @@ def analyze(rows):
             "recommendation": "GO_FOR_LARGER_TASK_ASSAY" if all(gates.values()) else "NO_GO"}
 
 
-def verify_witness(view, paired):
-    require(view["contract"] == "local-worker-task-v1" and all(view[k] == paired[k] for k in ("condition", "seed", "arm")),
+def verify_witness(view, paired, contract="local-worker-task-v1"):
+    require(view["contract"] == contract and all(view[k] == paired[k] for k in ("condition", "seed", "arm")),
             "Wrong witness identity")
     events = view["events"]
     require([e["id"] for e in events] == list(range(1, len(events)+1)) and
