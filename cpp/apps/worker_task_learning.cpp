@@ -18,6 +18,7 @@ constexpr auto hidden_stride = input_count+units+1;
 constexpr auto first_head = units*hidden_stride;
 constexpr auto head_stride = units+1;
 constexpr std::size_t updates = 120, episodes_per_update = 24;
+constexpr std::size_t example_updates = 320;
 constexpr std::uint64_t training_seed = 614297;
 constexpr double gamma_per_second = .96, lambda = .90;
 
@@ -94,7 +95,7 @@ struct Sample {
     Features features;
     Model::Memory previous;
     Prediction prediction;
-    Task action;
+    Task action, example;
     double reward{}, seconds{}, advantage{};
 };
 
@@ -129,7 +130,8 @@ void assign_advantages(std::vector<Sample>& sample_path) {
     }
 }
 
-void backward(Model& gradient, const Model& model, const std::vector<Sample>& path, double center, double spread) {
+void backward(Model& gradient, const Model& model, const std::vector<Sample>& path,
+              double center, double spread, bool use_return, double guidance) {
     Model::Memory carried_delta{};
     for (auto it=path.rbegin(); it!=path.rend(); ++it) {
         const auto& p = it->prediction;
@@ -142,8 +144,11 @@ void backward(Model& gradient, const Model& model, const std::vector<Sample>& pa
         for (std::size_t i=0; i<task_count; ++i) {
             const auto probability = p.probability[i];
             if (probability <= 0.0) continue;
-            delta[i] = normalized*(probability-static_cast<double>(i == static_cast<std::size_t>(it->action))) +
-                .014*probability*(std::log(probability)-mean_log);
+            if (use_return) {
+                delta[i] = normalized*(probability-static_cast<double>(i == static_cast<std::size_t>(it->action))) +
+                    .014*probability*(std::log(probability)-mean_log);
+            }
+            if (guidance > 0.0) delta[i] += guidance*(probability-static_cast<double>(i == static_cast<std::size_t>(it->example)));
         }
         delta.back() = -.50*it->advantage;
         for (std::size_t i=0; i<heads; ++i) {
@@ -205,14 +210,17 @@ Policy RecurrentPolicy::controller(bool reset_memory) const {
     };
 }
 
-void train(const std::filesystem::path& path, std::ostream& log) {
+void train(const std::filesystem::path& path, std::ostream& log, bool assisted) {
     auto model = Model::initialized(training_seed);
     Rng choices(training_seed ^ 0x192e561ff3952b68ULL), layouts(training_seed ^ 0x28f424ec85c3213aULL);
     Optimizer optimizer;
     const auto layouts_by_condition = cases(Split::Train);
     const auto group = layouts_by_condition.size()/4;
+    const auto warmed = assisted ? example_updates : 0;
     log << "update,scenes,decisions,joint,survived,mean_return\n";
-    for (std::size_t i=0; i<updates; ++i) {
+    for (std::size_t i=0; i<updates+warmed; ++i) {
+        const bool using_examples = i < warmed;
+        const double guidance = using_examples ? 1.0 : assisted ? .80 : 0.0;
         std::array<std::vector<Sample>, episodes_per_update> paths;
         std::size_t count=0, joint=0, survived=0;
         double returns=0.0, sum=0.0, squares=0.0;
@@ -225,8 +233,9 @@ void train(const std::filesystem::path& path, std::ostream& log) {
             const auto result = run(fixture, [&](const auto& sensed) {
                 const auto x = features(sensed);
                 const auto measured = predict(model, x, memory, sensed.legal);
-                const auto task = sample(measured, choices);
-                samples.push_back({x, memory, measured, task});
+                const auto example = assisted ? rule(sensed) : Task::Rest;
+                const auto task = using_examples && uniform(choices) < .88 ? example : sample(measured, choices);
+                samples.push_back({x, memory, measured, task, example});
                 memory = measured.memory;
                 return task;
             }, [&](const Step& step, const Score& score) {
@@ -245,7 +254,7 @@ void train(const std::filesystem::path& path, std::ostream& log) {
         const auto center = sum/static_cast<double>(count);
         const auto spread = std::sqrt(std::max(.02, squares/static_cast<double>(count) - center*center));
         Model gradient;
-        for (const auto& samples : paths) backward(gradient, model, samples, center, spread);
+        for (const auto& samples : paths) backward(gradient, model, samples, center, spread, !using_examples, guidance);
         optimizer.update(model, gradient, count);
         log << i+1 << ',' << paths.size() << ',' << count << ',' << joint << ',' << survived << ',' <<
             returns/static_cast<double>(paths.size()) << '\n';

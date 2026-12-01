@@ -1,0 +1,12 @@
+{
+  "binary_sha256": "a2e64fc790e2b4c45eea320270f9f3ab199f8dc44d42b8eff541c033af15adad",
+  "choices": 88848,
+  "code": "0f33eea45eb73f38b5d44903ae49eed628568524",
+  "compiler": "LLVM MinGW 23.1.5 Release",
+  "episodes": 2880,
+  "log_sha256": "3cd45a58203acc409cb3eed41a9f326f71762f31a89c5f60a4e146ce98890112",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "updates": 120,
+  "wall_seconds": 1.504,
+  "weights_sha256": "96751ce7139e6a6cb0f0fe6db02fb2f5da65fc4d0fe8bd600f773ce9a868ef1a"
+}

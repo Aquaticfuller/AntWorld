@@ -139,9 +139,9 @@ int main(int argc, char** argv) {
             const auto probe = argc == 3 ? RecurrentPolicy::load(argv[2]) : RecurrentPolicy::initialized(114925);
             validate_arena(probe.controller());
             std::cout << "Local worker task authority and memory continuation: PASS\n";
-        } else if (command == "train" && argc == 3) {
+        } else if (command == "train" && (argc == 3 || (argc == 4 && std::string_view(argv[3]) == "assisted"))) {
             validate_arena();
-            train(argv[2], std::cout);
+            train(argv[2], std::cout, argc == 4);
         } else if (command == "eval" && (argc == 4 || argc == 5)) {
             const std::string_view split = argv[2];
             if (split != "development" && split != "blind") throw std::invalid_argument("invalid assessment split");
@@ -155,7 +155,7 @@ int main(int argc, char** argv) {
             if (found == set.end()) throw std::invalid_argument("unknown held-out task scene");
             trace(*found, Arm{argv[4], argc == 6 ? argv[5] : nullptr});
         } else {
-            throw std::invalid_argument("usage: antworld_worker_task gate [weights] | train <weights> | "
+            throw std::invalid_argument("usage: antworld_worker_task gate [weights] | train <weights> [assisted] | "
                 "eval <development|blind> <rule|rnn|reset> [weights] | trace <condition> <seed> <rule|rnn|reset> [weights]");
         }
     } catch (const std::exception& error) {

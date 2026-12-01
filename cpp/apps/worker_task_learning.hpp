@@ -19,6 +19,6 @@ struct RecurrentPolicy {
     [[nodiscard]] Policy controller(bool reset_memory = false) const;
 };
 
-void train(const std::filesystem::path&, std::ostream&);
+void train(const std::filesystem::path&, std::ostream&, bool assisted = false);
 
 } // namespace antworld::worker_task

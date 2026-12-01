@@ -23,20 +23,23 @@ TASKS = ("rest", "explore", "seek-water", "seek-food", "ingest", "offer-queen", 
 THRESHOLDS = {"water_absorbed_ug": 25, "carbs_ingested_ug": 30, "queen_carbs_ug": 18, "brood_protein_ug": 12}
 
 
-def train(binary, target, compiler):
+def train(binary, target, compiler, assisted):
     target.mkdir(parents=True, exist_ok=True)
     weights = target / "model.weights"
     require(not weights.exists(), "Choose a fresh model output directory")
     started = time.perf_counter()
-    training_log = native(binary, "train", weights)
+    training_log = native(binary, "train", weights, *(["assisted"] if assisted else []))
     duration = time.perf_counter() - started
     log = target / "training.csv"
     log.write_text(training_log, encoding="ascii", newline="\n")
     rows = list(csv.DictReader(io.StringIO(training_log)))
-    require(len(rows) == 120 and sum(int(r["scenes"]) for r in rows) == 2880, "Training log is incomplete")
+    updates = 440 if assisted else 120
+    episodes = updates*24
+    require(len(rows) == updates and sum(int(r["scenes"]) for r in rows) == episodes, "Training log is incomplete")
     git = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     record = {"code": git, "platform": platform.platform(), "compiler": compiler, "binary_sha256": digest(binary),
-              "weights_sha256": digest(weights), "log_sha256": digest(log), "updates": len(rows), "episodes": 2880,
+              "weights_sha256": digest(weights), "log_sha256": digest(log), "updates": updates, "episodes": episodes,
+              "training_mode": "assisted" if assisted else "cold",
               "choices": sum(int(r["decisions"]) for r in rows), "wall_seconds": round(duration, 3)}
     write_json(target / "training.json", record)
     print(json.dumps(record))
@@ -226,13 +229,14 @@ def main():
     parser.add_argument("--binary", type=Path)
     parser.add_argument("--evidence", type=Path, default=DEFAULT)
     parser.add_argument("--compiler", default="Not recorded")
+    parser.add_argument("--assisted", action="store_true")
     options = parser.parse_args()
     target = options.evidence.resolve()
     binary = options.binary.resolve(strict=True) if options.binary else None
     if options.command != "verify" and not binary:
         parser.error("--binary is required for training or collection")
     if options.command == "train":
-        train(binary, target, options.compiler)
+        train(binary, target, options.compiler, options.assisted)
     elif options.command == "collect":
         collect(binary, target)
     else:

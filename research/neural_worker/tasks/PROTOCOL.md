@@ -25,3 +25,9 @@ The first fit uses seed 614297, a 20-unit recurrent tanh layer, an eight-action 
 The arena advances one native move or transfer at a time. A move lasts 350 ms, a handling action 460 ms and a planned rest 1,250 ms. In this arena physiology accrues native basal expenditure throughout the elapsed time. Predictive task switching, movement energetics by caste and live-game persistence remain separate engineering questions.
 
 The input interaction is motivated by a black garden ant experiment in which the effect of food deprivation on trail marking depended on available food volume. The study supplies neither physiological coefficients nor policy targets for this pilot. [Mailleux et al., 2006](https://doi.org/10.1242/jeb.02461).
+
+## Development amendment before held-out access
+
+The direct reward fit made a social transfer before drinking in all 16 mixed development cases. Four focal workers died dehydrated and only two satisfied the joint outcome. Keep its weights, training log and development rows under `development/cold`.
+
+The candidate for the held-out comparison uses the same network, temporary physiology, reward and action mask. Begin with 320 actor updates from the existing local reference task choice. The reference executes 88% of these training decisions. The network samples the remainder, then sees the reference label on its actual subsequent observation. Continue with 120 native-reward updates driven by sampled network choices. A reference cross-entropy term with weight .80 remains during refinement to retain useful local responses. The reference sees exactly the information available to the model. Held-out execution uses only the frozen network and legal instruction mask. The original split, blinded seeds, outcome thresholds and negative controls remain the same.
