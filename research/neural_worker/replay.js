@@ -13,6 +13,7 @@ const scenarios = {
   'conflict-unmarked': 'The worker returns along the same branch as in the conflict case, with trail deposition disabled.',
   closure: 'The familiar gate closes at the first actual depot credit. The other branch stays open.',
   narrow: 'A fresh worker searches a surface divided by a wall with one opening.',
+  'narrow-example': 'Example selected after evaluation. This is the first narrow-opening seed where Local Rule completed three deliveries.',
   original: 'The original trial exposes route memory and local food. Pheromone is disabled.',
   blocked: 'The original blocked control has food behind an impassable barrier.'
 };
@@ -22,6 +23,30 @@ const seconds = ms => `${(ms / 1000).toFixed(3)} s`;
 const point = (trace, x, z) => [(x - trace.origin[0]) / trace.cell_m, (z - trace.origin[1]) / trace.cell_m];
 const bearing = heading => (heading - 1) * Math.PI / 2;
 
+function scoreRun(events, setup) {
+  const credits = events.filter(e => e.kind === 'delivered' && e.t > setup);
+  const first = credits[0];
+  const steps = first && events.filter(e => e.kind === 'moved' && e.t > setup && e.id < first.id).length;
+  return {deliveries: credits.length, firstMs: first ? first.t - setup : null, steps: steps ?? null};
+}
+
+function scorePanel(score) {
+  const panel = document.createElement('dl');
+  panel.className = 'scores';
+  const labels = ['Final deliveries', 'First delivery', 'First trip steps'];
+  const values = [`${score.deliveries} / 3`, score.firstMs === null ? '—' : seconds(score.firstMs), score.steps ?? '—'];
+  for (const [i, label] of labels.entries()) {
+    const metric = document.createElement('div');
+    const term = document.createElement('dt');
+    const value = document.createElement('dd');
+    term.textContent = label;
+    value.textContent = values[i];
+    metric.append(term, value);
+    panel.append(metric);
+  }
+  return panel;
+}
+
 function prepare(trace) {
   if (![1, 2].includes(trace.contract) || !Number.isFinite(trace.end_ms) || trace.end_ms < 1 ||
       !trace.events?.length || trace.events.length > 10000 || trace.width < 1 || trace.width > 100 ||
@@ -30,7 +55,8 @@ function prepare(trace) {
   }
   const article = document.createElement('section');
   const title = document.createElement('h2');
-  title.textContent = {rule: 'Local Rule', mlp: 'Neural MLP', random: 'Random'}[trace.policy] ?? 'Worker policy';
+  const name = {rule: 'Local Rule', mlp: 'Neural MLP', random: 'Random'}[trace.policy] ?? 'Worker policy';
+  title.textContent = name;
   const detail = document.createElement('p');
   detail.textContent = `Seed ${trace.seed} · ${trace.initial_carbs_ug + trace.initial_water_ug} µg at source`;
   const canvas = document.createElement('canvas');
@@ -55,10 +81,41 @@ function prepare(trace) {
   }
   const rows = table.createTBody();
   cues.append(current, table);
-  article.append(title, detail, canvas, ledger, cues);
   const events = trace.events.filter(e => Object.hasOwn(facts, e.kind));
+  const score = scoreRun(events, trace.familiarization_end_ms ?? 0);
+  article.append(title, detail, scorePanel(score), canvas, ledger, cues);
   const byId = new Map(trace.events.map(e => [e.id, e]));
-  return {trace, article, canvas, ledger, current, rows, events, byId, drawnDecision: null};
+  return {trace, name, score, article, canvas, ledger, current, rows, events, byId, drawnDecision: null};
+}
+
+function compareRuns(left, right) {
+  const a = left.score;
+  const b = right.score;
+  if (a.deliveries !== b.deliveries) {
+    const lead = a.deliveries > b.deliveries ? left : right;
+    const other = lead === left ? right : left;
+    return `${lead.name} finished more deliveries in this replay (${lead.score.deliveries} vs ${other.score.deliveries}).`;
+  }
+  if (!a.deliveries) return 'Both finished with zero deliveries in this replay.';
+  const completed = `Both finished ${a.deliveries} of 3 deliveries.`;
+  if (a.steps !== b.steps) {
+    const shorter = a.steps < b.steps ? left : right;
+    return `${completed} ${shorter.name} took fewer steps on the first completed trip.`;
+  }
+  if (a.firstMs !== b.firstMs) {
+    const quicker = a.firstMs < b.firstMs ? left : right;
+    return `${completed} ${quicker.name} completed the first trip sooner.`;
+  }
+  return `${completed} First-trip time and steps were equal.`;
+}
+
+function showBlindResult(condition) {
+  const rule = condition?.rule;
+  const model = condition?.['mlp-1'];
+  if (!rule || !model) return;
+  const trials = arm => Object.values(arm.terminal).reduce((total, count) => total + count, 0);
+  get('#blind-counts').textContent = `Held-out trials with 3 completed deliveries · Local Rule ${rule.three}/${trials(rule)} · Neural MLP ${model.three}/${trials(model)}`;
+  get('#blind-result').hidden = false;
 }
 
 function latestDecision(choices, time) {
@@ -228,31 +285,48 @@ function load(traces) {
     ...events.map(e => e.t), ...trace.decisions.flatMap(d => d.turn_ms ? [d.t, d.t + d.turn_ms] : [d.t])
   ]))].sort((a, b) => a - b);
   timeline.max = Math.max(...traces.map(trace => trace.end_ms));
-  timeline.disabled = get('#play').disabled = get('#next').disabled = false;
+  timeline.disabled = get('#play').disabled = get('#next').disabled = get('#end').disabled = false;
   get('#smooth-label').hidden = traces.every(t => t.contract === 1);
   get('#skip').hidden = traces.every(t => !t.familiarization_end_ms);
-  const keys = ['contract', 'world', 'width', 'height', 'cell_m', 'origin', 'depot', 'source', 'blocked',
-                'initial_carbs_ug', 'initial_water_ug', 'initial_energy_nj', 'closed_passage', 'trails'];
+  const keys = ['contract', 'world', 'family', 'width', 'height', 'cell_m', 'origin', 'depot', 'source', 'blocked',
+                'initial_carbs_ug', 'initial_water_ug', 'initial_energy_nj', 'closed_passage', 'trails', 'familiarization_end_ms'];
   const matched = traces.every(t => keys.every(key => JSON.stringify(t[key]) === JSON.stringify(traces[0][key])));
   get('#status').textContent = matched ? '' : 'World inputs differ. Use the two views for visual comparison only.';
+  const comparable = matched && views.length === 2;
+  get('#comparison').hidden = !comparable;
+  get('#blind-result').hidden = true;
+  if (comparable) {
+    get('#trial-result').textContent = compareRuns(...views);
+    get('#score-origin').textContent = get('#skip').hidden ? 'Final scores from committed depot credits.' :
+      'Final scores start after the shared setup trip.';
+  }
   now = 0;
   render();
+}
+
+async function readJson(path) {
+  const reply = await fetch(path);
+  if (!reply.ok) throw Error(`Unavailable · ${path}`);
+  return reply.json();
 }
 
 async function recorded() {
   const current = ++request;
   const scenario = get('#scenario').value;
-  get('#scenario-note').textContent = scenarios[scenario];
+  const arms = ['rule', 'mlp-1'];
   const paths = scenario === 'original' ? ['evidence/trace-blind-0-rule.json', 'evidence/trace-blind-0-mlp-1.json'] :
     scenario === 'blocked' ? ['evidence/trace-control-0-mlp-1.json'] :
-    ['rule', 'mlp-1'].map(arm => `navigation/evidence/trace-${scenario}-${arm}.json`);
+    scenario === 'narrow-example' ? arms.map(arm => `navigation/examples/trace-narrow-56203-${arm}.json`) :
+    arms.map(arm => `navigation/evidence/trace-${scenario}-${arm}.json`);
   try {
-    const traces = await Promise.all(paths.map(async path => {
-      const reply = await fetch(path);
-      if (!reply.ok) throw Error(`Unavailable · ${path}`);
-      return reply.json();
-    }));
-    if (current === request) load(traces);
+    const traces = await Promise.all(paths.map(readJson));
+    if (current !== request) return;
+    load(traces);
+    get('#scenario-note').textContent = scenarios[scenario];
+    if (traces[0].contract === 2 && !get('#comparison').hidden) {
+      const analysis = await readJson('navigation/evidence/analysis.json').catch(() => null);
+      if (current === request) showBlindResult(analysis?.conditions?.[traces[0].family]);
+    }
   } catch (_) {
     if (current === request) get('#status').textContent = 'Open via the local server, or choose the trace JSON files.';
   }
@@ -296,6 +370,11 @@ get('#next').onclick = () => {
 get('#skip').onclick = () => {
   stop();
   now = Math.max(...views.map(({trace}) => trace.familiarization_end_ms ?? 0));
+  render();
+};
+get('#end').onclick = () => {
+  stop();
+  now = Number(timeline.max);
   render();
 };
 timeline.oninput = () => { stop(); now = Number(timeline.value); render(); };

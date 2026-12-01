@@ -10,6 +10,7 @@
   p { line-height: 1.5; color: #bcc9c0; }
   header p { max-width: 65ch; margin: 0 0 1.15rem; }
   button, select, .file-pick { font: inherit; color: inherit; padding: .34rem .65rem; background: #2d4238; border: 1px solid #6b8475; border-radius: 5px; }
+  select { max-width: 100%; }
   .file-pick { cursor: pointer; }
   .file-pick input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
   button:disabled { opacity: .5; }
@@ -27,6 +28,14 @@
   .description, #status { margin: .55rem 0; min-height: 1.3rem; font-size: .9rem; }
   #status:empty { display: none; }
   #status { color: #f5d7aa; }
+  #comparison { margin: 0 0 .85rem; padding: .55rem .75rem; background: #22362b; border-left: 3px solid #b7d8a3; }
+  #comparison p { margin: 0; font-size: .88rem; }
+  #comparison p + div { margin-top: .2rem; }
+  #comparison a { color: #b7d8a3; margin-left: .45rem; }
+  .scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; margin: .45rem 0; }
+  .scores div { padding: .28rem .5rem; border-radius: 4px; background: #192a21; }
+  .scores dt { color: #b9c9bf; font-size: .76rem; }
+  .scores dd { margin: .15rem 0 0; font-variant-numeric: tabular-nums; }
   .facts { min-height: 2.65rem; }
   .cue-panel { margin-top: .55rem; border-top: 1px solid #486255; padding-top: .55rem; }
   .cue-table { border-collapse: collapse; width: 100%; font-size: .82rem; }
@@ -47,7 +56,8 @@
       <option value="conflict">Memory and trail disagree</option>
       <option value="conflict-unmarked">Same return route, trail disabled</option>
       <option value="closure">Familiar passage closes</option>
-      <option value="narrow">Unfamiliar narrow opening</option>
+      <option value="narrow">Narrow opening · seed 56200</option>
+      <option value="narrow-example">Narrow opening · seed 56203</option>
     </optgroup>
     <optgroup label="Original pilot">
       <option value="original">Original Rule and MLP</option>
@@ -63,12 +73,20 @@
   <button id="play" type="button" disabled>Play</button>
   <button id="next" type="button" disabled>Next decision or fact</button>
   <button id="skip" type="button" hidden>Skip familiarization</button>
+  <button id="end" type="button" disabled>Jump to end</button>
   <label for="speed">Speed</label>
   <select id="speed"><option value="1">1×</option><option value="5">5×</option><option value="20">20×</option></select>
   <label id="smooth-label" hidden><input id="smooth" type="checkbox" checked> Interpolate recorded steps</label>
   <output id="clock" for="time">0.000 s</output>
 </div>
 <input id="time" type="range" min="0" max="0" step="1" value="0" aria-label="Simulation time" disabled>
+<aside id="comparison" aria-label="Recorded comparison" hidden>
+  <strong id="trial-result"></strong>
+  <p id="score-origin"></p>
+  <div id="blind-result" hidden>
+    <span id="blind-counts"></span><a href="navigation/evidence/paired.csv">Blind trial data</a>
+  </div>
+</aside>
 <main id="boards"></main>
 <footer><span class="gold">Gold depot</span> · <span class="green">Green food source</span> ·
   <span class="violet">Violet deposit locations</span> · <span class="brick">Red closed passage</span> · Gray wall.

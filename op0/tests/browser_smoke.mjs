@@ -98,11 +98,15 @@ async function opened(ready = 'document.documentElement?.dataset.ready === "true
 async function pilotNavigation() {
     const seek = t => evaluate(`(() => { const control = document.querySelector('#time'); control.value = ${t};
         control.dispatchEvent(new Event('input')); return Number(control.value); })()`);
-    const scenario = async name => {
+    const scenario = async (name, family = name, seed = null) => {
         await evaluate(`(() => { const control = document.querySelector('#scenario'); control.value = ${JSON.stringify(name)};
             control.dispatchEvent(new Event('change')); })()`);
-        await wait(() => evaluate(`views[0]?.trace.family === ${JSON.stringify(name)}`), name);
+        await wait(() => evaluate(`views[0]?.trace.family === ${JSON.stringify(family)} &&
+            (${seed} === null || views[0].trace.seed === ${seed})`), name);
     };
+    const recordedScores = () => evaluate("Array.from(document.querySelectorAll('#boards section'), panel => " +
+        "Array.from(panel.querySelectorAll('.scores dd'), value => value.textContent))");
+    const trialResult = () => evaluate("document.querySelector('#trial-result').textContent");
     const gate = await evaluate("views[0].byId.get(views[0].trace.gate_delivery)");
     assert.ok(gate.id > 0);
     assert.equal(gate.kind, "delivered");
@@ -121,12 +125,15 @@ async function pilotNavigation() {
     assert.match(await evaluate("views[0].current.textContent"), /Stationary probe/);
     await seek(await evaluate(`views[0].trace.decisions.find(d=>d.t > ${probe.t} && d.input[26]).t`));
     assert.match(await evaluate("views[0].rows.textContent"), /Known.*Barrier/);
+    assert.match(await trialResult(), /Both finished 3.*Local Rule took fewer steps/);
+    assert.deepEqual(await recordedScores(), [["3 / 3", "22.144 s", "28"], ["3 / 3", "42.632 s", "52"]]);
     await screenshot("navigation-closure");
     await click("#play");
     await wait(() => evaluate(`Number(timeline.value) > ${probe.t + 350}`), "Native replay clock advances");
     await click("#play");
     assert.equal(await evaluate("document.querySelector('#play').textContent"), "Play");
-    await seek(await evaluate("Number(timeline.max)"));
+    await click("#end");
+    assert.equal(await evaluate("Number(timeline.value)"), await evaluate("Number(timeline.max)"));
     assert.ok(await evaluate("views.every(v => v.ledger.textContent.includes('End ·'))"));
     await scenario("conflict");
     await click("#skip");
@@ -135,6 +142,16 @@ async function pilotNavigation() {
     assert.ok(await evaluate("views.every(v => v.trace.events.every(e => e.deposited_units === 0))"));
     await scenario("narrow");
     assert.ok(await evaluate("document.querySelector('#skip').hidden"));
+    assert.match(await trialResult(), /Both finished with zero/);
+    assert.deepEqual(await recordedScores(), [["0 / 3", "—", "—"], ["0 / 3", "—", "—"]]);
+    await scenario("narrow-example", "narrow", 56203);
+    assert.match(await trialResult(), /Local Rule finished more deliveries.*3 vs 0/);
+    assert.deepEqual(await recordedScores(), [["3 / 3", "58.802 s", "70"], ["0 / 3", "—", "—"]]);
+    await wait(() => evaluate("!document.querySelector('#blind-result').hidden"), "Blind trial totals are rendered");
+    assert.match(await evaluate("document.querySelector('#blind-counts').textContent"), /Local Rule 8\/16.*Neural MLP 0\/16/);
+    assert.match(await evaluate("document.querySelector('#scenario-note').textContent"), /selected after evaluation/);
+    await click("#end");
+    assert.match(await evaluate("views[0].ledger.textContent"), /3 trips.*480 µg/);
     assert.deepEqual(exceptions, []);
     result.browser = (await send("Browser.getVersion")).product;
     result.gate = {fact: gate.id, time_ms: gate.t};
