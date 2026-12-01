@@ -107,9 +107,16 @@ def ranking(entries, arm, update):
     return min(passes), sum(passes), sum(int(r["survived"]) for r in block), -update
 
 
+def checkpoints_from(entries, rounds):
+    result = {}
+    for arm in FITS:
+        final = max(range(3000, rounds+1, 500), key=lambda at: ranking(entries, arm, at))
+        result[arm] = dict(initial=0, middle=(final//1000)*500, final=final)
+    return result
+
+
 def measure_checkpoints(binary, training, inference, rounds):
     entries = []
-    selected = {}
     for arm in ARMS:
         snapshots = list(range(0, rounds+1, 500)) if arm in FITS else [-1]
         for update in snapshots:
@@ -125,11 +132,7 @@ def measure_checkpoints(binary, training, inference, rounds):
                                     "continued_feeding": sum(r["post_queen_carbs_ug"] >= 12 and
                                                              r["post_brood_protein_ug"] >= 8 for r in block),
                                     "survived": sum(r["survived"] for r in block)})
-        if arm not in FITS:
-            continue
-        final = max((at for at in snapshots if at >= 3000), key=lambda at: ranking(entries, arm, at))
-        selected[arm] = dict(initial=0, middle=(final//1000)*500, final=final)
-    return entries, selected
+    return entries, checkpoints_from(entries, rounds)
 
 
 def develop(binary, training, target):
@@ -155,12 +158,19 @@ def develop(binary, training, target):
 def validate_freeze(target):
     freeze = read_json(target / "freeze.json")
     require(freeze["development_sha256"] == digest(target / "development.csv"), "Development rows differ")
+    records = {}
     for arm in FITS:
         record = training_record(target, arm)
+        records[arm] = record
         require(record["binary_sha256"] == freeze["binary_sha256"] and record["code"] == freeze["source"], "Fit source differs")
         for phase in STAGES:
             update = freeze["selected_updates"][arm][phase]
             require(record["checkpoints"][str(update)] == freeze["selected_sha256"][arm][phase], "Selected weight identity differs")
+    require(records["new"]["rounds"] == records["old"]["rounds"] and
+            records["new"]["checkpoints"]["0"] == records["old"]["checkpoints"]["0"], "Unpaired training identity")
+    with (target / "development.csv").open(encoding="ascii", newline="") as stream:
+        require(checkpoints_from(list(csv.DictReader(stream)), records["new"]["rounds"]) == freeze["selected_updates"],
+                "Greedy checkpoint selection does not follow the predeclared ranking")
     return freeze
 
 
@@ -194,6 +204,16 @@ def assessment_freeze(target):
     record = read_json(path)
     require(digest(target / "freeze.json") == record["training_freeze_sha256"] and
             digest(target / "development-sampled.csv") == record["sampled_development_sha256"], "Assessment freeze changed")
+    with (target / "development-sampled.csv").open(encoding="ascii", newline="") as stream:
+        entries = list(csv.DictReader(stream))
+    sampled = checkpoints_from(entries, training_record(target, "new")["rounds"])
+    worst_sampled = ranking(entries, "new", sampled["new"]["final"])[0]
+    with (target / "development.csv").open(encoding="ascii", newline="") as stream:
+        worst_greedy = ranking(list(csv.DictReader(stream)), "new", frozen["selected_updates"]["new"]["final"])[0]
+    expected = "sampled" if worst_sampled > worst_greedy else "greedy"
+    choices = sampled if expected == "sampled" else frozen["selected_updates"]
+    require((record["inference"], record["worst_layout_greedy"], record["worst_layout_sampled"], record["selected_updates"]) ==
+            (expected, worst_greedy, worst_sampled, choices), "Assessment does not follow the development decision")
     for arm in FITS:
         for phase in STAGES:
             require(digest(weights(target, record, arm, phase)) == record["selected_sha256"][arm][phase], "Assessment weights changed")

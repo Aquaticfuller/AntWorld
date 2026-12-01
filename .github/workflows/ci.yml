@@ -43,6 +43,8 @@ jobs:
               Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
           if (-not $binary) { throw 'Missing worker task executable' }
           python -B -m tools.neural_worker_tasks verify --binary $binary
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B -m tools.neural_worker_renewal verify --binary $binary --target research/neural_worker/renewal/varied
       - name: Exercise the native live clock, save and restore
         if: matrix.configuration == 'Release'
         shell: pwsh
