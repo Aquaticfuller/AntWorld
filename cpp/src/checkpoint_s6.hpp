@@ -137,6 +137,8 @@ template <class S> void validate_autonomy_evidence(const S &s, EntityId pilot_wo
   std::optional<WorldEvent> last_local_action;
   std::optional<WorldEvent> last_care_tick;
   std::optional<WorldEvent> finished_care_wake;
+  std::optional<SimTime> pilot_credit;
+  std::optional<SimTime> pilot_review;
   for (const auto &e : s.journal) {
     if (mouth_access(s) && (e.kind==FactKind::FoodDelivered || e.kind==FactKind::NestIngested) &&
         audit.contains(e.actor) && s.ants.get(s.ants.index.at(e.actor)).caste==Caste::Worker)
@@ -202,6 +204,7 @@ template <class S> void validate_autonomy_evidence(const S &s, EntityId pilot_wo
             delivery.actor==e.actor && delivery.source==e.source && delivery.time==e.time &&
             delivery.position==e.position) {
           ensure(audit.contains(e.actor) && audit.at(e.actor).enabled,"pilot delivery without active autonomy");
+          pilot_credit=e.time;
           continue;
         }
       }
@@ -233,6 +236,7 @@ template <class S> void validate_autonomy_evidence(const S &s, EntityId pilot_wo
       auto &a = audit.at(e.actor);
       bump(a.decisions);
       ensure(a.decisions == e.payload, "automatic decision counter mismatch");
+      if (e.actor==pilot_worker) pilot_review=e.time;
       if (switches.contains(e.source)) {
         const auto changed = switches.at(e.source);
         ensure(changed.actor == e.actor && changed.time == e.time &&
@@ -260,8 +264,10 @@ template <class S> void validate_autonomy_evidence(const S &s, EntityId pilot_wo
       ensure(s.queue_index.contains(a.wake), "missing automatic wake");
       const auto &e = s.queue.at(s.queue_index.at(a.wake));
       const bool first_adult_wake=!a.decisions && emergence.contains(id) && emergence.at(id)==e.issued_at;
-      const auto wait = first_adult_wake || (e.payload && s.long_term) ?
-                        1 : autonomy_delay(s, id, ant.caste, a.decisions);
+      const bool deferred_for_credit=id==pilot_worker && pilot_credit==e.issued_at && pilot_review &&
+          after(*pilot_review,autonomy_delay(s,id,ant.caste,a.decisions))==e.issued_at;
+      const auto wait=first_adult_wake || deferred_for_credit || (e.payload && s.long_term) ?
+          1 : autonomy_delay(s,id,ant.caste,a.decisions);
       ensure(e.actor == id && e.kind == ScheduledEvent::Kind::AutonomyWake &&
                  e.key.phase == Phase::Reschedule &&
                  e.key.time == after(e.issued_at, wait),
