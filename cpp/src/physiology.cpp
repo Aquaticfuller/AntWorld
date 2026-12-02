@@ -5,6 +5,7 @@
 #include "spatial_navigation.hpp"
 #include "founding_internal.hpp"
 #include "ecological_internal.hpp"
+#include "antworld/core/native_worker.hpp"
 
 namespace antworld {
 using namespace detail;
@@ -450,6 +451,9 @@ void WorldRuntime::resolve_nutrition_action(Transaction& tx, const ScheduledEven
         if (e.kind == ScheduledEvent::Kind::IngestCargo) {
             tx.touch_ant(i); ant.carried_food = subtract(ant.carried_food, f.transferred); s.ants.set(i, ant);
             s.m.ledger.carried = subtract(s.m.ledger.carried, f.transferred); f.kind = FactKind::CargoIngested;
+            if (f.transferred.water_ug && f.resource.value)
+                NativeWorkerSession::observe_water_payment(*this,e,f.resource,p,p.crop.water_ug-f.transferred.water_ug,
+                                                           f.transferred.water_ug,false);
         } else {
             const auto j = s.colonies.index.at(ant.colony); tx.touch_colony(j);
             s.colonies.rows[j].nest_food = subtract(s.colonies.rows[j].nest_food, f.transferred);

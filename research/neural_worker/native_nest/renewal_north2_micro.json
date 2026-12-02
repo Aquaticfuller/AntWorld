@@ -1,0 +1,31 @@
+{
+  "assessment": "DELEGATED_DEVELOPMENT",
+  "controller": "Native trajectory from the north-open-focus cut",
+  "world_id": "00000000-0000-028d-0000-20000000000a",
+  "cut_frame_sha256": "ba26ebcaa385691aee1cfb5c3968124fff3e61bf2896c6f70d3613e1d7cf0208",
+  "worker_id": "6",
+  "begin_ms": 5090126401,
+  "end_ms": 5093726401,
+  "ledgers_valid": true,
+  "crop_at_begin_and_end_ug": [735, 0, 0, 0],
+  "colony_depot_at_begin_and_end_ug": [0, 5611, 0, 0],
+  "wick_fact": {
+    "id": "390284",
+    "time_ms": 5090126736,
+    "resource_id": "3",
+    "schedule_id": "112981",
+    "water_ug": 25
+  },
+  "worker_body_water_before_and_after_ug": [23, 48],
+  "distance_samples": {
+    "columns": ["time_ms", "larva_id", "distance_from_mouth_mm", "distance_from_center_mm", "larval_body_water_ug", "larval_body_energy_nj"],
+    "rows": [
+      [5091026401, "16", 4.6964, 6.0677, 6, 309172845],
+      [5091926401, "16", 5.0131, 5.2025, 6, 308808261],
+      [5092737051, "16", 7.7454, 6.0715, 6, 308479873],
+      [5092737051, "17", 0.153, 1.7287, 35, 446361893],
+      [5092737051, "18", 0.6611, 2.125, 6, 511122112]
+    ]
+  },
+  "observations": "The three larvae had empty crops at every sample. Seven read-only cuts reported no current active care bout for the focal worker. There was no positive focal-worker larval provision in the inspected interval. Distances are derived from the frame and authoritative mouth pose. These cuts do not observe per-wake affordance, recipient lock, route clearance or exact payable component demand."
+}

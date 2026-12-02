@@ -1,0 +1,79 @@
+{
+  "assessment": "EXPLORATORY_HISTORICAL_CONTINUATION",
+  "provenance": "Transcribed from the completed two-day terminal run. The earlier build preceded the nutrition-only request filter. Its executable hash was not recorded.",
+  "scope": "One historically selected world used for mechanism diagnosis. The results do not contribute to independent training admission or held-out evaluation.",
+  "input": {
+    "archive": "research/single_nest/evidence/SEED2_ORAL_OFFER_CUT.awstate.gz",
+    "uncompressed_sha256": "972a00549e844624480d8ae34a75790a5ce3d656769faa6654f1310a3a74ea79",
+    "migration": "tools.verify_supply_continuity.fork_cut(core, folder, original, 157, reference=116)",
+    "migrated_snapshot_sha256": "337c7b7df07498d3f934e6327f86a8eb3f3f3e5bb16ee95c6348d9fc3b22c204",
+    "migrated_snapshot_bytes": 422570,
+    "source_physics": 116,
+    "replayed_physics": 157,
+    "seed": 2,
+    "world": "00000000-0000-028d-0000-01a30000264a",
+    "worker_id": "20",
+    "begin_ms": 7257600000,
+    "begin_history_cursor": 607970,
+    "end_ms": 7430400000,
+    "horizon_ms": 172800000
+  },
+  "invariants": {
+    "exact_echo": true,
+    "material_ledgers": true
+  },
+  "native": {
+    "state": "6f069e0c127a23a2",
+    "trace": "ca5094d5ded7b0a7",
+    "final_cursor": 646070,
+    "direct_wick_draws": 3,
+    "direct_wick_draws_in_own_deficit": 0,
+    "own_recoveries": 0,
+    "paid_larval_rations": 5,
+    "payable_brood_reviews": 4,
+    "renewal_choices": 2,
+    "concurrent_drink_and_brood": 0,
+    "final_body_water_ug": 163,
+    "deaths": 0,
+    "paid_larval_events": [
+      {"fact_id": 611981, "scheduled_id": 172850, "time_ms": 7276166143, "recipient": "22", "carbohydrate_ug": 1},
+      {"fact_id": 629268, "scheduled_id": 177355, "time_ms": 7335472730, "recipient": "22", "carbohydrate_ug": 1},
+      {"fact_id": 632161, "scheduled_id": 178037, "time_ms": 7355564775, "recipient": "22", "carbohydrate_ug": 1},
+      {"fact_id": 635022, "scheduled_id": 178754, "time_ms": 7374685451, "recipient": "22", "carbohydrate_ug": 1},
+      {"fact_id": 639618, "scheduled_id": 179915, "time_ms": 7394890712, "recipient": "22", "carbohydrate_ug": 1}
+    ]
+  },
+  "earlier_broad_rule": {
+    "state": "e48adf4745b8d20b",
+    "trace": "4e19e79b1e14ccd1",
+    "final_cursor": 852201,
+    "direct_wick_draws": 0,
+    "own_recoveries": 0,
+    "paid_larval_rations": 3,
+    "paid_larva_after_first_observed_thirst": true,
+    "payable_brood_reviews": 7,
+    "renewal_choices": 0,
+    "first_sampled_own_thirst_ms": 7297018037,
+    "first_sampled_own_thirst_position_m": [-0.00275, -0.0045, -0.0035],
+    "first_sampled_access": {
+      "sensed_wick": true,
+      "at_wick": false,
+      "checked_wick_first_step": false,
+      "owned_motion": false,
+      "owned_care": true,
+      "can_forage_here": false
+    },
+    "final_body_water_ug": 289,
+    "deaths": 0,
+    "paid_larval_events": [
+      {"fact_id": 612096, "scheduled_id": 172883, "time_ms": 7276009767, "recipient": "22", "carbohydrate_ug": 1},
+      {"fact_id": 652048, "scheduled_id": 183851, "time_ms": 7357775783, "recipient": "22", "carbohydrate_ug": 1},
+      {"fact_id": 660367, "scheduled_id": 186119, "time_ms": 7375649194, "recipient": "22", "carbohydrate_ug": 1}
+    ]
+  },
+  "ten_day_attempt": {
+    "horizon_ms": 864000000,
+    "status": "WALL_BUDGET_CENSORED",
+    "outcome": "Stopped at approximately 600 seconds without a terminal result. Temporary snapshots were removed."
+  }
+}

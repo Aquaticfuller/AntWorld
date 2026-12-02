@@ -1,0 +1,62 @@
+{
+  "assessment": "DEVELOPMENT_DISCOVERY",
+  "observer": "native-renewal-stage-linked-v1",
+  "status": "RESOURCE_CENSORED",
+  "reason": "WALL_BUDGET_BEFORE_TERMINAL_DISCOVERY",
+  "seed": 3,
+  "layout": "north",
+  "water": "open",
+  "world": "00000000-0000-028d-0000-20000000000e",
+  "physics": 157,
+  "founding_command": "NEW_NATIVE_RENEWAL 35184372088846 3 north open",
+  "observation_days": 20,
+  "sample_interval_ms": 21600000,
+  "host_wall_limit_s": 600,
+  "worker_id": "8",
+  "verified_cut_ms": 3948585840,
+  "eclosion_snapshot_bytes": 349123,
+  "eclosion_snapshot_sha256": "fc16290f96fbab9663b935cd384cfcad976ef5dbae00d3b7307355182f414fc3",
+  "eclosion_frame_sha256": "b52b841d388743cefaf35377cc914aeb13c2735cd72e0f984124171daa92512b",
+  "core_sha256": "0e5a807e8d4a0ee2e065333f601069b7fe9bad14ebd67becc8deb24165363dc9",
+  "body_crop_at_eclosion": {
+    "time_ms": 3948585840,
+    "body_energy_nj": 50000000,
+    "body_water_ug": 467,
+    "lipid_ug": 27,
+    "mobile_protein_ug": 0,
+    "crop_ug": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "eclosion_receipts": [
+    {
+      "id": "11189",
+      "time_ms": 3948585840,
+      "kind": "StageChanged",
+      "actor": "8",
+      "related": null,
+      "source": "4941",
+      "colony": "1",
+      "resource": null,
+      "position_m": [
+        0.0018125,
+        -0.0045000000000000005,
+        -0.0064375000000000005
+      ],
+      "stage": "Adult",
+      "outcome": "Success",
+      "mass_ug": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "payload": "0",
+      "auxiliary": "0",
+      "evidence": "COMMITTED_FACT"
+    }
+  ]
+}

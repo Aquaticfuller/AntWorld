@@ -354,6 +354,7 @@ void WorldRuntime::resolve_autonomy_wakes(
     choice.behavior = p.behavior;
     auto* native_policy=NativeWorkerSession::active_for(*this,ant.id);
     const bool expanded_policy=native_policy && native_policy->expanded_;
+    const bool renewal_policy=native_policy && native_policy->renewal_;
     bool offered_policy=false;
     std::optional<NativeWorkerIntent> native_local_plan;
     if (pilot_controls(ant.id)) {
@@ -411,6 +412,7 @@ void WorldRuntime::resolve_autonomy_wakes(
       if (const auto reserve=query_founding({s.world,ant.id}))
         urgent=founding_resupply_shortfall(s.founding->profile,p,*reserve,false,timing->check_interval).total_ug()!=0;
     }
+    const bool needs_immediate_upkeep=urgent;
     const auto* stopped_connector=[&]() -> const SurfaceConnector* {
       if (!connector_yield(s) || ant.caste!=Caste::Worker || p.behavior!=IndividualBehavior::Forage ||
           ant.carried_food.total_ug() || s.carriers.contains(ant.id)) return nullptr;
@@ -863,7 +865,7 @@ void WorldRuntime::resolve_autonomy_wakes(
       inspect_decision(wake,{},1,static_cast<std::uint64_t>(choice.behavior));
     } else if ((refill_trip || refill_approach) && !(rate_limited_uptake(s) && (at_meal || meal_step))) {
       auto selected=NativeWorkerIntent::Forage;
-      if (food_offer && !urgent && native_policy) {
+      if (food_offer && !urgent && native_policy && !renewal_policy) {
         auto local=native_worker_body(p,s.founding->profile,s.founding_reserves.at(ant.id));
         local.local_exchange=true;
         local.legal=(1U<<static_cast<unsigned>(NativeWorkerIntent::Forage)) |
@@ -1124,7 +1126,7 @@ void WorldRuntime::resolve_autonomy_wakes(
           }
           draw -= weight;
         }
-        if (native_policy) {
+        if (native_policy && !renewal_policy) {
           static_assert(options.size()==static_cast<std::size_t>(NativeWorkerIntent::Drink));
           std::uint8_t legal=0;
           for (std::size_t i=0;i<options.size();++i)
@@ -1316,10 +1318,18 @@ void WorldRuntime::resolve_autonomy_wakes(
         }
       }
     }
-    if (expanded_policy && !offered_policy && native_local_plan && (stationary || returned) && can_switch &&
-        !urgent && free_for_traffic && !giving_way && !retreat && !intake_yield &&
+    if (renewal_policy && !native_local_plan && choice.behavior==IndividualBehavior::Rest && !choice.care &&
+        !choice.contact_target.value && (!choice.resting_site || choice.transit==CareAct::NestReposition))
+      native_local_plan=NativeWorkerIntent::Rest;
+    const bool provision_review=expanded_policy && (stationary || returned) && can_switch &&
+        !(renewal_policy ? needs_immediate_upkeep : urgent) && free_for_traffic && !giving_way && !retreat && !intake_yield &&
         !choice.recruited && !choice.solicitation.value &&
-        !((choice.drink || choice.worker_meal) && choice.contact_target.value)) {
+        !((choice.drink || choice.worker_meal) && choice.contact_target.value);
+    // A native draw can be the only safe plan even when a blocked departure or
+    // short-horizon upkeep excludes alternative work. Keep its local receipt.
+    const bool native_wick=renewal_policy && native_local_plan==NativeWorkerIntent::Drink &&
+        (choice.drink || (wick_step && choice.resting_site==wick_step));
+    if (!offered_policy && native_local_plan && (provision_review || native_wick)) {
       // Freeze the chosen native plan and the other locally admissible plans
       // at the same wake. Existing motion, custody and traffic retain priority.
       const auto intent_bit=[](NativeWorkerIntent intent) {
@@ -1342,16 +1352,34 @@ void WorldRuntime::resolve_autonomy_wakes(
         local.legal=static_cast<std::uint8_t>(local.legal | intent_bit(intent));
         return plan;
       };
-      if (native!=NativeWorkerIntent::Drink && (at_wick || wick_step)) {
+      auto drink_here=at_wick;
+      auto drink_step=wick_step;
+      auto drink_turn=turn_to_wick;
+      if (renewal_policy && provision_review && returned && !drink_here && !drink_step && local.local_water_deficit>0) {
+        // A completed crop-only return can review a sensed wick at its own
+        // berth. Do not seize an active shaft leg or an externally loaded trip.
+        if (const auto wick=local_wick_contact(ant,p)) {
+          drink_here=mouth_at_supply(ant,depot_mouth_target(ant,*wick));
+          if (!drink_here) {
+            const auto step=wick_approach(ant,*wick);
+            if (step!=ant.position) drink_step=step;
+            else {
+              drink_step=wick_turn_step(ant,*wick);
+              drink_turn=drink_step.has_value();
+            }
+          }
+        }
+      }
+      if (provision_review && native!=NativeWorkerIntent::Drink && (drink_here || drink_step)) {
         auto& plan=offer(NativeWorkerIntent::Drink);
         plan.behavior=IndividualBehavior::Rest;
-        plan.drink=at_wick;
-        plan.resting_site=wick_step;
+        plan.drink=drink_here;
+        plan.resting_site=drink_step;
         plan.transit=CareAct::DepotApproach;
-        if (!turn_to_wick) plan.meal_steps=s.care_profile->motion->search_steps;
-        if (at_wick) local.contact_ready=static_cast<std::uint8_t>(local.contact_ready | intent_bit(NativeWorkerIntent::Drink));
+        if (!drink_turn) plan.meal_steps=s.care_profile->motion->search_steps;
+        if (drink_here) local.contact_ready=static_cast<std::uint8_t>(local.contact_ready | intent_bit(NativeWorkerIntent::Drink));
       }
-      if (local_founding_feeding(s) && local_founding_provisioning(s,ant.id) && p.crop.total_ug()) {
+      if (provision_review && local_founding_feeding(s) && local_founding_provisioning(s,ant.id) && p.crop.total_ug()) {
         if (native!=NativeWorkerIntent::Exchange) {
           auto exchange=food_offer;
           if (!exchange && !can_provision) exchange=local_food_offer(ant,true);
@@ -1362,7 +1390,45 @@ void WorldRuntime::resolve_autonomy_wakes(
               local.contact_ready=static_cast<std::uint8_t>(local.contact_ready | intent_bit(NativeWorkerIntent::Exchange));
           }
         }
-        if (native!=NativeWorkerIntent::BroodCare && integrated_care(s)) {
+        if (renewal_policy && integrated_care(s) && anatomical_nest(s) && config.exchange_enabled) {
+          const auto ref=AntRef{s.world,ant.id};
+          const auto supply=founding_gift_supply(s.founding->profile,p);
+          const auto mouth=query_body(ref)->mouth_m;
+          const auto range=s.care_profile->perception_radius_m;
+          // The neighbor index is centered on the body. The local cue starts
+          // at the mouth, so broaden lookup only and keep the exact range below.
+          const auto index_range=range+portable_care_distance(ant.position,mouth);
+          for (const auto target:query_neighborhood(ref,index_range).ants) {
+            const auto larva=*query_ant(target);
+            if (larva.stage!=LifeStage::Larva || larva.colony!=ant.colony || s.care_locks.contains(larva.id) ||
+                !surface_care_clear(s,ant.position,larva.position) || !within_distance(mouth,larva.position,range,true) ||
+                !spatially_clear(mouth,larva.position)) continue;
+            const auto receiver=query_physiology(target);
+            const auto reserve=query_founding(target);
+            if (!receiver || !reserve || receiver->crop.total_ug()>=receiver->config.crop_capacity_ug) continue;
+            // Match the worker Trophallaxis payment, not the founder's own
+            // lipid-backed ration. The actual care bout still rechecks demand.
+            const auto demand=founding_larval_demand(s.founding->profile,*receiver,*reserve,provision_callow_water(s));
+            const auto dose=ingredient_min(contact_offer(s,supply,p,*receiver,larva.id,larva.stage),demand);
+            if (!dose.carbs_ug && !dose.protein_ug) continue;
+            ++local.payable_brood;
+            if (meal_in_reach(ant,larva)) {
+              ++local.contact_brood;
+              ++local.reachable_brood;
+            } else if (mouth_approach(ant,larva.position,larva.stage)!=ant.position) {
+              // The first locally checked approach leg is available. A route
+              // beyond it can change and remains owned by the care motor.
+              ++local.reachable_brood;
+            }
+          }
+          if (local.reachable_brood && native!=NativeWorkerIntent::BroodCare && local_care_available(ref)) {
+            auto& plan=offer(NativeWorkerIntent::BroodCare);
+            plan.care=true;
+            plan.behavior=IndividualBehavior::Nurse;
+          }
+          if (local.contact_brood && local.allows(NativeWorkerIntent::BroodCare))
+            local.contact_ready=static_cast<std::uint8_t>(local.contact_ready | intent_bit(NativeWorkerIntent::BroodCare));
+        } else if (!renewal_policy && native!=NativeWorkerIntent::BroodCare && integrated_care(s)) {
           const auto ref=AntRef{s.world,ant.id};
           const auto brood_nearby=query_neighborhood(ref,s.care_profile->perception_radius_m).ants;
           const bool payable_larva=std::any_of(brood_nearby.begin(),brood_nearby.end(),[&](AntRef target) {
@@ -1378,7 +1444,7 @@ void WorldRuntime::resolve_autonomy_wakes(
           }
         }
       }
-      if (native!=NativeWorkerIntent::Eat && local_needs(s) && seeks_nest_meal(ant,p)) {
+      if (provision_review && native!=NativeWorkerIntent::Eat && local_needs(s) && seeks_nest_meal(ant,p)) {
         const auto patch=depot_mouth_target(ant,colony.nest_position);
         const auto mouth=query_body({s.world,ant.id})->mouth_m;
         local.depot_contact=mouth_at_supply(ant,patch);
@@ -1399,12 +1465,24 @@ void WorldRuntime::resolve_autonomy_wakes(
           }
         }
       }
-      if (native!=NativeWorkerIntent::Forage && !at_wick && !wick_step && !at_meal && !meal_step &&
+      if (provision_review && native!=NativeWorkerIntent::Forage && !drink_here && !drink_step && !at_meal && !meal_step &&
           config.forage_weight && (ready || cue_review)) {
         if (refill_trip || refill_approach) plan_refill(offer(NativeWorkerIntent::Forage));
         else if (foraging_home && can_forage(ant)) offer(NativeWorkerIntent::Forage).behavior=IndividualBehavior::Forage;
       }
-      if (std::popcount(local.legal)>1) {
+      // Keep ordinary work arbitration native unless this review offers
+      // actual own-water access or a locally payable larval ration.
+      const bool renewal_choice=(local.allows(NativeWorkerIntent::Drink) && local.local_water_deficit>0) ||
+          (local.allows(NativeWorkerIntent::BroodCare) && local.reachable_brood);
+      // A payable native plan can still be observed when no branch is safe.
+      const bool payable_singleton=renewal_policy && (native_wick || (native==NativeWorkerIntent::Exchange && choice.contact_target.value) ||
+          (native==NativeWorkerIntent::BroodCare && local.reachable_brood));
+      const bool offer_alternatives=std::popcount(local.legal)>1 && (!renewal_policy || renewal_choice);
+      if (offer_alternatives || payable_singleton) {
+        if (!offer_alternatives) {
+          local.legal=intent_bit(native);
+          local.contact_ready=static_cast<std::uint8_t>(local.contact_ready & local.legal);
+        }
         local.local_exchange=local.allows(NativeWorkerIntent::Exchange);
         local.local_shortfall=local.allows(NativeWorkerIntent::BroodCare);
         const auto selected=native_policy->choose({s.m.now,wake.id,NativeWorkerSite::LocalNeeds,local,native});

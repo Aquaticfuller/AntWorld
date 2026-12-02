@@ -1,0 +1,41 @@
+{
+  "assessment": "DEVELOPMENT_DISCOVERY",
+  "status": "BUDGET_CENSORED",
+  "reason": "WALL_BUDGET_BEFORE_TERMINAL_DISCOVERY",
+  "seed": 4,
+  "layout": "north",
+  "water": "open",
+  "physics": 157,
+  "controller": "Ordinary native policy",
+  "world": "00000000-0000-028d-0000-200000000012",
+  "founding_command": "NEW_NATIVE_RENEWAL 35184372088850 4 north open",
+  "core_sha256": "0e5a807e8d4a0ee2e065333f601069b7fe9bad14ebd67becc8deb24165363dc9",
+  "observation_days": 17,
+  "target_ms": 5408853795,
+  "sample_interval_ms": 21600000,
+  "host_wall_limit_s": 270,
+  "host_wall_s": 287.522,
+  "budget_note": "The launcher checks elapsed wall time between native commands. It cannot interrupt an advance already in progress.",
+  "natural_eclosion": {
+    "queen_id": "2",
+    "worker_id": "10",
+    "worker_born_ms": 363093795,
+    "time_ms": 3940053795,
+    "history_cursor": 13078,
+    "position_m": [-0.0049375, -0.0045, -0.00075],
+    "body_energy_nj": 50000000,
+    "body_water_ug": 227,
+    "tissue_protein_ug": 85,
+    "crop_ug": [0, 0, 0, 0],
+    "snapshot_bytes": 349888,
+    "snapshot_sha256": "c5f6f11fca6335f0549d0d7a402e1750a0a24cb93ddfab02f0fb379ecec30c70",
+    "living_larva_ids": ["17", "18"]
+  },
+  "last_logged_frame": {
+    "time_ms": 4739253795,
+    "history_cursor": 758714,
+    "post_eclosion_ms": 799200000,
+    "host_wall_s": 192.394
+  },
+  "outcome": "Terminal physiology and renewal endpoints were censored. The last logged frame establishes a lower bound on progress. Temporary snapshots were removed."
+}

@@ -1,0 +1,46 @@
+{
+  "status": "TRAINING_NO_GO",
+  "reasons": [
+    "FROZEN_PANEL_REQUIRED",
+    "OPEN_CASE_INTEGRITY",
+    "INDEPENDENT_FOUNDED_WORLDS",
+    "BARRIER_CONTROL",
+    "SOCIAL_WICK_CONTROL",
+    "TWO_QUALIFIED_WORLDS",
+    "ONE_FULL_NATIVE_CHAIN",
+    "FOUR_NATIVE_DECISIONS"
+  ],
+  "checks": {
+    "frozen_panel": false,
+    "open_integrity": false,
+    "independent_open_worlds": false,
+    "clean_barriers": false,
+    "clean_social_wick": false,
+    "qualified_worlds": 0,
+    "completed_worlds": 0,
+    "independent_choice_lower_bound": 0
+  },
+  "cases": {
+    "east-open": {
+      "status": "ERROR",
+      "qualifying_arms": []
+    },
+    "north-open": {
+      "status": "ERROR",
+      "qualifying_arms": []
+    },
+    "east-barrier": {
+      "status": "MISSING",
+      "clean": false
+    },
+    "north-barrier": {
+      "status": "MISSING",
+      "clean": false
+    },
+    "archived-wick": {
+      "status": "MISSING",
+      "clean": false
+    }
+  },
+  "panel_sha256": "c98e9a7601efc778dd138f28b12636a5ac47ebe6eef69bd8807a2dec46153431"
+}

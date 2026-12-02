@@ -3,6 +3,7 @@
 #include "r0r1_fixture.hpp"
 #include "traffic_observer_fixture.hpp"
 #include "founding_habitat.hpp"
+#include "native_worker_scenario.hpp"
 #include "process_memory.hpp"
 #include "antworld/storage/store.hpp"
 
@@ -123,7 +124,7 @@ void recent(const WorldRuntime& world) {
 
 // Sparse read-only projection of a contiguous canonical window. Keep every meal
 // and life transition, and the first surface move per actor within the window.
-void meal_events(const WorldRuntime& world, EventId after, std::size_t length, bool water) {
+void meal_events(const WorldRuntime& world, EventId after, std::size_t length, bool water, bool renewal = false) {
     auto page=world.events_after(after,length);
     require(page.size()==length && page.back().id.value==after.value+length,"Incomplete meal evidence window");
     const auto surface=world.surface_snapshot();
@@ -138,6 +139,9 @@ void meal_events(const WorldRuntime& world, EventId after, std::size_t length, b
             return false;
         case FactKind::FoundressWaterIngested: case FactKind::WorkerWaterIngested:
             return !water;
+        case FactKind::FoodPlaced: case FactKind::FoundingRation: case FactKind::NestIngested:
+        case FactKind::ProteinRecycled:
+            return !renewal;
         case FactKind::FoundingBoundaryUptake: case FactKind::PhysiologyUpdated:
             return !e.transferred.carbs_ug && (!water || !e.transferred.water_ug);
         case FactKind::BiologicalObservation:
@@ -485,6 +489,21 @@ int main() {
             if (command == "HELLO") {
                 end(request);
                 message("OK", "antworld.m0.live.v103");
+            } else if (command=="NEW_NATIVE_RENEWAL") {
+                const auto id=number(request), seed=number(request);
+                const auto layout=word(request), water=word(request);
+                end(request);
+                using native_worker_scenario::Layout;
+                using native_worker_scenario::WaterAccess;
+                require(id && (layout=="east" || layout=="north") && (water=="open" || water=="barrier"),
+                    "Invalid native worker renewal habitat");
+                auto scene=native_worker_scenario::setup(live_case(id,seed),limits,
+                    layout=="east"?Layout::East:Layout::North,water=="open"?WaterAccess::Open:WaterAccess::Barrier);
+                auto frame=scene.world.checkpoint_frame();
+                world.emplace(std::move(scene.world));
+                search.reset();
+                history.attach(*world);
+                payload(frame);
             } else if (command=="NEW_HABITAT" || command=="NEW_OBSERVATORY" || command=="NEW_SINGLE_NEST" ||
                        command=="NEW_ANATOMICAL_NEST" || command=="NEW_ORAL_NEST" || command=="NEW_OFFER_NEST" ||
                        command=="NEW_WALL_HANDOFF_NEST" || command=="NEW_MOUTH_HANDOFF_NEST" ||
@@ -968,7 +987,7 @@ int main() {
                     const auto cursor = number(request);
                     end(request);
                     recent_actions(*world, cursor);
-                } else if (command == "MEAL_EVENTS") {
+                } else if (command == "MEAL_EVENTS" || command == "RENEWAL_EVENTS") {
                     const EventId after{number(request)};
                     const auto length=number(request);
                     request >> std::ws;
@@ -976,7 +995,8 @@ int main() {
                     if (water) require(word(request)=="include-water","Invalid meal projection");
                     end(request);
                     require(length>0 && length<=8192,"Invalid meal evidence window");
-                    meal_events(*world,after,static_cast<std::size_t>(length),water);
+                    const bool renewal=command == "RENEWAL_EVENTS";
+                    meal_events(*world,after,static_cast<std::size_t>(length),water || renewal,renewal);
                 } else if (command == "FACTS_AFTER") {
                     const auto cursor = EventId{number(request)};
                     request >> std::ws;

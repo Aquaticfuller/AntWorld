@@ -1,4 +1,5 @@
 #include "antworld/core/native_worker.hpp"
+#include "founding_internal.hpp"
 
 #include <algorithm>
 #include <stdexcept>
@@ -10,6 +11,7 @@ struct DecisionBoundary { NativeWorkerRequest request; };
 // Mesh work and native phases stay unchanged. Bound the amount of replay
 // when the next policy request interrupts an advance transaction.
 constexpr std::int64_t maximum_probe_ms=300000;
+constexpr std::size_t maximum_queued_water_payments=8192;
 }
 
 thread_local NativeWorkerSession* NativeWorkerSession::active_{};
@@ -25,8 +27,8 @@ struct NativeWorkerSession::AdvanceScope {
 };
 
 NativeWorkerSession::NativeWorkerSession(WorldRuntime&& world, AntRef worker, NativeWorkerMode mode)
-    : world_(std::move(world)), worker_(worker), expanded_(mode==NativeWorkerMode::LocalNeeds),
-      capacity_guard_(mode==NativeWorkerMode::CapacityGuard) {
+    : world_(std::move(world)), worker_(worker), expanded_(mode==NativeWorkerMode::LocalNeeds || mode==NativeWorkerMode::Renewal),
+      capacity_guard_(mode==NativeWorkerMode::CapacityGuard), renewal_(mode==NativeWorkerMode::Renewal) {
     const auto ant=world_.query_ant(worker_);
     const auto body=world_.query_physiology(worker_);
     const auto autonomy=world_.query_autonomy(worker_);
@@ -37,6 +39,44 @@ NativeWorkerSession::NativeWorkerSession(WorldRuntime&& world, AntRef worker, Na
         (ant->alive() && (!autonomy || !autonomy->enabled)) || !world_.founding_profile() || !world_.query_founding(worker_) ||
         !world_.geometry_snapshot().configured)
         throw std::invalid_argument("native worker requires a founding-born worker in a 3D nest");
+}
+
+NativeWorkerWaterReading NativeWorkerSession::water_reading() const {
+    const auto p=world_.query_physiology(worker_).value();
+    return {world_.summary().now,p.hydration_ug,p.crop.water_ug,detail::wick_shortfall(world_.founding_profile().value(),p,false)};
+}
+
+std::vector<NativeWorkerWaterPayment> NativeWorkerSession::take_water_payments() {
+    return std::exchange(water_payments_,{});
+}
+
+void NativeWorkerSession::trim_history(std::size_t retained_facts) {
+    if (pending_ || !water_payments_.empty())
+        throw std::logic_error("drain the committed observations before trimming experiment history");
+    world_.restore_snapshot(world_.resume_snapshot(retained_facts));
+}
+
+void NativeWorkerSession::observe_water_payment(const WorldRuntime& world, const ScheduledEvent& source, ResourceId resource,
+                                                const PhysiologyState& settled, std::uint64_t crop_water_before,
+                                                std::uint64_t dose, bool wick) {
+    auto* session=active_for(world,source.actor);
+    if (!session || !session->renewal_ || !resource.value) return;
+    if (session->water_payments_.size()>=maximum_queued_water_payments)
+        throw std::length_error("native worker study water observation budget exceeded");
+    auto before=settled;
+    before.crop.water_ug=crop_water_before;
+    session->water_payments_.push_back({{world.summary().now,before.hydration_ug,before.crop.water_ug,
+        detail::wick_shortfall(world.founding_profile().value(),before,false)},source.id,resource,dose,wick});
+}
+
+void NativeWorkerSession::advance(SimTime target) {
+    const auto mark=water_payments_.size();
+    try {
+        world_.advance_to(target);
+    } catch (...) {
+        water_payments_.resize(mark);
+        throw;
+    }
 }
 
 NativeWorkerSession* NativeWorkerSession::active_for(const WorldRuntime& world, EntityId actor) {
@@ -57,7 +97,7 @@ std::optional<NativeWorkerRequest> NativeWorkerSession::next(SimTime deadline) {
         const auto now=world_.summary().now;
         const auto target=SimTime{now.milliseconds + std::min(maximum_probe_ms,deadline.milliseconds-now.milliseconds)};
         try {
-            world_.advance_to(target);
+            advance(target);
         } catch (const DecisionBoundary& boundary) {
             pending_=boundary.request;
             return pending_;
@@ -73,7 +113,7 @@ void NativeWorkerSession::respond(NativeWorkerIntent intent) {
     response_=intent;
     consumed_=false;
     try {
-        world_.advance_to(pending_->time);
+        advance(pending_->time);
     } catch (...) {
         response_.reset();
         throw;

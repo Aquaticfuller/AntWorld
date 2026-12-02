@@ -1,0 +1,190 @@
+{
+  "schema": "antworld.native-worker-renewal.panel.v1",
+  "evaluation": "DEVELOPMENT_PANEL",
+  "core_sha256": "0e5a807e8d4a0ee2e065333f601069b7fe9bad14ebd67becc8deb24165363dc9",
+  "worker_sha256": "9cda68cee795a7077bdbd6c86a79ef667ae65cb15c105a3a0fb691c5e6036a67",
+  "cases": [
+    {
+      "case": "east-open",
+      "horizon_ms": 2246400000,
+      "seed": 1,
+      "layout": "east",
+      "water": "open",
+      "warmup_ms": 0,
+      "founding_command": "NEW_NATIVE_RENEWAL 35184372088836 1 east open",
+      "world": "00000000-0000-028d-0000-200000000004",
+      "physics": 157,
+      "initial_frame_sha256": "4a48cd6591ab4ab63aa94afe5b9e74ef38e3ea1a6a82520cc1c4ba827445c5da",
+      "queen_id": "2",
+      "worker_id": "6",
+      "birth": {
+        "id": "154",
+        "time_ms": 337996800,
+        "kind": "AntBorn",
+        "actor": "6",
+        "related": "2",
+        "source": "3",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "11779",
+        "time_ms": 3914956800,
+        "kind": "StageChanged",
+        "actor": "6",
+        "related": null,
+        "source": "5198",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 11779,
+      "cut_time_ms": 3914956800,
+      "cut_frame_sha256": "66f66fb7bbb8a615f9972659b969cdd10c584e0cdcbdd782de11e697a0107f07",
+      "snapshot_bytes": 351157,
+      "snapshot_sha256": "e16c34de8be4d9fc9c5507b2f38141ef36ef7aac5936235526f7fa27e4f08825",
+      "food_id": "4",
+      "surface_water_id": "5",
+      "eclosion_cut_ms": 3914956800,
+      "eclosion_snapshot_sha256": "e16c34de8be4d9fc9c5507b2f38141ef36ef7aac5936235526f7fa27e4f08825",
+      "initial_worker_balance": {
+        "time_ms": 3914956800,
+        "body_energy_nj": 50000000,
+        "body_water_ug": 507,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wall_s": 600.43934,
+      "status": "ERROR",
+      "detail": "Command '['D:\\\\Codex_workspace\\\\AntWorld\\\\build\\\\m0-live\\\\antworld_native_worker.exe', 'D:\\\\Codex_workspace\\\\AntWorld\\\\out\\\\renewal-panel-tqjt4k7l\\\\00000000000000000000000000000000.awstate', '00000000-0000-028d-0000-200000000004', '6', '2246400000', 'renewal']' timed out after 600 seconds"
+    },
+    {
+      "case": "north-open",
+      "horizon_ms": 2246400000,
+      "seed": 2,
+      "layout": "north",
+      "water": "open",
+      "warmup_ms": 0,
+      "founding_command": "NEW_NATIVE_RENEWAL 35184372088842 2 north open",
+      "world": "00000000-0000-028d-0000-20000000000a",
+      "physics": 157,
+      "initial_frame_sha256": "10d2b41ec703ef962b42362014c4f11800adfd71d584d45109a550508d2cd2cb",
+      "queen_id": "2",
+      "worker_id": "6",
+      "birth": {
+        "id": "159",
+        "time_ms": 343526400,
+        "kind": "AntBorn",
+        "actor": "6",
+        "related": "2",
+        "source": "3",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "12523",
+        "time_ms": 3920486400,
+        "kind": "StageChanged",
+        "actor": "6",
+        "related": null,
+        "source": "5424",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 12523,
+      "cut_time_ms": 3920486400,
+      "cut_frame_sha256": "6c2d439f131522cdc673ccf9cea4d0722b880aedb40cd92837d9b2b0469122dd",
+      "snapshot_bytes": 354389,
+      "snapshot_sha256": "54203120a493bb762ebc0d2472ce6f6444e2aa1f20767a03985622e30ade6ffd",
+      "food_id": "4",
+      "surface_water_id": "5",
+      "eclosion_cut_ms": 3920486400,
+      "eclosion_snapshot_sha256": "54203120a493bb762ebc0d2472ce6f6444e2aa1f20767a03985622e30ade6ffd",
+      "initial_worker_balance": {
+        "time_ms": 3920486400,
+        "body_energy_nj": 50000000,
+        "body_water_ug": 227,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wall_s": 600.03783,
+      "status": "ERROR",
+      "detail": "Command '['D:\\\\Codex_workspace\\\\AntWorld\\\\build\\\\m0-live\\\\antworld_native_worker.exe', 'D:\\\\Codex_workspace\\\\AntWorld\\\\out\\\\renewal-panel-4he8j2rr\\\\00000000000000000000000000000000.awstate', '00000000-0000-028d-0000-20000000000a', '6', '2246400000', 'renewal']' timed out after 600 seconds"
+    }
+  ]
+}

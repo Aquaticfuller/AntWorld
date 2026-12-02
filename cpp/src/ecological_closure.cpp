@@ -2,6 +2,7 @@
 #include "ecological_internal.hpp"
 #include "care_internal.hpp"
 #include "anatomy.hpp"
+#include "antworld/core/native_worker.hpp"
 
 namespace antworld {
 using namespace detail;
@@ -180,6 +181,7 @@ void WorldRuntime::draw_founding_water(Transaction& tx, const ScheduledEvent& ev
         f.actor = ant.id; f.colony = ant.colony; f.stage = ant.stage; f.position = ant.position;
         f.resource = food.id; f.source = event.id; f.transferred = dose;
         tx.fact(f);
+        if (worker) NativeWorkerSession::observe_water_payment(*this,event,food.id,p,p.crop.water_ug-dose.water_ug,dose.water_ug,true);
         break;
     }
 }

@@ -1,5 +1,7 @@
 #include "antworld/core/native_worker.hpp"
 #include "native_worker_study.hpp"
+#include "native_worker_renewal.hpp"
+#include "native_renewal_policy.hpp"
 #include "wp6b_fixture.hpp"
 
 #include <algorithm>
@@ -295,18 +297,47 @@ int qualify(const Input& input, std::int64_t span) {
 
 int main(int argc, char** argv) {
     try {
+        if (argc==2 && std::string_view(argv[1])=="renewal-policy-check") {
+            native_renewal::verify_policy();
+            std::cout << "Native renewal masked policy checks passed\n";
+            return 0;
+        }
+        if (argc==3 && std::string_view(argv[1])=="renewal-policy-init") {
+            native_renewal::Policy(number(argv[2])).write(std::cout);
+            return 0;
+        }
+        if (argc==3 && std::string_view(argv[1])=="renewal-policy-update") {
+            std::ifstream weights(argv[2],std::ios::binary);
+            require(static_cast<bool>(weights),"weights file is unavailable");
+            native_renewal::update_policy(weights,std::cin,std::cout);
+            return 0;
+        }
+        const bool model=argc==8 && std::string_view(argv[5])=="renewal-policy";
         const bool coupled=argc==6 && std::string_view(argv[5])=="coupled";
         const bool capacity=argc==6 && std::string_view(argv[5])=="capacity";
-        require(argc==5 || (argc==6 && (std::string_view(argv[5])=="qualify" || coupled || capacity)),
-            "usage: antworld_native_worker COMPACT_SNAPSHOT WORLD_ID WORKER_ID HORIZON_MS [qualify|coupled]; "
+        const bool renewal=argc==6 && std::string_view(argv[5])=="renewal";
+        require(model || argc==5 || (argc==6 && (std::string_view(argv[5])=="qualify" || coupled || capacity || renewal)),
+            "usage: antworld_native_worker COMPACT_SNAPSHOT WORLD_ID WORKER_ID HORIZON_MS [qualify|coupled|renewal|renewal-policy WEIGHTS SEED]; "
             "use ABSOLUTE_CUT_MS capacity for the one-hour capacity assay");
         const auto horizon=number(argv[4]);
-        const auto limit=capacity ? INT64_MAX : coupled ? native_study::max_span_ms : max_qualification_horizon;
+        const auto limit=capacity ? INT64_MAX : (model || renewal) ? native_renewal::horizon_limit_ms :
+            coupled ? native_study::max_span_ms : max_qualification_horizon;
         require(horizon && horizon<=static_cast<std::uint64_t>(limit),
             "invalid qualification horizon");
         const auto input=read(argv[1],{WorldId::parse(argv[2]),{number(argv[3])}});
+        if (model) {
+            std::ifstream weights(argv[6],std::ios::binary);
+            require(static_cast<bool>(weights),"weights file is unavailable");
+            const auto seed=std::string_view(argv[7])=="greedy" ? std::nullopt : std::optional{number(argv[7])};
+            native_renewal::evaluate_policy(input.bytes,input.worker,{static_cast<std::int64_t>(horizon)},weights,seed,std::cout);
+            return 0;
+        }
         if (capacity) {
             native_study::evaluate_capacity(input.bytes,input.worker,{static_cast<std::int64_t>(horizon)},std::cout);
+            return 0;
+        }
+        if (renewal) {
+            native_renewal::evaluate(input.bytes,input.worker,{static_cast<std::int64_t>(horizon)},std::cout);
             return 0;
         }
         if (!coupled) return qualify(input,static_cast<std::int64_t>(horizon));

@@ -50,8 +50,9 @@ def find_birth(core, frame, worker, queen):
     raise ValueError("Focal worker has no committed AntBorn fact")
 
 
-def prepare_cut(core, directory, seed, supply, receipt):
-    command = founding_command(seed, MODEL, supply)
+def prepare_cut(core, directory, seed, supply, receipt, *, command=None):
+    if command is None:
+        command = founding_command(seed, MODEL, supply)
     raw = core.call(command)
     initial = checkpoint(raw)
     require(initial["physics"] == 157 and initial["seed"] == seed and initial["time_ms"] == 0,

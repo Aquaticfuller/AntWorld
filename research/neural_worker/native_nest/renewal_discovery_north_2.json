@@ -1,0 +1,870 @@
+{
+  "assessment": "DEVELOPMENT_DISCOVERY",
+  "observation_days": 26,
+  "seed": 2,
+  "layout": "north",
+  "water": "open",
+  "warmup_ms": 0,
+  "founding_command": "NEW_NATIVE_RENEWAL 35184372088842 2 north open",
+  "world": "00000000-0000-028d-0000-20000000000a",
+  "physics": 157,
+  "initial_frame_sha256": "10d2b41ec703ef962b42362014c4f11800adfd71d584d45109a550508d2cd2cb",
+  "queen_id": "2",
+  "worker_id": "6",
+  "birth": {
+    "id": "159",
+    "time_ms": 343526400,
+    "kind": "AntBorn",
+    "actor": "6",
+    "related": "2",
+    "source": "3",
+    "colony": "1",
+    "resource": null,
+    "position_m": [
+      -0.004625,
+      -0.0045000000000000005,
+      0.0
+    ],
+    "stage": "Egg",
+    "outcome": "Success",
+    "mass_ug": [
+      0,
+      20,
+      65,
+      0
+    ],
+    "payload": "2",
+    "auxiliary": "0",
+    "evidence": "COMMITTED_FACT"
+  },
+  "eclosion": {
+    "id": "12523",
+    "time_ms": 3920486400,
+    "kind": "StageChanged",
+    "actor": "6",
+    "related": null,
+    "source": "5424",
+    "colony": "1",
+    "resource": null,
+    "position_m": [
+      -0.004625,
+      -0.0045000000000000005,
+      0.0
+    ],
+    "stage": "Adult",
+    "outcome": "Success",
+    "mass_ug": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "payload": "0",
+    "auxiliary": "0",
+    "evidence": "COMMITTED_FACT"
+  },
+  "cut_cursor": 12523,
+  "cut_time_ms": 3920486400,
+  "cut_frame_sha256": "6c2d439f131522cdc673ccf9cea4d0722b880aedb40cd92837d9b2b0469122dd",
+  "snapshot_bytes": 354389,
+  "snapshot_sha256": "54203120a493bb762ebc0d2472ce6f6444e2aa1f20767a03985622e30ade6ffd",
+  "food_id": "4",
+  "surface_water_id": "5",
+  "eclosion_cut_ms": 3920486400,
+  "eclosion_snapshot_sha256": "54203120a493bb762ebc0d2472ce6f6444e2aa1f20767a03985622e30ade6ffd",
+  "worker_survival": "DIED",
+  "status": "COMPLETED",
+  "reached_ms": 5713286400,
+  "own_thirst_threshold_ug": 24,
+  "minimum_sampled_held_water_ug": 0,
+  "counts": {
+    "CargoIngested": 42,
+    "PhysiologyUpdated": 206,
+    "NutritionTransferred": 148,
+    "surface_water_debits": 4,
+    "WorkerWaterIngested": 8,
+    "AntDied": 1
+  },
+  "water_mass_ug": {
+    "CargoIngested": 105,
+    "PhysiologyUpdated": 271,
+    "NutritionTransferred": 0,
+    "surface_water_debits": 125,
+    "WorkerWaterIngested": 166,
+    "AntDied": 0
+  },
+  "first_witnesses": {
+    "CargoIngested": {
+      "id": "12871",
+      "time_ms": 3927013380,
+      "kind": "CargoIngested",
+      "actor": "6",
+      "related": null,
+      "source": "5546",
+      "colony": "1",
+      "resource": "4",
+      "position_m": [
+        -0.004,
+        0.001,
+        0.0
+      ],
+      "stage": "Adult",
+      "outcome": "Success",
+      "mass_ug": [
+        100,
+        0,
+        0,
+        0
+      ],
+      "payload": "0",
+      "auxiliary": "0",
+      "evidence": "COMMITTED_FACT"
+    },
+    "PhysiologyUpdated": {
+      "id": "12877",
+      "time_ms": 3927043381,
+      "kind": "PhysiologyUpdated",
+      "actor": "6",
+      "related": null,
+      "source": null,
+      "colony": "1",
+      "resource": null,
+      "position_m": [
+        -0.004,
+        0.001,
+        0.0
+      ],
+      "stage": "Adult",
+      "outcome": "Success",
+      "mass_ug": [
+        100,
+        0,
+        0,
+        0
+      ],
+      "payload": "65536",
+      "auxiliary": "0",
+      "evidence": "COMMITTED_FACT",
+      "elapsed_uptake": true
+    },
+    "NutritionTransferred": {
+      "id": "13359",
+      "time_ms": 3930957236,
+      "kind": "NutritionTransferred",
+      "actor": "6",
+      "related": "15",
+      "source": "5679",
+      "colony": "1",
+      "resource": null,
+      "position_m": [
+        0.0025,
+        -0.004,
+        -0.0045625
+      ],
+      "stage": "Adult",
+      "outcome": "Partial",
+      "mass_ug": [
+        76,
+        0,
+        0,
+        0
+      ],
+      "payload": "15",
+      "auxiliary": "0",
+      "evidence": "COMMITTED_FACT",
+      "recipient": "15"
+    },
+    "WorkerWaterIngested": {
+      "id": "330526",
+      "time_ms": 4876404693,
+      "kind": "WorkerWaterIngested",
+      "actor": "6",
+      "related": null,
+      "source": "96410",
+      "colony": "1",
+      "resource": "3",
+      "position_m": [
+        -0.0022500000000000003,
+        -0.0045000000000000005,
+        -0.000125
+      ],
+      "stage": "Adult",
+      "outcome": "Success",
+      "mass_ug": [
+        0,
+        0,
+        8,
+        0
+      ],
+      "payload": "0",
+      "auxiliary": "0",
+      "evidence": "COMMITTED_FACT"
+    },
+    "AntDied": {
+      "id": "728641",
+      "time_ms": 5712926400,
+      "kind": "AntDied",
+      "actor": "6",
+      "related": null,
+      "source": "218618",
+      "colony": "1",
+      "resource": null,
+      "position_m": [
+        0.001,
+        0.00075,
+        0.002
+      ],
+      "stage": "Dead",
+      "outcome": "Success",
+      "mass_ug": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "payload": "2",
+      "auxiliary": "0",
+      "evidence": "COMMITTED_FACT",
+      "death_cause": "Dehydration"
+    }
+  },
+  "wick_offsets_ms": [
+    955918293,
+    956963085,
+    1169640336,
+    1259640484,
+    1349640055,
+    1439640263,
+    1517405497,
+    1518173096
+  ],
+  "brood_ration_offsets_ms": [],
+  "cuts": [
+    {
+      "offset_ms": 86400000,
+      "held_water_ug": 205,
+      "own_thirst": false,
+      "worker_stage": "Adult",
+      "worker_position_m": [
+        0.0005,
+        -0.004,
+        0.00025
+      ],
+      "larvae": [
+        "14",
+        "15"
+      ],
+      "worker_balance": {
+        "time_ms": 4006886400,
+        "body_energy_nj": 1952876471,
+        "body_water_ug": 205,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          5,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "offset_ms": 172800000,
+      "held_water_ug": 183,
+      "own_thirst": false,
+      "worker_stage": "Adult",
+      "worker_position_m": [
+        -0.00275,
+        -0.004,
+        -0.0005
+      ],
+      "larvae": [
+        "14",
+        "15"
+      ],
+      "worker_balance": {
+        "time_ms": 4093286400,
+        "body_energy_nj": 1994022225,
+        "body_water_ug": 183,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          981,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "offset_ms": 259200000,
+      "held_water_ug": 159,
+      "own_thirst": false,
+      "worker_stage": "Adult",
+      "worker_position_m": [
+        -0.0018125,
+        -0.004,
+        -0.0016875
+      ],
+      "larvae": [
+        "15",
+        "16"
+      ],
+      "worker_balance": {
+        "time_ms": 4179686400,
+        "body_energy_nj": 1997252633,
+        "body_water_ug": 159,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          943,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "offset_ms": 345600000,
+      "held_water_ug": 135,
+      "own_thirst": false,
+      "worker_stage": "Adult",
+      "worker_position_m": [
+        -0.0026875000000000002,
+        -0.0045000000000000005,
+        -0.0006875
+      ],
+      "larvae": [
+        "15",
+        "16"
+      ],
+      "worker_balance": {
+        "time_ms": 4266086400,
+        "body_energy_nj": 1998820875,
+        "body_water_ug": 135,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          884,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "offset_ms": 432000000,
+      "held_water_ug": 111,
+      "own_thirst": false,
+      "worker_stage": "Adult",
+      "worker_position_m": [
+        -0.0023125,
+        -0.0045000000000000005,
+        -0.0003125
+      ],
+      "larvae": [
+        "16"
+      ],
+      "worker_balance": {
+        "time_ms": 4352486400,
+        "body_energy_nj": 1992404397,
+        "body_water_ug": 111,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          874,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "offset_ms": 518400000,
+      "held_water_ug": 87,
+      "own_thirst": false,
+      "worker_stage": "Adult",
+      "worker_position_m": [
+        -0.0023125,
+        -0.0045000000000000005,
+        -0.0003125
+      ],
+      "larvae": [
+        "16"
+      ],
+      "worker_balance": {
+        "time_ms": 4438886400,
+        "body_energy_nj": 1993988989,
+        "body_water_ug": 87,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          863,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "offset_ms": 604800000,
+      "held_water_ug": 163,
+      "own_thirst": false,
+      "worker_stage": "Adult",
+      "worker_position_m": [
+        -0.002,
+        -0.0045000000000000005,
+        -0.00175
+      ],
+      "larvae": [
+        "16"
+      ],
+      "worker_balance": {
+        "time_ms": 4525286400,
+        "body_energy_nj": 1995340981,
+        "body_water_ug": 163,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          981,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "offset_ms": 691200000,
+      "held_water_ug": 139,
+      "own_thirst": false,
+      "worker_stage": "Adult",
+      "worker_position_m": [
+        -0.0033125,
+        -0.0045000000000000005,
+        -0.0005
+      ],
+      "larvae": [
+        "16",
+        "17"
+      ],
+      "worker_balance": {
+        "time_ms": 4611686400,
+        "body_energy_nj": 1995984351,
+        "body_water_ug": 139,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          947,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "offset_ms": 777600000,
+      "held_water_ug": 115,
+      "own_thirst": false,
+      "worker_stage": "Adult",
+      "worker_position_m": [
+        -0.0033125,
+        -0.0045000000000000005,
+        -0.0005
+      ],
+      "larvae": [
+        "16",
+        "17"
+      ],
+      "worker_balance": {
+        "time_ms": 4698086400,
+        "body_energy_nj": 1997552351,
+        "body_water_ug": 115,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          739,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "offset_ms": 864000000,
+      "held_water_ug": 92,
+      "own_thirst": false,
+      "worker_stage": "Adult",
+      "worker_position_m": [
+        -0.0040625,
+        -0.004,
+        -0.0008125000000000001
+      ],
+      "larvae": [
+        "16",
+        "17",
+        "18"
+      ],
+      "worker_balance": {
+        "time_ms": 4784486400,
+        "body_energy_nj": 1998888925,
+        "body_water_ug": 92,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          998,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "offset_ms": 950400000,
+      "held_water_ug": 68,
+      "own_thirst": false,
+      "worker_stage": "Adult",
+      "worker_position_m": [
+        -0.003125,
+        -0.0045000000000000005,
+        0.000375
+      ],
+      "larvae": [
+        "16",
+        "17",
+        "18"
+      ],
+      "worker_balance": {
+        "time_ms": 4870886400,
+        "body_energy_nj": 1992176368,
+        "body_water_ug": 68,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          993,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "offset_ms": 1036800000,
+      "held_water_ug": 60,
+      "own_thirst": false,
+      "worker_stage": "Adult",
+      "worker_position_m": [
+        -0.003625,
+        -0.004,
+        -0.000875
+      ],
+      "larvae": [
+        "16",
+        "17",
+        "18"
+      ],
+      "worker_balance": {
+        "time_ms": 4957286400,
+        "body_energy_nj": 1996299031,
+        "body_water_ug": 60,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          880,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "offset_ms": 1123200000,
+      "held_water_ug": 36,
+      "own_thirst": false,
+      "worker_stage": "Adult",
+      "worker_position_m": [
+        -0.0023125,
+        -0.004,
+        -0.0003125
+      ],
+      "larvae": [
+        "16",
+        "17",
+        "18"
+      ],
+      "worker_balance": {
+        "time_ms": 5043686400,
+        "body_energy_nj": 1997835105,
+        "body_water_ug": 36,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          792,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "offset_ms": 1209600000,
+      "held_water_ug": 37,
+      "own_thirst": false,
+      "worker_stage": "Adult",
+      "worker_position_m": [
+        -0.005,
+        -0.0045000000000000005,
+        -0.00025
+      ],
+      "larvae": [
+        "16",
+        "17",
+        "18"
+      ],
+      "worker_balance": {
+        "time_ms": 5130086400,
+        "body_energy_nj": 1999405801,
+        "body_water_ug": 37,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          730,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "offset_ms": 1296000000,
+      "held_water_ug": 38,
+      "own_thirst": false,
+      "worker_stage": "Adult",
+      "worker_position_m": [
+        -0.002375,
+        -0.0045000000000000005,
+        -0.0033125
+      ],
+      "larvae": [
+        "17"
+      ],
+      "worker_balance": {
+        "time_ms": 5216486400,
+        "body_energy_nj": 1992981114,
+        "body_water_ug": 38,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          683,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "offset_ms": 1382400000,
+      "held_water_ug": 39,
+      "own_thirst": false,
+      "worker_stage": "Adult",
+      "worker_position_m": [
+        -0.0038125,
+        -0.0045000000000000005,
+        0.0001875
+      ],
+      "larvae": [
+        "17"
+      ],
+      "worker_balance": {
+        "time_ms": 5302886400,
+        "body_energy_nj": 1994529658,
+        "body_water_ug": 39,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          457,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "offset_ms": 1468800000,
+      "held_water_ug": 40,
+      "own_thirst": false,
+      "worker_stage": "Adult",
+      "worker_position_m": [
+        -0.0039375,
+        -0.0045000000000000005,
+        -0.0001875
+      ],
+      "larvae": [
+        "17"
+      ],
+      "worker_balance": {
+        "time_ms": 5389286400,
+        "body_energy_nj": 1996078416,
+        "body_water_ug": 40,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          148,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "offset_ms": 1555200000,
+      "held_water_ug": 66,
+      "own_thirst": false,
+      "worker_stage": "Adult",
+      "worker_position_m": [
+        0.001,
+        0.00075,
+        0.002
+      ],
+      "larvae": [],
+      "worker_balance": {
+        "time_ms": 5475686400,
+        "body_energy_nj": 1970059481,
+        "body_water_ug": 66,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          10,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "offset_ms": 1641600000,
+      "held_water_ug": 42,
+      "own_thirst": false,
+      "worker_stage": "Adult",
+      "worker_position_m": [
+        0.001,
+        0.00075,
+        0.002
+      ],
+      "larvae": [],
+      "worker_balance": {
+        "time_ms": 5562086400,
+        "body_energy_nj": 1883659481,
+        "body_water_ug": 42,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          10,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "offset_ms": 1728000000,
+      "held_water_ug": 18,
+      "own_thirst": true,
+      "worker_stage": "Adult",
+      "worker_position_m": [
+        0.001,
+        0.00075,
+        0.002
+      ],
+      "larvae": [],
+      "worker_balance": {
+        "time_ms": 5648486400,
+        "body_energy_nj": 1797259481,
+        "body_water_ug": 18,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          10,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "offset_ms": 1749600000,
+      "held_water_ug": 12,
+      "own_thirst": true,
+      "worker_stage": "Adult",
+      "worker_position_m": [
+        0.001,
+        0.00075,
+        0.002
+      ],
+      "larvae": [],
+      "worker_balance": {
+        "time_ms": 5670086400,
+        "body_energy_nj": 1775659481,
+        "body_water_ug": 12,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          10,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "offset_ms": 1771200000,
+      "held_water_ug": 6,
+      "own_thirst": true,
+      "worker_stage": "Adult",
+      "worker_position_m": [
+        0.001,
+        0.00075,
+        0.002
+      ],
+      "larvae": [],
+      "worker_balance": {
+        "time_ms": 5691686400,
+        "body_energy_nj": 1754059481,
+        "body_water_ug": 6,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          10,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "offset_ms": 1792800000,
+      "held_water_ug": 0,
+      "own_thirst": true,
+      "worker_stage": "Dead",
+      "worker_position_m": [
+        0.001,
+        0.00075,
+        0.002
+      ],
+      "larvae": [],
+      "worker_balance": {
+        "time_ms": 5713286400,
+        "body_energy_nj": 1732819481,
+        "body_water_ug": 0,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          10,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  ],
+  "core_sha256": "0e5a807e8d4a0ee2e065333f601069b7fe9bad14ebd67becc8deb24165363dc9"
+}

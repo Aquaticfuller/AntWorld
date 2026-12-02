@@ -1,0 +1,65 @@
+{
+  "assessment": "DELEGATED_DEVELOPMENT",
+  "controller": "Earlier development Rule with broad same-interface work arbitration",
+  "observer": "scenario investigator terminal transcript",
+  "scope": "Mechanism witness from a superseded Rule implementation and the same ancestry as north-open-focus. It is not an independent world, an evaluation result, or a result of the later restricted Rule.",
+  "provenance": "Selected values transcribed from the completed exploratory terminal run. The complete terminal stream and exact earlier executable hash were not archived. The implementation was changed before the formal panel run.",
+  "input": {
+    "founding_command": "NEW_NATIVE_RENEWAL 35184372088842 2 north open",
+    "world_id": "00000000-0000-028d-0000-20000000000a",
+    "physics": 157,
+    "seed": 2,
+    "focal_worker_id": "6",
+    "enrollment": "Natural eclosion, then 13 days of ordinary native advancement before the common compact cut",
+    "begin_ms": 5043686400,
+    "end_ms": 5389286400,
+    "horizon_ms": 345600000,
+    "nutrient_source_ug": [24000, 6000, 48, 0],
+    "dedicated_surface_water_ug": 125,
+    "founding_wick_initial_water_ug": 1500000
+  },
+  "invariants": {
+    "exact_echo": true,
+    "material_ledgers": true
+  },
+  "native": {
+    "own_recoveries": 4,
+    "paid_larval_rations": 0,
+    "complete": false
+  },
+  "broad_rule": {
+    "own_recoveries": 4,
+    "paid_larval_rations": 2,
+    "complete": true,
+    "brood_between_recoveries": true,
+    "meaningful_candidates": 3,
+    "concurrent_drink_and_brood": 0,
+    "first_recovery": {
+      "source_debit_fact": "389879",
+      "body_uptake_fact": "389922",
+      "body_uptake_ms": 5090126401,
+      "body_water_before_ug": 23,
+      "body_water_after_ug": 48,
+      "own_shortfall_before_ug": 25,
+      "source_debit_water_ug": 25
+    },
+    "intervening_ration": {
+      "fact": "390102",
+      "scheduled_event": "113004",
+      "time_ms": 5092737051,
+      "donor_id": "6",
+      "recipient_id": "16",
+      "recipient_stage": "Larva",
+      "kind": "NutritionTransferred",
+      "carbohydrate_ug": 1
+    },
+    "second_recovery": {
+      "source_debit_fact": "394640",
+      "body_uptake_fact": "395565",
+      "body_uptake_ms": 5196037905,
+      "body_water_before_ug": 19,
+      "body_water_after_ug": 44,
+      "own_shortfall_before_ug": 29
+    }
+  }
+}

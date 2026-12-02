@@ -59,6 +59,10 @@ jobs:
           python -B -m tools.run_native_worker_coupled --core $core --case nearby-1 --discovery-hours 4 --require-microscopy
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -B -m tools.run_native_worker_coupled --core $core --capacity --require-capacity
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B -m tools.run_native_worker_renewal --core $core --case east-barrier --discovery-hours 48 --require-controls
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B -m tools.run_native_worker_renewal --core $core --case archived-wick --require-controls
       - name: Exercise the native live clock, save and restore
         if: matrix.configuration == 'Release'
         shell: pwsh

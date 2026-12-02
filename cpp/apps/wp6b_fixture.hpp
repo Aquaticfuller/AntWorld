@@ -53,6 +53,9 @@ struct Case {
     std::uint64_t habitat_wick_ug{1200};
     bool nearby_surface_feeder{};
     bool nursery_wick{};
+    // Opt-in environmental inputs for the native worker renewal study.
+    std::vector<Cell> habitat_surface_barriers{};
+    bool habitat_compact_bands{};
 };
 
 inline RuntimeLimits assay_limits(const Case& c) {
@@ -74,7 +77,7 @@ inline void configure_micro_world(wp5::Scene& scene, const Case& c, PositionM ne
             behavior.memory_lifetime={day_ms};
     }
     behavior.step_duration={30'000}; // Retained collection/handling clock, not the travel clock.
-    w.configure_surface({{-.15,0,-.15},31,31,.01},{},behavior);
+    w.configure_surface({{-.15,0,-.15},31,31,.01},c.habitat_surface_barriers,behavior);
     auto& g=scene.geometry;
     g.origin_m={0,0,0};
     g.initial_solid={{-300,-300,-300},{300,0,300}};
@@ -95,7 +98,8 @@ inline void configure_micro_world(wp5::Scene& scene, const Case& c, PositionM ne
             constexpr std::array<int,12> half_width{11,18,22,26,28,30,32,33,34,35,36,36};
             scene.voids.clear();
             for (int band=0;band<24;++band) {
-                const auto width=half_width[static_cast<std::size_t>(band<12?band:23-band)];
+                const auto width=half_width[static_cast<std::size_t>(band<12?band:23-band)]-
+                    (c.habitat_compact_bands ? (band>=4 && band<=19 ? 4 : 0) : 0);
                 scene.voids.push_back({{-width,-20,-36+band*2},{width,-4,-34+band*2}});
             }
         }

@@ -8,6 +8,8 @@ The [native single-nest study](native_nest/RESULTS.md) follows the first natural
 
 The [hydration and provisioning follow-up](native_nest/COUPLED_RESULTS.md) expands those native decisions and links source collection, physiological uptake and oral provisioning. The [follow-up protocol](native_nest/COUPLED_PROTOCOL.md) fixes the observation windows, paired microscopy and eligibility for later training.
 
+The [native renewal results](native_nest/RENEWAL_RESULTS.md) test recurrent own thirst and paid brood care in naturally founded single nests. The [renewal protocol](native_nest/RENEWAL_PROTOCOL.md) defines what counts as a recovery, a nutrient payment and a trainable decision.
+
 ## Watch the same world under two policies
 
 From the repository root with Python 3.11 or later, start the local read-only file server:
