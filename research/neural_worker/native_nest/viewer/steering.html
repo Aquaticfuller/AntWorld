@@ -56,7 +56,7 @@
     </div>
     <footer>
       <p data-steering="legend">Gold diamond: newly placed food. Dots mark other recorded sources. Solid lines show committed motion. Body turns and translations are drawn only within recorded intervals.</p>
-      <a href="https://github.com/Aquaticfuller/AntWorld/blob/codex/neural-worker-native-steering/research/neural_worker/native_nest/STEERING_RESULTS.md" data-steering="report">Results and experiment boundaries</a>
+      <a id="steering-report" href="https://github.com/Aquaticfuller/AntWorld/blob/codex/neural-worker-native-steering/research/neural_worker/native_nest/STEERING_RESULTS.md" data-steering="report">Results and experiment boundaries</a>
     </footer>
   </main>
   <template id="steering-panel">
@@ -65,9 +65,14 @@
       <div class="steer-scene"><canvas aria-hidden="true"></canvas><span class="steer-source"></span></div>
       <div class="steer-state">
         <div><span data-steering="taken">From the new source</span><strong class="steer-picked"></strong></div>
+        <div><span data-steering="intake">Worker crop intake</span><strong class="steer-intake"></strong></div>
         <div><span data-steering="depot">Delivered to the nest</span><strong class="steer-depot"></strong></div>
         <div><span data-steering="depth">Recorded depth</span><strong class="steer-depth"></strong></div>
       </div>
+      <section class="steer-local" hidden>
+        <div class="steer-local-heading"><h3 data-steering="localScores">Local direction scores</h3><span class="steer-admission"></span></div>
+        <div class="steer-directions"></div>
+      </section>
       <div class="steer-jumps"></div>
     </article>
   </template>

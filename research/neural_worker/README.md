@@ -18,6 +18,8 @@ Choose [Hydration and care](http://127.0.0.1:8767/?case=cycle) to jump from the 
 
 The [short-step steering replay](http://127.0.0.1:8767/steering.html?study=ranked&seed=32) shows a worker's response to food placed during a committed surface leg. **Watch the first 12 s** plays the common leg and the first steering decision at simulation speed. Use **First collection** and **Depot credit** to see the later outcomes. Seed 33 shows a missed left-side cue. The distant equal-stock condition and both failed model variants remain selectable. The [steering results](native_nest/STEERING_RESULTS.md) distinguish the verified motion from the failed policy qualification.
 
+The [shared short-step replay](http://127.0.0.1:8767/steering.html?study=shared&seed=69&condition=competition) compares the fixed Rule and one trained scorer used for all directions. **First decision** shows scores and local food and trail inputs. **First crop intake** and **Depot credit** distinguish self-feeding from a nest delivery. The [held-out results](native_nest/SHARED_STEERING_RESULTS.md) retain the full panel, failed integration gate and first-edge diagnostic rewinds.
+
 ## Watch the same world under two policies
 
 From the repository root with Python 3.11 or later, start the local read-only file server:

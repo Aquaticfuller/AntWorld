@@ -2,6 +2,7 @@
 
 import argparse
 import gzip
+from hashlib import sha256
 import json
 from math import dist, exp, log1p, sqrt
 from pathlib import Path
@@ -47,6 +48,10 @@ def read_weights(path):
     require(head == HEADER and len(weights) == HIDDEN * (WIDTH + 2) and all(abs(w) <= 32768 for w in weights),
             "unexpected shared model format")
     return weights
+
+
+def training_digest(path):
+    return sha256(path.read_text(encoding="utf-8").encode("utf-8")).hexdigest()
 
 
 def scores(review, weights):
@@ -353,7 +358,7 @@ def assess(core, worker, folder, output, frozen):
         print(f"paired seed {seed}: " + ", ".join(f"{item['condition']} {item['status']}" for item in trials[-4:]),
               file=sys.stderr, flush=True)
     verdict = decision(enrollment, trials)
-    result = dict(phase=PHASE, enrollment=enrollment, trials=trials, gate=verdict, training_sha256=digest(training_path),
+    result = dict(phase=PHASE, enrollment=enrollment, trials=trials, gate=verdict, training_sha256=training_digest(training_path),
                   weight_sha256={name: item["sha256"] for name, item in training["checkpoints"].items()},
                   core_sha256=digest(core), worker_sha256=digest(worker))
     replay = dict(schema=SCHEMA, physics=157, shared=True, pairs=pairs)
@@ -365,26 +370,72 @@ def assess(core, worker, folder, output, frozen):
     print(json.dumps(verdict, indent=2))
 
 
+def diagnose(core, worker, folder, output, panel):
+    """Probe each first legal edge after the frozen assessment, without refitting."""
+    summary_path = panel / "assessment.json"
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    replay_path = panel / "steering-shared.json.gz"
+    require(summary["replay_sha256"] == digest(replay_path), "diagnosis requires the original blind replay")
+    with gzip.open(replay_path, "rt", encoding="utf-8") as stream:
+        data = json.load(stream)
+    competition = [item for item in summary["trials"] if item.get("exposure") == "competition" and item["status"] == "COMPLETED"]
+    control = next(item for item in competition if item["arms"]["native"]["success"])
+    cases = [control] + [item for item in competition if not any(item["arms"][arm]["success"] for arm in ("native", "rule", "mlp"))]
+    cases.extend(item for item in summary["trials"] if item.get("exposure") in ("left", "right")
+                 and item["status"] == "COMPLETED" and item["arms"]["rule"]["success"] and not item["arms"]["mlp"]["success"])
+    pairs = {(item["seed"], item["condition"]): item for item in data["pairs"]}
+    registered = sorted({(item["seed"], item["layout"]) for item in cases})
+    enrollment, cuts = enroll(registered, folder, core, worker)
+    old_cuts = {item["seed"]: item for item in summary["enrollment"]}
+    for item in enrollment:
+        require(item["steering_sha256"] == old_cuts[item["seed"]]["steering_sha256"], "repeat cut differs from the blind cut")
+    trials = []
+    for item in cases:
+        seed, condition = item["seed"], item["condition"]
+        pair = pairs[seed, condition]
+        native = pair["arms"]["native"]
+        trial = dict(seed=seed, condition=condition, exposure=item["exposure"], branches=[],
+                     first_reviews={arm: row["reviews"][0] for arm, row in pair["arms"].items()})
+        for step in range(4):
+            if not native["reviews"][0]["legal"] & (1 << step):
+                continue
+            row = perform(worker, cuts[seed], condition, "probe", sample_seed=step)
+            check_shared_row(row)
+            same_first(native, row)
+            require(row["reviews"][0]["selected"] == step, "diagnostic action did not execute from the matched review")
+            trial["branches"].append(dict(direction=step, action=row["reviews"][0]["action"], move=row["reviews"][0]["move_fact"],
+                                          metrics=metrics(row, item["exposure"]), transactions=[fact for fact in row["events"]
+                                              if fact["kind"] in ("FoodCollected", "CargoIngested", "FoodDelivered")]))
+        trials.append(trial)
+    write_json(output / "diagnosis.json", dict(phase="POST_ASSESSMENT_FIRST_EDGE_PROBES", replay_sha256=digest(replay_path),
+               core_sha256=digest(core), worker_sha256=digest(worker), trials=trials), pretty=True)
+    print(f"Completed {sum(len(item['branches']) for item in trials)} first-edge diagnostic branches across {len(trials)} paired cuts")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("train", "assess"))
+    parser.add_argument("phase", choices=("train", "assess", "diagnose"))
     parser.add_argument("--core", default=core_path(), type=Path)
     parser.add_argument("--worker", type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--weights", type=Path)
+    parser.add_argument("--panel", type=Path, help="Completed blind panel directory for a diagnostic rewind")
     args = parser.parse_args()
     core = args.core.resolve()
     worker = (args.worker or core.with_name("antworld_native_worker" + core.suffix)).resolve()
     output = args.output.resolve()
-    require(args.phase == "train" or args.weights, "assessment requires the frozen training directory")
+    require(args.phase != "assess" or args.weights, "assessment requires the frozen training directory")
+    require(args.phase != "diagnose" or args.panel, "diagnosis requires the completed blind panel")
     output.mkdir(parents=True, exist_ok=False)
     scratch = ROOT / "out"
     scratch.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=scratch, prefix="native-shared-steering-") as temporary:
         if args.phase == "train":
             train(core, worker, Path(temporary), output)
-        else:
+        elif args.phase == "assess":
             assess(core, worker, Path(temporary), output, args.weights.resolve())
+        else:
+            diagnose(core, worker, Path(temporary), output, args.panel.resolve())
 
 
 if __name__ == "__main__":

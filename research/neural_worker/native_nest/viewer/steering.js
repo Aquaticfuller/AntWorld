@@ -7,8 +7,10 @@ const english = {
   summary: "Food is placed while the same worker is already moving. Compare what it sees, where it turns and what it actually collects.",
   loading: "Loading recordings…", unavailable: "The native recordings are unavailable. Start the local AntWorld replay server.",
   study: "Study", nest: "Founding seed", condition: "Change during the walk", view: "Map",
-  first: "First training run", ranked: "Paired-outcome training", mirror: "Left-right test",
+  first: "First training run", ranked: "Paired-outcome training", mirror: "Left-right test", shared: "Shared short-step scorer",
   east: "East nest", north: "North nest", cue: "Food appears nearby", sham: "Same food outside sensing range",
+  "paired-cue": "One nearby cue", "paired-mirror": "Opposite nearby cue",
+  competition: "Two competing cues", "paired-steady": "No new nearby cue",
   close: "First 12 seconds", full: "Full trajectory", play: "Play", pause: "Pause", restart: "Watch the first 12 s",
   cueJump: "Jump to the new source", speed: "Speed", left: "Left panel", right: "Right panel",
   native: "Native policy", rule: "Fixed rule", initial: "Initial network", mlp: "Trained network", unmirrored: "Same weights without reflection",
@@ -17,15 +19,22 @@ const english = {
   worker: "Worker", surface: "Surface", beforeSense: "Next local review pending", seen: "New source sensed",
   notSeen: "New source outside the latest sampled cues", forward: "forward", turnRight: "right", back: "back", turnLeft: "left",
   chose: "Selected", moved: "move committed", pending: "awaiting the recorded outcome", noReview: "No steering review captured yet",
-  collect: "First collection", taken: "From the new source", depot: "Delivered to the nest", depth: "Recorded height",
-  deliver: "Depot credit", compare: "Compare other controllers", response: "First cue review",
+  collect: "First collection", taken: "From new sources", depot: "Delivered to the nest", depth: "Recorded height",
+  deliver: "Depot credit", compare: "Compare other controllers", response: "First cue review", firstReview: "First decision",
+  firstMove: "Decision step completed", intake: "Worker crop intake", firstIntake: "First crop intake",
+  localScores: "Local direction scores", foodSignal: "Food", trailSignal: "Trail", unavailableStep: "Unavailable",
+  noScores: "No decision yet", "no-food": "Native choice · no directional food cue", tie: "Tied scores · native choice",
+  rejected: "Action rejected by Core",
+  sharedScore: "Shared MLP", sharedNote: "Directions follow the ant’s heading. Compare the food and trail inputs, chosen direction, and actual pickup, crop intake and depot credit.",
   end: "Window ended", none: "No recorded collection", died: "Worker died", outside: "Worker outside this close-up",
   metadata: "Physics 157 · synchronized top views · directions are relative to the worker’s heading",
-  legend: "The gold diamond is the newly placed food. Dots mark existing sources. Solid lines show committed paths. Motion between endpoints uses the recorded turn and translation times.",
+  legend: "Gold diamonds mark introduced food locations. Dots mark existing sources. Solid lines show committed paths. Motion between endpoints uses the recorded turn and translation times.",
   report: "Results and experiment boundaries",
 };
-const studies = [["first", "steering-first.json"], ["ranked", "steering-ranked.json"], ["mirror", "steering.json"]];
+const studies = [["first", "steering-first.json"], ["ranked", "steering-ranked.json"], ["mirror", "steering.json"],
+  ["shared", "steering-shared.json.gz"]];
 const directions = ["forward", "turnRight", "back", "turnLeft"];
+const arrows = ["↑", "→", "↓", "←"];
 const records = new Map();
 let chinese, labels = english, pair, stamp, clipEnd, playing = false, handle, previousTick;
 let cards = [];
@@ -52,9 +61,7 @@ function translate() {
   node("steering-language").textContent = t("otherLanguage");
   node("steering-language").disabled = !chinese;
   options("steering-study", [...records.keys()].map(key => [key, t(key)]));
-  options("steering-condition", ["cue", "sham"].map(key => [key, t(key)]));
   options("steering-view", ["close", "full"].map(key => [key, t(key)]));
-  node("steering-note").textContent = t("metadata");
 }
 
 function pause() {
@@ -75,8 +82,26 @@ function button(parent, label, time) {
   const item = document.createElement("button");
   item.type = "button";
   item.textContent = t(label);
-  item.addEventListener("click", () => seek(time));
+  item.addEventListener("click", () => {
+    if (time-begin()>12000) node("steering-view").value = "full";
+    seek(time);
+  });
   parent.append(item);
+}
+
+function directionCells(card) {
+  card.querySelector(".steer-local").hidden = !studyData().shared;
+  const target = card.querySelector(".steer-directions");
+  return directions.map((key, i) => {
+    const box = document.createElement("div");
+    const name = document.createElement("span");
+    const score = document.createElement("strong");
+    const signal = document.createElement("small");
+    name.textContent = `${arrows[i]} ${t(key)}`;
+    box.append(name, score, signal);
+    target.append(box);
+    return { box, score, signal };
+  });
 }
 
 function boards() {
@@ -88,28 +113,41 @@ function boards() {
     card.querySelector(".steer-worker").textContent = `${t("worker")} #${arm.worker}`;
     card.querySelectorAll("[data-steering]").forEach(el => { el.textContent = t(el.dataset.steering); });
     const jumps = card.querySelector(".steer-jumps");
-    button(jumps, "response", arm.reviews.find(review => review.cue_seen)?.time_ms);
+    if (studyData().shared) {
+      const first = arm.reviews[0];
+      button(jumps, "firstReview", first?.time_ms);
+      if (first?.move_committed)
+        button(jumps, "firstMove", arm.events.find(fact => fact.id === first.move_fact)?.time_ms);
+    } else button(jumps, "response", arm.reviews.find(review => review.cue_seen)?.time_ms);
     button(jumps, "collect", arm.events.find(fact => fact.kind === "FoodCollected")?.time_ms);
+    if (studyData().shared) button(jumps, "firstIntake", arm.events.find(fact => fact.kind === "CargoIngested")?.time_ms);
     button(jumps, "deliver", arm.events.find(fact => fact.kind === "FoodDelivered")?.time_ms);
     button(jumps, "end", arm.end_ms);
     return {
       card, arm, map: card.querySelector("canvas"), color: index ? "#ffd287" : "#9df0bc",
       action: card.querySelector(".steer-action"), source: card.querySelector(".steer-source"),
-      picked: card.querySelector(".steer-picked"), depot: card.querySelector(".steer-depot"), depth: card.querySelector(".steer-depth"),
+      picked: card.querySelector(".steer-picked"), intake: card.querySelector(".steer-intake"),
+      depot: card.querySelector(".steer-depot"), depth: card.querySelector(".steer-depth"),
+      admission: card.querySelector(".steer-admission"), cells: studyData().shared ? directionCells(card) : [],
       motion: arm.events.filter(fact => fact.kind === "Moved"),
     };
   });
   node("steering-boards").replaceChildren(...cards.map(item => item.card));
 }
 
-function open(keepClock = false) {
+function open(keepClock = false, preference = {}) {
   pause();
   clipEnd = null;
   const data = studyData();
   const seeds = [...new Map(data.pairs.map(record => [record.seed, record.layout]))];
-  options("steering-seed", seeds.map(([seed, layout]) => [seed, `${seed} · ${t(layout)}`]));
-  pair = data.pairs.find(row => row.seed === Number(node("steering-seed").value) &&
-    row.condition === node("steering-condition").value) || data.pairs[0];
+  options("steering-seed", seeds.map(([seed, layout]) => [seed, `${seed} · ${t(layout)}`]), preference.seed);
+  const forSeed = data.pairs.filter(row => row.seed === Number(node("steering-seed").value));
+  options("steering-condition", forSeed.map(row => [row.condition, t(row.condition)]), preference.condition);
+  pair = forSeed.find(row => row.condition === node("steering-condition").value);
+  setText(node("steering-note"), t(data.shared ? "sharedNote" : "metadata"));
+  const branch = data.shared ? "neural-worker-shared-steering" : "neural-worker-native-steering";
+  const report = data.shared ? "SHARED_STEERING_RESULTS.md" : "STEERING_RESULTS.md";
+  node("steering-report").href = `https://github.com/Aquaticfuller/AntWorld/blob/codex/${branch}/research/neural_worker/native_nest/${report}`;
   const policies = Object.keys(pair.arms).map(key => [key, t(key)]);
   options("steering-left", policies, node("steering-left").value || "rule");
   options("steering-right", policies, node("steering-right").value || "mlp");
@@ -141,7 +179,10 @@ function extent() {
   const native = pair.arms.native;
   const full = node("steering-view").value === "full";
   const points = [native.start_m, native.nest_m];
-  if (pair.condition === "cue" || full) points.push(native.cue_m);
+  if (full) points.push(...introduced(native).map(item => item.position_m));
+  else if (pair.condition === "cue" || pair.condition === "paired-cue" || pair.condition === "paired-mirror")
+    points.push(native.cue_m);
+  else if (pair.condition === "competition") points.push(...introduced(native).map(item => item.position_m));
   for (const {motion} of cards) {
     const shown = full ? motion : motion.filter(step => step.time_ms - begin() <= 12000);
     points.push(...shown.map(step => step.position_m));
@@ -150,6 +191,8 @@ function extent() {
   const zs = points.map(p => p[2]);
   return [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
 }
+
+const introduced = arm => arm.introduced_sources ?? [{ id: arm.cue_id, position_m: arm.cue_m }];
 
 function ant(g, x, y, heading, color, dead) {
   g.save();
@@ -215,12 +258,14 @@ function draw(entry, box, where, heading, dead) {
     g.beginPath(); g.arc(...project(source.position_m),4,0,Math.PI*2); g.fill();
   }
   if (stamp>=arm.cue_ms) {
-    const [x,y] = project(arm.cue_m);
-    g.fillStyle = "#ffd36f";
-    g.beginPath(); g.moveTo(x,y-8); g.lineTo(x+8,y); g.lineTo(x,y+8); g.lineTo(x-8,y); g.closePath(); g.fill();
-    if (stamp-arm.cue_ms<3000) {
-      g.strokeStyle = "#ffde98";
-      g.beginPath(); g.arc(x,y,16+(stamp-arm.cue_ms)/380,0,Math.PI*2); g.stroke();
+    for (const source of introduced(arm)) {
+      const [x,y] = project(source.position_m);
+      g.fillStyle = "#ffd36f";
+      g.beginPath(); g.moveTo(x,y-8); g.lineTo(x+8,y); g.lineTo(x,y+8); g.lineTo(x-8,y); g.closePath(); g.fill();
+      if (stamp-arm.cue_ms<3000) {
+        g.strokeStyle = "#ffde98";
+        g.beginPath(); g.arc(x,y,16+(stamp-arm.cue_ms)/380,0,Math.PI*2); g.stroke();
+      }
     }
   }
   g.strokeStyle = color;
@@ -254,10 +299,26 @@ function setText(element, value) {
   if (element.textContent !== value) element.textContent = value;
 }
 
+function paintScores(entry, review) {
+  const mode = review?.controller;
+  setText(entry.admission, t(mode === "shared" ? "sharedScore" : mode ?? "noScores"));
+  for (const [i, {box, score, signal}] of entry.cells.entries()) {
+    const legal = Boolean(review?.legal & (1 << i));
+    box.classList.toggle("is-selected", review?.selected === i);
+    box.classList.toggle("is-blocked", Boolean(review) && !legal);
+    const inputs = review?.edge_inputs[i];
+    const value = review?.scores[i];
+    setText(score, value != null ? value.toFixed(3) : !review || legal ? "—" : t("unavailableStep"));
+    setText(signal, inputs && legal
+      ? `${t("foodSignal")} ${(inputs[0]/1024).toFixed(2)} · ${t("trailSignal")} ${(inputs[1]/1024).toFixed(2)}` : "");
+  }
+}
+
 function paint() {
   if (!pair) return;
   const shared = pair.arms.native;
-  const nearby = pair.condition === "cue";
+  const nearby = !["sham", "paired-steady"].includes(pair.condition);
+  const sourceIds = new Set(introduced(shared).map(item => item.id));
   const time = Math.round(stamp - begin());
   node("steering-time").value = time;
   setText(node("steering-clock"), seconds(time));
@@ -271,19 +332,23 @@ function paint() {
     const facts = arm.events.slice(0, lowerIndex(arm.events, stamp)+1);
     const dead = facts.some(fact => fact.kind === "AntDied");
     const firstCollection = facts.find(fact => fact.kind === "FoodCollected");
-    const firstCue = arm.reviews.find(item => item.cue_seen && item.time_ms<=stamp);
-    const selectedMove = current && facts.some(fact => fact.id === current.move_fact && fact.kind === "Moved");
+    const seen = review => review.sensed ? review.sensed.some(([source]) => sourceIds.has(source)) : review.cue_seen;
+    const firstCue = arm.reviews.find(item => seen(item) && item.time_ms<=stamp);
+    const outcome = current && facts.find(fact => fact.id === current.move_fact);
+    const movement = outcome?.kind === "Moved" ? "moved" : outcome?.kind === "ActionRejected" ? "rejected" : "pending";
     const [where, heading] = motionAt(motion, stamp, arm.start_m);
-    let action = current ? `${t(current.cue_seen ? "seen" : "notSeen")} · ${t("chose")} ${t(directions[current.selected])} · ${t(selectedMove ? "moved" : "pending")}` : t("noReview");
+    let action = current ? `${t(seen(current) ? "seen" : "notSeen")} · ${t("chose")} ${t(directions[current.selected])} · ${t(movement)}` : t("noReview");
     if (dead) action = t("died");
     else if (stamp>=limit() && !firstCollection) action = t("none");
     setText(entry.action, action);
     setText(entry.source, firstCue ? `${t("seen")} · +${seconds(firstCue.time_ms-begin())}` :
       stamp>=arm.cue_ms ? t(nearby ? "cue" : "sham") : t("surface"));
     const mass = (kind, check = () => true) => facts.filter(fact => fact.kind === kind && check(fact)).reduce((sum, fact) => sum+amount(fact), 0);
-    setText(entry.picked, `${mass("FoodCollected", fact => fact.resource === arm.cue_id)} µg`);
+    setText(entry.picked, `${mass("FoodCollected", fact => sourceIds.has(fact.resource))} µg`);
+    setText(entry.intake, `${mass("CargoIngested")} µg`);
     setText(entry.depot, `${mass("FoodDelivered")} µg`);
     setText(entry.depth, `${(where[1]*1000).toFixed(1)} mm`);
+    if (entry.cells.length) paintScores(entry,current);
     draw(entry,box,where,heading,dead);
   }
 }
@@ -302,6 +367,8 @@ async function boot() {
   const response = async path => {
     const loaded = await fetch(path);
     if (!loaded.ok) throw new Error(`HTTP ${loaded.status}`);
+    if (path.endsWith(".gz"))
+      return new Response(loaded.body.pipeThrough(new DecompressionStream("gzip"))).json();
     return loaded.json();
   };
   const [locale, ...data] = await Promise.allSettled([response("zh-CN.json"), ...studies.map(([, path]) => response(path))]);
@@ -309,19 +376,19 @@ async function boot() {
     .map(key => [key, locale.value[`steering.${key}`] ?? english[key]])) : null;
   if (chinese) labels = chinese;
   data.forEach((result, index) => {
-    if (result.status === "fulfilled" && result.value.schema === "antworld.native-steering.replay.v1" && result.value.pairs.length)
-      records.set(studies[index][0], result.value);
+    if (result.status !== "fulfilled" || result.value.schema !== "antworld.native-steering.replay.v1") return;
+    const loaded = result.value;
+    const complete = loaded.pairs.filter(row => row.status == null || row.status === "COMPLETED");
+    if (complete.length) records.set(studies[index][0], { ...loaded, pairs: complete });
   });
   translate();
   if (!records.size) { setText(node("steering-status"), t("unavailable")); return; }
   const query = new URLSearchParams(location.search);
   const selected = query.get("study");
-  node("steering-study").value = records.has(selected) ? selected : records.has("ranked") ? "ranked" : records.keys().next().value;
-  node("steering-condition").value = query.get("condition") === "sham" ? "sham" : "cue";
-  options("steering-seed", [...new Set(studyData().pairs.map(row => row.seed))].map(seed => [seed, seed]), query.get("seed"));
+  node("steering-study").value = records.has(selected) ? selected : records.has("shared") ? "shared" : records.keys().next().value;
   node("steering-status").hidden = true;
   node("steering-workspace").hidden = false;
-  open();
+  open(false, { seed: query.get("seed"), condition: query.get("condition") });
   node("steering-language").addEventListener("click", () => { labels = labels === english ? chinese : english; translate(); open(true); });
   for (const id of ["study","seed","condition"]) node(`steering-${id}`).addEventListener("change", () => open());
   node("steering-view").addEventListener("change", paint);
