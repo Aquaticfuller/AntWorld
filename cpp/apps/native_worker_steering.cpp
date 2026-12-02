@@ -1,5 +1,6 @@
 #include "native_worker_steering.hpp"
 #include "native_renewal_policy.hpp"
+#include "native_shared_steering.hpp"
 #include "wp6b_fixture.hpp"
 
 #include <algorithm>
@@ -28,6 +29,15 @@ struct Selection {
     SteeringReview review;
     SteeringStep selected;
     ScheduledId action;
+    std::array<std::optional<double>,4> scores{};
+    std::string_view controller{"native"};
+};
+
+struct Sites { PositionM first; std::optional<PositionM> second; };
+struct Release {
+    CommandReceipt first;
+    std::optional<CommandReceipt> second;
+    bool operator==(const Release&) const=default;
 };
 
 std::optional<Layout> layout(const WorldRuntime& world, AntRef worker) {
@@ -69,14 +79,32 @@ std::optional<Layout> layout(const WorldRuntime& world, AntRef worker) {
     return result;
 }
 
-CommandReceipt release(WorldRuntime& world,AntRef worker,const Layout& plan,PositionM where) {
+Sites release_sites(const WorldRuntime& world,const Layout& plan,std::string_view placement,bool paired) {
+    if (!paired) {
+        require(placement!="mirror" || plan.mirror.has_value(),"mirror site lacks physical clearance");
+        return {placement=="cue" ? plan.near : placement=="mirror" ? *plan.mirror : plan.far,{}};
+    }
+    require(plan.mirror.has_value(),"opposite lateral site lacks physical clearance");
+    if (placement=="competition") return {plan.near,plan.mirror};
+    const PositionM distant{-plan.far.x,0,-plan.far.z};
+    const auto cell=world.surface_snapshot().surface.cell_size_m;
+    const auto stock=world.food_sources();
+    require(world.spatially_clear(distant,distant) && std::none_of(stock.begin(),stock.end(),[&](const auto& source) {
+        return source.position.y>=0 && std::hypot(source.position.x-distant.x,source.position.z-distant.z)<cell;
+    }),"second distant site lacks physical clearance or conflicts with a source");
+    return {placement=="paired-cue" ? plan.near : placement=="paired-mirror" ? *plan.mirror : plan.far,distant};
+}
+
+Release release(WorldRuntime& world,AntRef worker,const Layout& plan,Sites sites) {
     const auto limit=plan.leg.key.time;
     auto time=SimTime{std::midpoint(world.summary().now.milliseconds,limit.milliseconds)};
     while (time<limit) {
         world.advance_to(time);
         const auto mark=world.summary().execution_watermark;
         if (!mark || mark->time<time) {
-            const auto cue=world.place_food({worker.world,{2,1},where,added_food});
+            Release cue{world.place_food({worker.world,{2,1},sites.first,added_food}),{}};
+            if (sites.second)
+                cue.second=world.place_food({worker.world,{2,2},*sites.second,added_food});
             require(world.query_forager(worker)->action==plan.leg.id,"released cue interrupted an active native leg");
             return cue;
         }
@@ -85,14 +113,18 @@ CommandReceipt release(WorldRuntime& world,AntRef worker,const Layout& plan,Posi
     throw std::logic_error("no input boundary within the native leg");
 }
 
+float rule_score(const SteeringObservation& local,unsigned i) {
+    const auto& edge=local.relative[i];
+    return 16*edge.food+2*edge.remembered+3*edge.trail+!edge.visited-2*edge.predecessor+(i==0 ? .25F : 0.F);
+}
+
 SteeringStep rule(const SteeringObservation& local) {
     auto best=-std::numeric_limits<float>::infinity();
     SteeringStep result{};
     for (unsigned i=0;i<local.relative.size();++i) {
         const auto step=static_cast<SteeringStep>(i);
         if (!local.allows(step)) continue;
-        const auto& edge=local.relative[i];
-        const auto score=16*edge.food+2*edge.remembered+3*edge.trail+!edge.visited-2*edge.predecessor+(i==0 ? .25F : 0.F);
+        const auto score=rule_score(local,i);
         if (score>best) { best=score; result=step; }
     }
     return result;
@@ -141,6 +173,38 @@ SteeringStep reflected_step(const native_renewal::Policy& policy,const SteeringR
 void position(std::ostream& out, PositionM p) {out << '[' << p.x << ',' << p.y << ',' << p.z << ']';}
 void mass(std::ostream& out, FoodMass m) {out << '[' << m.carbs_ug << ',' << m.protein_ug << ',' << m.water_ug << ',' << m.other_ug << ']';}
 
+void placed(std::ostream& out,const CommandReceipt& receipt) {
+    out << "{\"id\":" << receipt.resource.value << ",\"event\":" << receipt.event.value
+        << ",\"time_ms\":" << receipt.applied_at.milliseconds << ",\"position_m\":";
+    position(out,receipt.command.position);
+    out << ",\"mass_ug\":"; mass(out,receipt.command.mass);
+    out << '}';
+}
+
+void shared_review(std::ostream& out,const Selection& step) {
+    out << ",\"controller\":\"" << step.controller << "\",\"sensed\":[";
+    const char* comma="";
+    for (const auto& food:step.review.sensed_food) {
+        if (!food.resource.value) continue;
+        out << comma << "[" << food.resource.value << ',' << (food.toward ? static_cast<int>(*food.toward) : -1) << ']';
+        comma=",";
+    }
+    out << "],\"edge_inputs\":[";
+    const auto data=SharedPolicy::inputs(step.review.local);
+    for (std::size_t i=0;i<data.size();++i) {
+        out << (i ? ",[" : "[");
+        for (std::size_t j=0;j<data[i].size();++j) out << (j ? "," : "") << data[i][j];
+        out << ']';
+    }
+    out << "],\"scores\":[";
+    for (std::size_t i=0;i<step.scores.size();++i) {
+        if (i) out << ',';
+        if (step.scores[i]) out << *step.scores[i];
+        else out << "null";
+    }
+    out << ']';
+}
+
 const char* kind(FactKind fact) {
     switch (fact) {
     case FactKind::Moved: return "Moved";
@@ -155,8 +219,9 @@ const char* kind(FactKind fact) {
 }
 
 void authority_receipts(std::ostream& out, const WorldRuntime& world, AntRef worker, EventId cursor,
-                        PositionM from, const CommandReceipt& source, std::vector<Selection>& decisions,
+                        PositionM from, const Release& release,std::vector<Selection>& decisions,
                         bool training) {
+    const auto& source=release.first;
     const auto facts=world.events_after(cursor,world.summary().committed_events-cursor.value);
     std::uint64_t collected=0, delivered=0, cue_collected=0;
     std::int64_t first_collection=-1;
@@ -199,7 +264,8 @@ void authority_receipts(std::ostream& out, const WorldRuntime& world, AntRef wor
         out << ",\"food\":[";
         for (unsigned i=0;i<review.local.relative.size();++i) out << (i ? "," : "") << review.local.relative[i].food;
         out << "]";
-        if (training) {
+        if (release.second) shared_review(out,step);
+        else if (training) {
             out << ",\"features\":[";
             const auto input=features(review.local);
             for (std::size_t i=0;i<input.size();++i) out << (i ? "," : "") << input[i];
@@ -212,7 +278,8 @@ void authority_receipts(std::ostream& out, const WorldRuntime& world, AntRef wor
     out << ",\"events\":[";
     comma="";
     for (const auto& f:facts) {
-        if ((f.actor!=worker.id && f.id!=source.event) || !kind(f.kind)) continue;
+        if ((f.actor!=worker.id && f.id!=source.event && (!release.second || f.id!=release.second->event)) ||
+            !kind(f.kind)) continue;
         out << comma << "{\"id\":" << f.id.value << ",\"source\":" << f.source.value << ",\"time_ms\":" << f.time.milliseconds
             << ",\"kind\":\"" << kind(f.kind) << "\",\"position_m\":";
         position(out,f.position);
@@ -275,14 +342,18 @@ void rollout(WorldRuntime& world,AntRef worker,SimTime horizon,std::string_view 
     const auto before=world.summary();
     const auto start=world.query_ant(worker)->position;
     const auto resources=world.food_sources();
-    require(placement!="mirror" || plan->mirror.has_value(),"mirror site lacks physical clearance");
-    const auto where=placement=="cue" ? plan->near : placement=="mirror" ? *plan->mirror : plan->far;
-    const auto source=release(world,worker,*plan,where);
+    const bool paired=placement.starts_with("paired-") || placement=="competition";
+    const auto sites=release_sites(world,*plan,placement,paired);
+    const auto input=release(world,worker,*plan,sites);
+    const auto& source=input.first;
     const auto end=SimTime{source.applied_at.milliseconds+horizon.milliseconds};
     wp6b::check_ledgers(world);
     const auto after_place=world.resume_snapshot(tail);
     std::optional<native_renewal::Policy> model;
-    if (weights) {
+    std::optional<SharedPolicy> shared;
+    const auto initial_physiology=paired ? world.query_physiology(worker) : std::nullopt;
+    if (weights && paired) shared.emplace(SharedPolicy::read(*weights));
+    else if (weights) {
         std::string header;
         std::getline(*weights,header);
         require(header=="antworld-native-steering-weights-v1","invalid native steering model envelope");
@@ -290,10 +361,29 @@ void rollout(WorldRuntime& world,AntRef worker,SimTime horizon,std::string_view 
     }
     Rng rng(sample_seed);
     std::vector<Selection> reviews;
-    const bool restricted=arm=="cue-rule" || arm=="cue-mlp" || arm=="reflect-mlp";
-    const auto fixed_choice=[&](const SteeringReview& review)->SteeringStep {
+    const bool restricted=shared || arm=="cue-rule" || arm=="cue-mlp" || arm=="reflect-mlp";
+    const auto fixed_choice=[&](const SteeringReview& review,Selection* audit=nullptr)->std::optional<SteeringStep> {
+        if (arm=="native") return {};
         if (restricted && std::none_of(review.local.relative.begin(),review.local.relative.end(),
-                                      [](const auto& edge) { return edge.food>0; })) return review.original;
+                                      [](const auto& edge) { return edge.food>0; })) {
+            if (audit) audit->controller="no-food";
+            return review.original;
+        }
+        if (shared) {
+            const auto scores=shared->scores(review.local);
+            const auto chosen=SharedPolicy::unique_best(scores);
+            if (audit) {
+                audit->controller=chosen ? "shared" : "tie";
+                for (std::size_t i=0;i<scores.size();++i)
+                    if (scores[i]) audit->scores[i]=static_cast<double>(*scores[i])/SharedPolicy::score_scale;
+            }
+            return chosen;
+        }
+        if (audit && paired && arm=="cue-rule") {
+            audit->controller="rule";
+            for (unsigned i=0;i<audit->scores.size();++i)
+                if (review.local.allows(static_cast<SteeringStep>(i))) audit->scores[i]=rule_score(review.local,i);
+        }
         if (arm=="reflect-mlp") return reflected_step(*model,review);
         if (model) return static_cast<SteeringStep>(model->choose(features(review.local),review.local.legal,
             arm=="sample" ? &rng : nullptr));
@@ -301,9 +391,15 @@ void rollout(WorldRuntime& world,AntRef worker,SimTime horizon,std::string_view 
     };
     NativeSteering::advance(world,worker,end,[&](const SteeringReview& review)->std::optional<SteeringStep> {
         require(reviews.size()<4096,"native steering review budget exceeded");
-        const auto selected=arm=="probe" && reviews.empty() ? static_cast<SteeringStep>(sample_seed) : fixed_choice(review);
-        reviews.push_back({review,selected,{}});
-        return arm=="native" ? std::nullopt : std::optional{selected};
+        Selection audit{review,review.original,{}};
+        auto chosen=fixed_choice(review,&audit);
+        if (arm=="probe" && reviews.empty()) {
+            chosen=static_cast<SteeringStep>(sample_seed);
+            audit.controller="probe";
+        }
+        audit.selected=chosen.value_or(review.original);
+        reviews.push_back(audit);
+        return chosen;
     });
     wp6b::check_ledgers(world);
     const auto final=world.snapshot();
@@ -311,7 +407,7 @@ void rollout(WorldRuntime& world,AntRef worker,SimTime horizon,std::string_view 
     if (arm=="native") {
         WorldRuntime reference(worker.world,0);
         reference.restore_snapshot(prefix);
-        require(release(reference,worker,*plan,where)==source,"cue transaction differs on restore");
+        require(release(reference,worker,*plan,sites)==input,"cue transaction differs on restore");
         reference.advance_to(end);
         echo=reference.snapshot()==final && reference.resume_snapshot(tail)==world.resume_snapshot(tail);
         require(echo,"read-only steering attachment changed native continuation");
@@ -330,9 +426,10 @@ void rollout(WorldRuntime& world,AntRef worker,SimTime horizon,std::string_view 
         WorldRuntime reference(worker.world,0);
         reference.restore_snapshot(after_place);
         const auto mid=SimTime{std::midpoint(source.applied_at.milliseconds,end.milliseconds)};
-        NativeSteering::advance(reference,worker,mid,fixed_choice);
+        const auto restore_policy=[&](const SteeringReview& review) { return fixed_choice(review); };
+        NativeSteering::advance(reference,worker,mid,restore_policy);
         reference.restore_snapshot(reference.resume_snapshot(tail));
-        NativeSteering::advance(reference,worker,end,fixed_choice);
+        NativeSteering::advance(reference,worker,end,restore_policy);
         restored=reference.snapshot()==final && reference.resume_snapshot(tail)==world.resume_snapshot(tail);
         require(restored,"fixed steering did not resume exactly");
     }
@@ -355,7 +452,14 @@ void rollout(WorldRuntime& world,AntRef worker,SimTime horizon,std::string_view 
         comma=",";
     }
     out << ']';
-    authority_receipts(out,world,worker,{before.committed_events},start,source,reviews,arm=="sample" || arm=="probe");
+    if (input.second) {
+        const auto final_physiology=world.query_physiology(worker);
+        require(initial_physiology && final_physiology,"focal worker physiology was lost");
+        out << ",\"introduced_sources\":["; placed(out,source); out << ','; placed(out,*input.second);
+        out << "],\"dissipated_nj_begin\":" << initial_physiology->dissipated_energy_nj
+            << ",\"dissipated_nj_end\":" << final_physiology->dissipated_energy_nj;
+    }
+    authority_receipts(out,world,worker,{before.committed_events},start,input,reviews,arm=="sample" || arm=="probe");
     out << "}\n";
 }
 } // namespace antworld::native_steering

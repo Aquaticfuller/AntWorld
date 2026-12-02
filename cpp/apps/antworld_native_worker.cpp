@@ -4,6 +4,7 @@
 #include "native_worker_visual.hpp"
 #include "native_renewal_policy.hpp"
 #include "native_worker_steering.hpp"
+#include "native_shared_steering.hpp"
 #include "wp6b_fixture.hpp"
 
 #include <algorithm>
@@ -299,6 +300,11 @@ int qualify(const Input& input, std::int64_t span) {
 
 int main(int argc, char** argv) {
     try {
+        if (argc==2 && std::string_view(argv[1])=="shared-steering-check") {
+            native_steering::verify_shared_policy();
+            std::cout << "Shared native steering reflection and legality checks passed\n";
+            return 0;
+        }
         if (argc==3 && std::string_view(argv[1])=="steering-policy-init") {
             std::cout << "antworld-native-steering-weights-v1\n";
             native_renewal::Policy(number(argv[2])).write(std::cout);
@@ -338,7 +344,7 @@ int main(int argc, char** argv) {
         require(steering_plan || steering || model || argc==5 ||
             (argc==6 && (std::string_view(argv[5])=="qualify" || coupled || capacity || renewal || visual)),
             "usage: antworld_native_worker COMPACT_SNAPSHOT WORLD_ID WORKER_ID HORIZON_MS [qualify|coupled|renewal|renewal-view|renewal-policy WEIGHTS SEED]; "
-            "or use steering-plan OUT or steering cue|sham native|rule|sample|mlp [WEIGHTS SEED]; "
+            "or use steering-plan OUT or steering PLACEMENT CONTROLLER [WEIGHTS SEED]; "
             "use ABSOLUTE_CUT_MS capacity for the one-hour capacity assay");
         const auto horizon=number(argv[4]);
         const auto limit=capacity ? INT64_MAX : (model || renewal || visual) ? native_renewal::horizon_limit_ms :
@@ -356,12 +362,20 @@ int main(int argc, char** argv) {
         }
         if (steering) {
             const std::string_view placement=argv[6], arm=argv[7];
-            require(placement=="cue" || placement=="sham" || placement=="mirror","invalid steering source placement");
-            require(argc==10 ? arm=="mlp" || arm=="sample" || arm=="cue-mlp" || arm=="reflect-mlp" :
+            const auto shared=placement=="paired-cue" || placement=="paired-mirror" ||
+                placement=="paired-steady" || placement=="competition";
+            require(shared || placement=="cue" || placement=="sham" || placement=="mirror","invalid steering source placement");
+            require(shared ? (argc==10 ? arm=="shared-mlp" : argc==9 ? arm=="probe" && number(argv[8])<4 :
+                arm=="native" || arm=="cue-rule") :
+                argc==10 ? arm=="mlp" || arm=="sample" || arm=="cue-mlp" || arm=="reflect-mlp" :
                 argc==9 ? arm=="probe" && number(argv[8])<4 : arm=="native" || arm=="rule" || arm=="cue-rule",
                 "invalid steering controller");
             std::ifstream weights;
-            if (argc==10) weights.open(argv[8]);
+            if (argc==10) {
+                weights.open(argv[8]);
+                require(static_cast<bool>(weights),"steering weights file is unavailable");
+            }
+            if (shared && argc==10) require(number(argv[9])==0,"shared steering uses a fixed runtime policy");
             auto world=input.open();
             native_steering::rollout(world,input.worker,{static_cast<std::int64_t>(horizon)},placement,arm,
                 argc==10 ? &weights : nullptr,argc>=9 ? number(argv[argc-1]) : 0,std::cout);
