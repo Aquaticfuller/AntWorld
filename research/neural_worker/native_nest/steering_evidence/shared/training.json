@@ -1,0 +1,4164 @@
+{
+  "phase": "NATIVE_SHARED_STEERING_V1",
+  "enrollment": [
+    {
+      "seed": 51,
+      "layout": "east",
+      "founding_command": "NEW_NATIVE_STEERING 70368744177766 51 east open nursery-wick",
+      "world": "00000000-0000-028d-0000-400000000066",
+      "physics": 157,
+      "initial_frame_sha256": "aaacf295633bd85c218ec818791230442047742e6723bc942da85d49d7669233",
+      "queen_id": "2",
+      "worker_id": "6",
+      "birth": {
+        "id": "163",
+        "time_ms": 347328000,
+        "kind": "AntBorn",
+        "actor": "6",
+        "related": "2",
+        "source": "3",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "12096",
+        "time_ms": 3924288000,
+        "kind": "StageChanged",
+        "actor": "6",
+        "related": null,
+        "source": "5271",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 12096,
+      "cut_time_ms": 3924288000,
+      "cut_frame_sha256": "31db78993bf58b353fc43b23dc7d375465f8c42cd0036494e472d6c0aa2f836b",
+      "snapshot_bytes": 353828,
+      "snapshot_sha256": "2610df58312a57b6b1b8c674b3245c2b756c76a2036ea8f3438b6953d1fbbaa6",
+      "status": "ENROLLED",
+      "begin_ms": 3928765538,
+      "end_of_shared_leg_ms": 3928767539,
+      "worker": 6,
+      "shared_leg_action": 5388,
+      "native_leg_m": [
+        -0.02,
+        0.001,
+        0
+      ],
+      "steering_sha256": "75c4879a200fc87032cb392f1fba2e5994873d421d5f63cfea9b1f6e04eed361",
+      "steering_bytes": 63308
+    },
+    {
+      "seed": 52,
+      "layout": "north",
+      "founding_command": "NEW_NATIVE_STEERING 70368744177769 52 north open nursery-wick",
+      "world": "00000000-0000-028d-0000-400000000069",
+      "physics": 157,
+      "initial_frame_sha256": "691333001d218271a23e4b017fa911fccf141b698bd507d590c07e5367a3021d",
+      "queen_id": "2",
+      "worker_id": "10",
+      "birth": {
+        "id": "356",
+        "time_ms": 388843868,
+        "kind": "AntBorn",
+        "actor": "10",
+        "related": "2",
+        "source": "190",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.0053750000000000004,
+          -0.0045000000000000005,
+          -0.0003125
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "11484",
+        "time_ms": 3965803868,
+        "kind": "StageChanged",
+        "actor": "10",
+        "related": null,
+        "source": "5033",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.0053750000000000004,
+          -0.0045000000000000005,
+          -0.0003125
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "2",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 11484,
+      "cut_time_ms": 3965803868,
+      "cut_frame_sha256": "bf7871598140a6f01df377e53d84f47363006146cd8ea548b2270368f35131e5",
+      "snapshot_bytes": 350041,
+      "snapshot_sha256": "59fff991d318b54843ebbd6b29e9c6c4831af804b8e74edfa47d0b5da42692ea",
+      "status": "NO_NATIVE_STEERING_CUT",
+      "reached_ms": 3994603868
+    },
+    {
+      "seed": 53,
+      "layout": "east",
+      "founding_command": "NEW_NATIVE_STEERING 70368744177770 53 east open nursery-wick",
+      "world": "00000000-0000-028d-0000-40000000006a",
+      "physics": 157,
+      "initial_frame_sha256": "d2d17616366c1ce2d86fcbf8c5b03689eaaa2fe35de2362aa39a1930fa6e1709",
+      "queen_id": "2",
+      "worker_id": "7",
+      "birth": {
+        "id": "170",
+        "time_ms": 349536988,
+        "kind": "AntBorn",
+        "actor": "7",
+        "related": "2",
+        "source": "132",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.00075
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "13519",
+        "time_ms": 6375936988,
+        "kind": "StageChanged",
+        "actor": "7",
+        "related": null,
+        "source": "6912",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.00075
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 13519,
+      "cut_time_ms": 6375936988,
+      "cut_frame_sha256": "f9d441fa939cf41338aecef98dd2f09535cc9078e75a2ae73226486928634924",
+      "snapshot_bytes": 339017,
+      "snapshot_sha256": "18772d6faf83eeca6dcbc4c554a8e72ea177041076b8b7dc268f71da47b8cd4b",
+      "status": "ENROLLED",
+      "begin_ms": 6380805248,
+      "end_of_shared_leg_ms": 6380807249,
+      "worker": 7,
+      "shared_leg_action": 7028,
+      "native_leg_m": [
+        0.02,
+        0.001,
+        0
+      ],
+      "steering_sha256": "c638aa66754d30b0ad73f0e3aeb1e1e26ec4d8977d1d185baee334ad2a4fe52a",
+      "steering_bytes": 61832
+    },
+    {
+      "seed": 54,
+      "layout": "north",
+      "founding_command": "NEW_NATIVE_STEERING 70368744177773 54 north open nursery-wick",
+      "world": "00000000-0000-028d-0000-40000000006d",
+      "physics": 157,
+      "initial_frame_sha256": "27a09d0a9a13a729a28ef7caa5ebeb251c6627e7eb03e5ae8c8d81ba18ed366d",
+      "queen_id": "2",
+      "worker_id": "6",
+      "birth": {
+        "id": "157",
+        "time_ms": 343180800,
+        "kind": "AntBorn",
+        "actor": "6",
+        "related": "2",
+        "source": "3",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "16154",
+        "time_ms": 3920140800,
+        "kind": "StageChanged",
+        "actor": "6",
+        "related": null,
+        "source": "7108",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "2",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 16154,
+      "cut_time_ms": 3920140800,
+      "cut_frame_sha256": "f237c2fb9d1a9b2055e48493ce0204f89af3b28eafbf6da9725b6fb9fe186f09",
+      "snapshot_bytes": 350169,
+      "snapshot_sha256": "fa8a13a72dd5a9ce67c6c92c342e71b01713844dc0eb0ac4faaae56f08d4559d",
+      "status": "ENROLLED",
+      "begin_ms": 3928639784,
+      "end_of_shared_leg_ms": 3928641785,
+      "worker": 6,
+      "shared_leg_action": 7244,
+      "native_leg_m": [
+        0.02,
+        0.001,
+        -0.01
+      ],
+      "steering_sha256": "9ffea4ea4cbf333b747f8da06822968fb8619f2124bc018a1e089eed5dd96701",
+      "steering_bytes": 64423
+    },
+    {
+      "seed": 55,
+      "layout": "east",
+      "founding_command": "NEW_NATIVE_STEERING 70368744177774 55 east open nursery-wick",
+      "world": "00000000-0000-028d-0000-40000000006e",
+      "physics": 157,
+      "initial_frame_sha256": "86ef0a0dffcd57ff7c8d21d5dee8ff22e84bbeed1d3858715aa2b4abec5ec32b",
+      "queen_id": "2",
+      "worker_id": "7",
+      "birth": {
+        "id": "178",
+        "time_ms": 359121672,
+        "kind": "AntBorn",
+        "actor": "7",
+        "related": "2",
+        "source": "139",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.00075
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "17161",
+        "time_ms": 3936081672,
+        "kind": "StageChanged",
+        "actor": "7",
+        "related": null,
+        "source": "7575",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.00075
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 17161,
+      "cut_time_ms": 3936081672,
+      "cut_frame_sha256": "67786e25551124681a8b2ce04c828e5c0211883e0503e066b7a3b67416000c3c",
+      "snapshot_bytes": 348511,
+      "snapshot_sha256": "4a6fcf1be3c1356c6ba7661d02b9f5887b36e674c2f45eac59d7ff495f92899c",
+      "status": "ENROLLED",
+      "begin_ms": 3940457944,
+      "end_of_shared_leg_ms": 3940460024,
+      "worker": 7,
+      "shared_leg_action": 7697,
+      "native_leg_m": [
+        -0.01,
+        0.001,
+        -0.01
+      ],
+      "steering_sha256": "3a85344f6fc22afb067013c7fc352317a0ddf5f58b9a80a972fd763b63ce1e06",
+      "steering_bytes": 65947
+    },
+    {
+      "seed": 56,
+      "layout": "north",
+      "founding_command": "NEW_NATIVE_STEERING 70368744177777 56 north open nursery-wick",
+      "world": "00000000-0000-028d-0000-400000000071",
+      "physics": 157,
+      "initial_frame_sha256": "2f8f0d8373921d2687ed35bfebc4f44f5565a2a0b356653ce415bb96af1b127a",
+      "queen_id": "2",
+      "worker_id": "6",
+      "birth": {
+        "id": "163",
+        "time_ms": 346291200,
+        "kind": "AntBorn",
+        "actor": "6",
+        "related": "2",
+        "source": "3",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "11628",
+        "time_ms": 3923251200,
+        "kind": "StageChanged",
+        "actor": "6",
+        "related": null,
+        "source": "5139",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "3",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 11628,
+      "cut_time_ms": 3923251200,
+      "cut_frame_sha256": "357c6dc2667a364bbb8c6a15aa0e3d3a596e5af953288fc29c98868307408cdf",
+      "snapshot_bytes": 350787,
+      "snapshot_sha256": "d3b18c2daef00b5b6953a766d277d70d55c6505bb0952a1362d977226f406048",
+      "status": "ENROLLED",
+      "begin_ms": 3937839017,
+      "end_of_shared_leg_ms": 3937841018,
+      "worker": 6,
+      "shared_leg_action": 5324,
+      "native_leg_m": [
+        -0.01,
+        0.001,
+        0.02
+      ],
+      "steering_sha256": "342f2a9e2f90a814c5537d34aae529b2d77210245a256b00fb705ad093030645",
+      "steering_bytes": 62404
+    },
+    {
+      "seed": 57,
+      "layout": "east",
+      "founding_command": "NEW_NATIVE_STEERING 70368744177778 57 east open nursery-wick",
+      "world": "00000000-0000-028d-0000-400000000072",
+      "physics": 157,
+      "initial_frame_sha256": "d5c0e035c34a992d559b674b8cb34c08e35756980159d5b211f90d26207346d3",
+      "queen_id": "2",
+      "worker_id": "8",
+      "birth": {
+        "id": "243",
+        "time_ms": 345089988,
+        "kind": "AntBorn",
+        "actor": "8",
+        "related": "2",
+        "source": "138",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          0.001875,
+          -0.0045000000000000005,
+          -0.00525
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "12623",
+        "time_ms": 4384289988,
+        "kind": "StageChanged",
+        "actor": "8",
+        "related": null,
+        "source": "5683",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          0.001875,
+          -0.0045000000000000005,
+          -0.00525
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "2",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 12623,
+      "cut_time_ms": 4384289988,
+      "cut_frame_sha256": "2f6b806d318fe52b54eb91d51056a6c306b3ed6774e261005bb780cb74399f46",
+      "snapshot_bytes": 347848,
+      "snapshot_sha256": "71b1beb8a2fac423bcd09d3e4cad920cc12ee3b3bd2bb284d0236b3f6b409bb8",
+      "status": "NO_NATIVE_STEERING_CUT",
+      "reached_ms": 4413089988
+    },
+    {
+      "seed": 58,
+      "layout": "north",
+      "founding_command": "NEW_NATIVE_STEERING 70368744177781 58 north open nursery-wick",
+      "world": "00000000-0000-028d-0000-400000000075",
+      "physics": 157,
+      "initial_frame_sha256": "ca5ed360f884bd1baa6e5125b3d65eda9a7d818eeda149459f292cc49297e659",
+      "queen_id": "2",
+      "worker_id": "8",
+      "birth": {
+        "id": "227",
+        "time_ms": 340645334,
+        "kind": "AntBorn",
+        "actor": "8",
+        "related": "2",
+        "source": "133",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          0.001875,
+          -0.0045000000000000005,
+          -0.00525
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "14396",
+        "time_ms": 4271845334,
+        "kind": "StageChanged",
+        "actor": "8",
+        "related": null,
+        "source": "6341",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          0.001875,
+          -0.0045000000000000005,
+          -0.00525
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "2",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 14396,
+      "cut_time_ms": 4271845334,
+      "cut_frame_sha256": "42d2258ad1b922cd6fe6534104561747d71a202b9c3bc7caa98c5ec2cacde121",
+      "snapshot_bytes": 344431,
+      "snapshot_sha256": "b85d72c1f9421c7c1cfe289ecaf0f5133944273407378119ed5cc6aec0aa7369",
+      "status": "NO_NATIVE_STEERING_CUT",
+      "reached_ms": 4300645334
+    }
+  ],
+  "trials": [
+    {
+      "seed": 51,
+      "condition": "paired-cue",
+      "status": "COMPLETED",
+      "branches": [
+        {
+          "direction": 0,
+          "action": 5392,
+          "moved": 12451,
+          "state": "d4bb9a719edb5c8f",
+          "trace": "d0aba8f00c0bc40e",
+          "return_value": 2.0778222222222222,
+          "pickup": {
+            "id": 12472,
+            "source": 5398,
+            "time_ms": 3928803785,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 12472,
+            "source": 5398,
+            "time_ms": 3928803785,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 1,
+          "action": 5392,
+          "moved": 12451,
+          "state": "83931cc7c7452e6f",
+          "trace": "6fa12aa46f4b5c0e",
+          "return_value": 2.0778222222222222,
+          "pickup": {
+            "id": 12472,
+            "source": 5398,
+            "time_ms": 3928803785,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 12472,
+            "source": 5398,
+            "time_ms": 3928803785,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 2,
+          "action": 5392,
+          "moved": 12451,
+          "state": "2ff1ab6e72ff6528",
+          "trace": "324e1fef9d342fab",
+          "return_value": 2.077111111111111,
+          "pickup": {
+            "id": 12472,
+            "source": 5398,
+            "time_ms": 3928803865,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 12472,
+            "source": 5398,
+            "time_ms": 3928803865,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 3,
+          "action": 5392,
+          "moved": 12451,
+          "state": "aabc6883e9b0a905",
+          "trace": "e4ba3dbbcd85dd2b",
+          "return_value": 2.1148355555555556,
+          "pickup": {
+            "id": 12458,
+            "source": 5394,
+            "time_ms": 3928799621,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 12458,
+            "source": 5394,
+            "time_ms": 3928799621,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        }
+      ],
+      "review": {
+        "time_ms": 3928767540,
+        "source": 5391,
+        "heading": 3,
+        "position_m": [
+          -0.01999999999999999,
+          0.001,
+          0
+        ],
+        "legal": 15,
+        "selected": 3,
+        "original": 3,
+        "action": 5392,
+        "move_fact": 12451,
+        "move_committed": true,
+        "cue_seen": true,
+        "cue_direction": 3,
+        "food": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "controller": "native",
+        "sensed": [
+          [
+            20,
+            3
+          ]
+        ],
+        "edge_inputs": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            512
+          ],
+          [
+            0,
+            0,
+            1024,
+            1024,
+            0,
+            1024
+          ],
+          [
+            1024,
+            0,
+            0,
+            0,
+            0,
+            512
+          ]
+        ],
+        "scores": [
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "introduced_sources": [
+        {
+          "id": 20,
+          "event": 12441,
+          "time_ms": 3928766538,
+          "position_m": [
+            -0.01999999999999999,
+            0,
+            -0.01
+          ],
+          "mass_ug": [
+            600,
+            300,
+            12,
+            0
+          ]
+        },
+        {
+          "id": 21,
+          "event": 12442,
+          "time_ms": 3928766538,
+          "position_m": [
+            0.12,
+            0,
+            0.12
+          ],
+          "mass_ug": [
+            600,
+            300,
+            12,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 51,
+      "condition": "paired-mirror",
+      "status": "COMPLETED",
+      "branches": [
+        {
+          "direction": 0,
+          "action": 5392,
+          "moved": 12451,
+          "state": "f9abd0337a625bf5",
+          "trace": "dc6f1c3db6d3b28d",
+          "return_value": 2.0785244444444446,
+          "pickup": {
+            "id": 12472,
+            "source": 5398,
+            "time_ms": 3928803706,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 12472,
+            "source": 5398,
+            "time_ms": 3928803706,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 1,
+          "action": 5392,
+          "moved": 12451,
+          "state": "5901054223abcbed",
+          "trace": "abfd7cefb48e8570",
+          "return_value": 2.1148266666666666,
+          "pickup": {
+            "id": 12458,
+            "source": 5394,
+            "time_ms": 3928799622,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 12458,
+            "source": 5394,
+            "time_ms": 3928799622,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 2,
+          "action": 5392,
+          "moved": 12451,
+          "state": "2a3bb146254cef75",
+          "trace": "7c7cde0d22875d9f",
+          "return_value": 2.077102222222222,
+          "pickup": {
+            "id": 12472,
+            "source": 5398,
+            "time_ms": 3928803866,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 12472,
+            "source": 5398,
+            "time_ms": 3928803866,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 3,
+          "action": 5392,
+          "moved": 12451,
+          "state": "728eace9f305acea",
+          "trace": "62d50dcc4c354268",
+          "return_value": 2.077831111111111,
+          "pickup": {
+            "id": 12472,
+            "source": 5398,
+            "time_ms": 3928803784,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 12472,
+            "source": 5398,
+            "time_ms": 3928803784,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        }
+      ],
+      "review": {
+        "time_ms": 3928767540,
+        "source": 5391,
+        "heading": 3,
+        "position_m": [
+          -0.01999999999999999,
+          0.001,
+          0
+        ],
+        "legal": 15,
+        "selected": 1,
+        "original": 1,
+        "action": 5392,
+        "move_fact": 12451,
+        "move_committed": true,
+        "cue_seen": true,
+        "cue_direction": 1,
+        "food": [
+          0,
+          1,
+          0,
+          0
+        ],
+        "controller": "native",
+        "sensed": [
+          [
+            20,
+            1
+          ]
+        ],
+        "edge_inputs": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1024,
+            0,
+            0,
+            0,
+            0,
+            512
+          ],
+          [
+            0,
+            0,
+            1024,
+            1024,
+            0,
+            1024
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            512
+          ]
+        ],
+        "scores": [
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "introduced_sources": [
+        {
+          "id": 20,
+          "event": 12441,
+          "time_ms": 3928766538,
+          "position_m": [
+            -0.01999999999999999,
+            0,
+            0.01
+          ],
+          "mass_ug": [
+            600,
+            300,
+            12,
+            0
+          ]
+        },
+        {
+          "id": 21,
+          "event": 12442,
+          "time_ms": 3928766538,
+          "position_m": [
+            0.12,
+            0,
+            0.12
+          ],
+          "mass_ug": [
+            600,
+            300,
+            12,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 51,
+      "condition": "competition",
+      "status": "COMPLETED",
+      "branches": [
+        {
+          "direction": 0,
+          "action": 5392,
+          "moved": 12451,
+          "state": "7be0ebdb9bc09172",
+          "trace": "2fd348d630486db3",
+          "return_value": 2.0778133333333333,
+          "pickup": {
+            "id": 12472,
+            "source": 5398,
+            "time_ms": 3928803786,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 21,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 12472,
+            "source": 5398,
+            "time_ms": 3928803786,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 21,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 1,
+          "action": 5392,
+          "moved": 12451,
+          "state": "5c7746dc5ff0eb87",
+          "trace": "956110b656599c1b",
+          "return_value": 2.1148266666666666,
+          "pickup": {
+            "id": 12458,
+            "source": 5394,
+            "time_ms": 3928799622,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 21,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 12458,
+            "source": 5394,
+            "time_ms": 3928799622,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 21,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 2,
+          "action": 5392,
+          "moved": 12451,
+          "state": "3c8188ca70f6cdee",
+          "trace": "c3d3645ee0a90d37",
+          "return_value": 2.077111111111111,
+          "pickup": {
+            "id": 12472,
+            "source": 5398,
+            "time_ms": 3928803865,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 12472,
+            "source": 5398,
+            "time_ms": 3928803865,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 3,
+          "action": 5392,
+          "moved": 12451,
+          "state": "e66dd5f4d0ec6c9e",
+          "trace": "ac97cd4d9099d032",
+          "return_value": 2.1148355555555556,
+          "pickup": {
+            "id": 12458,
+            "source": 5394,
+            "time_ms": 3928799621,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 12458,
+            "source": 5394,
+            "time_ms": 3928799621,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        }
+      ],
+      "review": {
+        "time_ms": 3928767540,
+        "source": 5391,
+        "heading": 3,
+        "position_m": [
+          -0.01999999999999999,
+          0.001,
+          0
+        ],
+        "legal": 15,
+        "selected": 1,
+        "original": 1,
+        "action": 5392,
+        "move_fact": 12451,
+        "move_committed": true,
+        "cue_seen": true,
+        "cue_direction": 3,
+        "food": [
+          0,
+          1,
+          0,
+          1
+        ],
+        "controller": "native",
+        "sensed": [
+          [
+            21,
+            1
+          ],
+          [
+            20,
+            3
+          ]
+        ],
+        "edge_inputs": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1024,
+            0,
+            0,
+            0,
+            0,
+            512
+          ],
+          [
+            0,
+            0,
+            1024,
+            1024,
+            0,
+            1024
+          ],
+          [
+            1024,
+            0,
+            0,
+            0,
+            0,
+            512
+          ]
+        ],
+        "scores": [
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "introduced_sources": [
+        {
+          "id": 20,
+          "event": 12441,
+          "time_ms": 3928766538,
+          "position_m": [
+            -0.01999999999999999,
+            0,
+            -0.01
+          ],
+          "mass_ug": [
+            600,
+            300,
+            12,
+            0
+          ]
+        },
+        {
+          "id": 21,
+          "event": 12442,
+          "time_ms": 3928766538,
+          "position_m": [
+            -0.01999999999999999,
+            0,
+            0.01
+          ],
+          "mass_ug": [
+            600,
+            300,
+            12,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 52,
+      "condition": "paired-cue",
+      "status": "NOT_ENROLLED",
+      "branches": []
+    },
+    {
+      "seed": 52,
+      "condition": "paired-mirror",
+      "status": "NOT_ENROLLED",
+      "branches": []
+    },
+    {
+      "seed": 52,
+      "condition": "competition",
+      "status": "NOT_ENROLLED",
+      "branches": []
+    },
+    {
+      "seed": 53,
+      "condition": "paired-cue",
+      "status": "COMPLETED",
+      "branches": [
+        {
+          "direction": 0,
+          "action": 7032,
+          "moved": 13872,
+          "state": "ed6d1d81728657b6",
+          "trace": "1f24c383ea2b5c2f",
+          "return_value": 1.0977511111111111,
+          "pickup": {
+            "id": 13886,
+            "source": 7036,
+            "time_ms": 6380841253,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.04000000000000001,
+              0.001,
+              0
+            ],
+            "resource": 4,
+            "mass_ug": [
+              998,
+              799,
+              2,
+              0
+            ]
+          },
+          "introduced_pickup": null,
+          "depot": null
+        },
+        {
+          "direction": 1,
+          "action": 7032,
+          "moved": 13872,
+          "state": "a5cd380ac8726e8b",
+          "trace": "7811159d63708d15",
+          "return_value": 2.077831111111111,
+          "pickup": {
+            "id": 13893,
+            "source": 7038,
+            "time_ms": 6380843494,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 19,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 13893,
+            "source": 7038,
+            "time_ms": 6380843494,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 19,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 2,
+          "action": 7032,
+          "moved": 13872,
+          "state": "615958b94e20add3",
+          "trace": "3060ebf7db4d81e",
+          "return_value": 2.077102222222222,
+          "pickup": {
+            "id": 13893,
+            "source": 7038,
+            "time_ms": 6380843576,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 19,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 13893,
+            "source": 7038,
+            "time_ms": 6380843576,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 19,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 3,
+          "action": 7032,
+          "moved": 13872,
+          "state": "dddcf53de88a151c",
+          "trace": "d760e2d16216f9f5",
+          "return_value": 2.1148266666666666,
+          "pickup": {
+            "id": 13879,
+            "source": 7034,
+            "time_ms": 6380839332,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 19,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 13879,
+            "source": 7034,
+            "time_ms": 6380839332,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 19,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        }
+      ],
+      "review": {
+        "time_ms": 6380807250,
+        "source": 7031,
+        "heading": 1,
+        "position_m": [
+          0.020000000000000018,
+          0.001,
+          0
+        ],
+        "legal": 15,
+        "selected": 3,
+        "original": 3,
+        "action": 7032,
+        "move_fact": 13872,
+        "move_committed": true,
+        "cue_seen": true,
+        "cue_direction": 3,
+        "food": [
+          1,
+          0,
+          0,
+          1
+        ],
+        "controller": "native",
+        "sensed": [
+          [
+            19,
+            3
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            4,
+            0
+          ]
+        ],
+        "edge_inputs": [
+          [
+            1024,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            512
+          ],
+          [
+            0,
+            0,
+            1024,
+            1024,
+            0,
+            1024
+          ],
+          [
+            1024,
+            0,
+            0,
+            0,
+            0,
+            512
+          ]
+        ],
+        "scores": [
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "introduced_sources": [
+        {
+          "id": 19,
+          "event": 13862,
+          "time_ms": 6380806248,
+          "position_m": [
+            0.020000000000000018,
+            0,
+            0.01
+          ],
+          "mass_ug": [
+            600,
+            300,
+            12,
+            0
+          ]
+        },
+        {
+          "id": 20,
+          "event": 13863,
+          "time_ms": 6380806248,
+          "position_m": [
+            -0.12,
+            0,
+            -0.12
+          ],
+          "mass_ug": [
+            600,
+            300,
+            12,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 53,
+      "condition": "paired-mirror",
+      "status": "COMPLETED",
+      "branches": [
+        {
+          "direction": 0,
+          "action": 7032,
+          "moved": 13872,
+          "state": "b1dd5a6b2a33188f",
+          "trace": "49e51b6e7cba2521",
+          "return_value": 1.0977511111111111,
+          "pickup": {
+            "id": 13886,
+            "source": 7036,
+            "time_ms": 6380841253,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.04000000000000001,
+              0.001,
+              0
+            ],
+            "resource": 4,
+            "mass_ug": [
+              998,
+              799,
+              2,
+              0
+            ]
+          },
+          "introduced_pickup": null,
+          "depot": null
+        },
+        {
+          "direction": 1,
+          "action": 7032,
+          "moved": 13872,
+          "state": "4e02cefe74e28523",
+          "trace": "97a2d8f41d48fd4a",
+          "return_value": 2.1148355555555556,
+          "pickup": {
+            "id": 13879,
+            "source": 7034,
+            "time_ms": 6380839331,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 19,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 13879,
+            "source": 7034,
+            "time_ms": 6380839331,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 19,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 2,
+          "action": 7032,
+          "moved": 13872,
+          "state": "14bede4fdfd1454a",
+          "trace": "796ee83a3a13faa4",
+          "return_value": 2.0764,
+          "pickup": {
+            "id": 13893,
+            "source": 7038,
+            "time_ms": 6380843655,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 19,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 13893,
+            "source": 7038,
+            "time_ms": 6380843655,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 19,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 3,
+          "action": 7032,
+          "moved": 13872,
+          "state": "868bbdbf93dcf48e",
+          "trace": "e2a0399d42d27ae9",
+          "return_value": 2.0778222222222222,
+          "pickup": {
+            "id": 13893,
+            "source": 7038,
+            "time_ms": 6380843495,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 19,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 13893,
+            "source": 7038,
+            "time_ms": 6380843495,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 19,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        }
+      ],
+      "review": {
+        "time_ms": 6380807250,
+        "source": 7031,
+        "heading": 1,
+        "position_m": [
+          0.020000000000000018,
+          0.001,
+          0
+        ],
+        "legal": 15,
+        "selected": 1,
+        "original": 1,
+        "action": 7032,
+        "move_fact": 13872,
+        "move_committed": true,
+        "cue_seen": true,
+        "cue_direction": 1,
+        "food": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "controller": "native",
+        "sensed": [
+          [
+            5,
+            0
+          ],
+          [
+            19,
+            1
+          ],
+          [
+            4,
+            0
+          ]
+        ],
+        "edge_inputs": [
+          [
+            1024,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1024,
+            0,
+            0,
+            0,
+            0,
+            512
+          ],
+          [
+            0,
+            0,
+            1024,
+            1024,
+            0,
+            1024
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            512
+          ]
+        ],
+        "scores": [
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "introduced_sources": [
+        {
+          "id": 19,
+          "event": 13862,
+          "time_ms": 6380806248,
+          "position_m": [
+            0.020000000000000018,
+            0,
+            -0.01
+          ],
+          "mass_ug": [
+            600,
+            300,
+            12,
+            0
+          ]
+        },
+        {
+          "id": 20,
+          "event": 13863,
+          "time_ms": 6380806248,
+          "position_m": [
+            -0.12,
+            0,
+            -0.12
+          ],
+          "mass_ug": [
+            600,
+            300,
+            12,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 53,
+      "condition": "competition",
+      "status": "COMPLETED",
+      "branches": [
+        {
+          "direction": 0,
+          "action": 7032,
+          "moved": 13872,
+          "state": "5d74706f03e83e80",
+          "trace": "db3f21a9c6834ad0",
+          "return_value": 1.0977511111111111,
+          "pickup": {
+            "id": 13886,
+            "source": 7036,
+            "time_ms": 6380841253,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.04000000000000001,
+              0.001,
+              0
+            ],
+            "resource": 4,
+            "mass_ug": [
+              998,
+              799,
+              2,
+              0
+            ]
+          },
+          "introduced_pickup": null,
+          "depot": null
+        },
+        {
+          "direction": 1,
+          "action": 7032,
+          "moved": 13872,
+          "state": "b8e556c60a847731",
+          "trace": "9b107e10163c433b",
+          "return_value": 2.1148355555555556,
+          "pickup": {
+            "id": 13879,
+            "source": 7034,
+            "time_ms": 6380839331,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 13879,
+            "source": 7034,
+            "time_ms": 6380839331,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 2,
+          "action": 7032,
+          "moved": 13872,
+          "state": "d76b2328e9d704d3",
+          "trace": "a9d89c49cadd395d",
+          "return_value": 2.077102222222222,
+          "pickup": {
+            "id": 13893,
+            "source": 7038,
+            "time_ms": 6380843576,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 19,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 13893,
+            "source": 7038,
+            "time_ms": 6380843576,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 19,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 3,
+          "action": 7032,
+          "moved": 13872,
+          "state": "18d7da0d8cb80e12",
+          "trace": "579b6cddad0a5c90",
+          "return_value": 2.1148266666666666,
+          "pickup": {
+            "id": 13879,
+            "source": 7034,
+            "time_ms": 6380839332,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 19,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 13879,
+            "source": 7034,
+            "time_ms": 6380839332,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 19,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        }
+      ],
+      "review": {
+        "time_ms": 6380807250,
+        "source": 7031,
+        "heading": 1,
+        "position_m": [
+          0.020000000000000018,
+          0.001,
+          0
+        ],
+        "legal": 15,
+        "selected": 3,
+        "original": 3,
+        "action": 7032,
+        "move_fact": 13872,
+        "move_committed": true,
+        "cue_seen": true,
+        "cue_direction": 3,
+        "food": [
+          1,
+          1,
+          0,
+          1
+        ],
+        "controller": "native",
+        "sensed": [
+          [
+            19,
+            3
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            4,
+            0
+          ]
+        ],
+        "edge_inputs": [
+          [
+            1024,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1024,
+            0,
+            0,
+            0,
+            0,
+            512
+          ],
+          [
+            0,
+            0,
+            1024,
+            1024,
+            0,
+            1024
+          ],
+          [
+            1024,
+            0,
+            0,
+            0,
+            0,
+            512
+          ]
+        ],
+        "scores": [
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "introduced_sources": [
+        {
+          "id": 19,
+          "event": 13862,
+          "time_ms": 6380806248,
+          "position_m": [
+            0.020000000000000018,
+            0,
+            0.01
+          ],
+          "mass_ug": [
+            600,
+            300,
+            12,
+            0
+          ]
+        },
+        {
+          "id": 20,
+          "event": 13863,
+          "time_ms": 6380806248,
+          "position_m": [
+            0.020000000000000018,
+            0,
+            -0.01
+          ],
+          "mass_ug": [
+            600,
+            300,
+            12,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 54,
+      "condition": "paired-cue",
+      "status": "COMPLETED",
+      "branches": [
+        {
+          "direction": 0,
+          "action": 7248,
+          "moved": 16565,
+          "state": "901eb4559f74d43",
+          "trace": "fc2351319f9f3a9f",
+          "return_value": 2.0785422222222225,
+          "pickup": {
+            "id": 16586,
+            "source": 7254,
+            "time_ms": 3928677950,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              -0.01999999999999999
+            ],
+            "resource": 22,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 16586,
+            "source": 7254,
+            "time_ms": 3928677950,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              -0.01999999999999999
+            ],
+            "resource": 22,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 1,
+          "action": 7248,
+          "moved": 16565,
+          "state": "aef49a0e491a689d",
+          "trace": "5afdc3dcfe098b7",
+          "return_value": 2.1148266666666666,
+          "pickup": {
+            "id": 16572,
+            "source": 7250,
+            "time_ms": 3928673868,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              -0.01999999999999999
+            ],
+            "resource": 22,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 16572,
+            "source": 7250,
+            "time_ms": 3928673868,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              -0.01999999999999999
+            ],
+            "resource": 22,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 2,
+          "action": 7248,
+          "moved": 16565,
+          "state": "10d632cfecd597d",
+          "trace": "b799529b5f2d1051",
+          "return_value": 2.076391111111111,
+          "pickup": {
+            "id": 16586,
+            "source": 7254,
+            "time_ms": 3928678192,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              -0.01999999999999999
+            ],
+            "resource": 22,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 16586,
+            "source": 7254,
+            "time_ms": 3928678192,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              -0.01999999999999999
+            ],
+            "resource": 22,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 3,
+          "action": 7248,
+          "moved": 16565,
+          "state": "1a510754ac878fff",
+          "trace": "b0e6f7e5a2b27449",
+          "return_value": 2.077831111111111,
+          "pickup": {
+            "id": 16586,
+            "source": 7254,
+            "time_ms": 3928678030,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              -0.01999999999999999
+            ],
+            "resource": 22,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 16586,
+            "source": 7254,
+            "time_ms": 3928678030,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              -0.01999999999999999
+            ],
+            "resource": 22,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        }
+      ],
+      "review": {
+        "time_ms": 3928641786,
+        "source": 7247,
+        "heading": 1,
+        "position_m": [
+          0.020000000000000018,
+          0.001,
+          -0.009999999999999981
+        ],
+        "legal": 15,
+        "selected": 1,
+        "original": 1,
+        "action": 7248,
+        "move_fact": 16565,
+        "move_committed": true,
+        "cue_seen": true,
+        "cue_direction": 1,
+        "food": [
+          0,
+          1,
+          0,
+          0
+        ],
+        "controller": "native",
+        "sensed": [
+          [
+            22,
+            1
+          ]
+        ],
+        "edge_inputs": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1024,
+            0,
+            0,
+            0,
+            0,
+            512
+          ],
+          [
+            0,
+            0,
+            1024,
+            1024,
+            0,
+            1024
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            512
+          ]
+        ],
+        "scores": [
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "introduced_sources": [
+        {
+          "id": 22,
+          "event": 16555,
+          "time_ms": 3928640784,
+          "position_m": [
+            0.020000000000000018,
+            0,
+            -0.019999999999999983
+          ],
+          "mass_ug": [
+            600,
+            300,
+            12,
+            0
+          ]
+        },
+        {
+          "id": 23,
+          "event": 16556,
+          "time_ms": 3928640784,
+          "position_m": [
+            -0.12,
+            0,
+            0.12
+          ],
+          "mass_ug": [
+            600,
+            300,
+            12,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 54,
+      "condition": "paired-mirror",
+      "status": "COMPLETED",
+      "branches": [
+        {
+          "direction": 0,
+          "action": 7248,
+          "moved": 16565,
+          "state": "3b323b8b7150d2d0",
+          "trace": "92a28088ab75cb9d",
+          "return_value": 2.078551111111111,
+          "pickup": {
+            "id": 16586,
+            "source": 7254,
+            "time_ms": 3928677949,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0
+            ],
+            "resource": 22,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 16586,
+            "source": 7254,
+            "time_ms": 3928677949,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0
+            ],
+            "resource": 22,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 1,
+          "action": 7248,
+          "moved": 16565,
+          "state": "a8bbef8755091334",
+          "trace": "279b57148fc1c155",
+          "return_value": 2.0778222222222222,
+          "pickup": {
+            "id": 16586,
+            "source": 7254,
+            "time_ms": 3928678031,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0
+            ],
+            "resource": 22,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 16586,
+            "source": 7254,
+            "time_ms": 3928678031,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0
+            ],
+            "resource": 22,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 2,
+          "action": 7248,
+          "moved": 16565,
+          "state": "f0961e72e0f1dea5",
+          "trace": "c37629d87c3f94b9",
+          "return_value": 2.077111111111111,
+          "pickup": {
+            "id": 16586,
+            "source": 7254,
+            "time_ms": 3928678111,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0
+            ],
+            "resource": 22,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 16586,
+            "source": 7254,
+            "time_ms": 3928678111,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0
+            ],
+            "resource": 22,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 3,
+          "action": 7248,
+          "moved": 16565,
+          "state": "7463822c41979fde",
+          "trace": "273d9d4964b3572c",
+          "return_value": 2.1148355555555556,
+          "pickup": {
+            "id": 16572,
+            "source": 7250,
+            "time_ms": 3928673867,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0
+            ],
+            "resource": 22,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 16572,
+            "source": 7250,
+            "time_ms": 3928673867,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0
+            ],
+            "resource": 22,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        }
+      ],
+      "review": {
+        "time_ms": 3928641786,
+        "source": 7247,
+        "heading": 1,
+        "position_m": [
+          0.020000000000000018,
+          0.001,
+          -0.009999999999999981
+        ],
+        "legal": 15,
+        "selected": 3,
+        "original": 3,
+        "action": 7248,
+        "move_fact": 16565,
+        "move_committed": true,
+        "cue_seen": true,
+        "cue_direction": 3,
+        "food": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "controller": "native",
+        "sensed": [
+          [
+            22,
+            3
+          ]
+        ],
+        "edge_inputs": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            512
+          ],
+          [
+            0,
+            0,
+            1024,
+            1024,
+            0,
+            1024
+          ],
+          [
+            1024,
+            0,
+            0,
+            0,
+            0,
+            512
+          ]
+        ],
+        "scores": [
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "introduced_sources": [
+        {
+          "id": 22,
+          "event": 16555,
+          "time_ms": 3928640784,
+          "position_m": [
+            0.020000000000000018,
+            0,
+            1.9081958235744878e-17
+          ],
+          "mass_ug": [
+            600,
+            300,
+            12,
+            0
+          ]
+        },
+        {
+          "id": 23,
+          "event": 16556,
+          "time_ms": 3928640784,
+          "position_m": [
+            -0.12,
+            0,
+            0.12
+          ],
+          "mass_ug": [
+            600,
+            300,
+            12,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 54,
+      "condition": "competition",
+      "status": "COMPLETED",
+      "branches": [
+        {
+          "direction": 0,
+          "action": 7248,
+          "moved": 16565,
+          "state": "969ebdfce9889551",
+          "trace": "4291eb678bf4896e",
+          "return_value": 2.078551111111111,
+          "pickup": {
+            "id": 16586,
+            "source": 7254,
+            "time_ms": 3928677949,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0
+            ],
+            "resource": 23,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 16586,
+            "source": 7254,
+            "time_ms": 3928677949,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0
+            ],
+            "resource": 23,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 1,
+          "action": 7248,
+          "moved": 16565,
+          "state": "bf82878cb8704129",
+          "trace": "7f98907eb54eb05a",
+          "return_value": 2.1148266666666666,
+          "pickup": {
+            "id": 16572,
+            "source": 7250,
+            "time_ms": 3928673868,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              -0.01999999999999999
+            ],
+            "resource": 22,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 16572,
+            "source": 7250,
+            "time_ms": 3928673868,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              -0.01999999999999999
+            ],
+            "resource": 22,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 2,
+          "action": 7248,
+          "moved": 16565,
+          "state": "5c008817d5b31557",
+          "trace": "3b9097fb6521b9c2",
+          "return_value": 2.077111111111111,
+          "pickup": {
+            "id": 16586,
+            "source": 7254,
+            "time_ms": 3928678111,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0
+            ],
+            "resource": 23,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 16586,
+            "source": 7254,
+            "time_ms": 3928678111,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0
+            ],
+            "resource": 23,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 3,
+          "action": 7248,
+          "moved": 16565,
+          "state": "ec8a616da5c244f",
+          "trace": "3fdd81d8c14a0bca",
+          "return_value": 2.1148355555555556,
+          "pickup": {
+            "id": 16572,
+            "source": 7250,
+            "time_ms": 3928673867,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0
+            ],
+            "resource": 23,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 16572,
+            "source": 7250,
+            "time_ms": 3928673867,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0
+            ],
+            "resource": 23,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        }
+      ],
+      "review": {
+        "time_ms": 3928641786,
+        "source": 7247,
+        "heading": 1,
+        "position_m": [
+          0.020000000000000018,
+          0.001,
+          -0.009999999999999981
+        ],
+        "legal": 15,
+        "selected": 3,
+        "original": 3,
+        "action": 7248,
+        "move_fact": 16565,
+        "move_committed": true,
+        "cue_seen": true,
+        "cue_direction": 1,
+        "food": [
+          0,
+          1,
+          0,
+          1
+        ],
+        "controller": "native",
+        "sensed": [
+          [
+            23,
+            3
+          ],
+          [
+            22,
+            1
+          ]
+        ],
+        "edge_inputs": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1024,
+            0,
+            0,
+            0,
+            0,
+            512
+          ],
+          [
+            0,
+            0,
+            1024,
+            1024,
+            0,
+            1024
+          ],
+          [
+            1024,
+            0,
+            0,
+            0,
+            0,
+            512
+          ]
+        ],
+        "scores": [
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "introduced_sources": [
+        {
+          "id": 22,
+          "event": 16555,
+          "time_ms": 3928640784,
+          "position_m": [
+            0.020000000000000018,
+            0,
+            -0.019999999999999983
+          ],
+          "mass_ug": [
+            600,
+            300,
+            12,
+            0
+          ]
+        },
+        {
+          "id": 23,
+          "event": 16556,
+          "time_ms": 3928640784,
+          "position_m": [
+            0.020000000000000018,
+            0,
+            1.9081958235744878e-17
+          ],
+          "mass_ug": [
+            600,
+            300,
+            12,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 55,
+      "condition": "paired-cue",
+      "status": "COMPLETED",
+      "branches": [
+        {
+          "direction": 0,
+          "action": 7701,
+          "moved": 17517,
+          "state": "f38e988faef0044d",
+          "trace": "e4db993243a137e7",
+          "return_value": 2.0778133333333333,
+          "pickup": {
+            "id": 17538,
+            "source": 7707,
+            "time_ms": 3940496271,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              -0.01999999999999999
+            ],
+            "resource": 24,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 17538,
+            "source": 7707,
+            "time_ms": 3940496271,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              -0.01999999999999999
+            ],
+            "resource": 24,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 1,
+          "action": 7701,
+          "moved": 17517,
+          "state": "f143eacd3814ae23",
+          "trace": "47ed671b79198129",
+          "return_value": 2.077831111111111,
+          "pickup": {
+            "id": 17538,
+            "source": 7707,
+            "time_ms": 3940496269,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              -0.01999999999999999
+            ],
+            "resource": 24,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 17538,
+            "source": 7707,
+            "time_ms": 3940496269,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              -0.01999999999999999
+            ],
+            "resource": 24,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 2,
+          "action": 7701,
+          "moved": 17517,
+          "state": "c35ef96374ca28da",
+          "trace": "3da11d43c9e93a73",
+          "return_value": 2.07712,
+          "pickup": {
+            "id": 17538,
+            "source": 7707,
+            "time_ms": 3940496349,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              -0.01999999999999999
+            ],
+            "resource": 24,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 17538,
+            "source": 7707,
+            "time_ms": 3940496349,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              -0.01999999999999999
+            ],
+            "resource": 24,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 3,
+          "action": 7701,
+          "moved": 17517,
+          "state": "233d23833570a0a3",
+          "trace": "5970c5f48ca38a2e",
+          "return_value": 2.1148266666666666,
+          "pickup": {
+            "id": 17524,
+            "source": 7703,
+            "time_ms": 3940492107,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              -0.01999999999999999
+            ],
+            "resource": 24,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 17524,
+            "source": 7703,
+            "time_ms": 3940492107,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              -0.01999999999999999
+            ],
+            "resource": 24,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        }
+      ],
+      "review": {
+        "time_ms": 3940460025,
+        "source": 7700,
+        "heading": 3,
+        "position_m": [
+          -0.009999999999999981,
+          0.001,
+          -0.009999999999999981
+        ],
+        "legal": 15,
+        "selected": 3,
+        "original": 3,
+        "action": 7701,
+        "move_fact": 17517,
+        "move_committed": true,
+        "cue_seen": true,
+        "cue_direction": 3,
+        "food": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "controller": "native",
+        "sensed": [
+          [
+            24,
+            3
+          ]
+        ],
+        "edge_inputs": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            512
+          ],
+          [
+            0,
+            0,
+            1024,
+            1024,
+            0,
+            1024
+          ],
+          [
+            1024,
+            0,
+            0,
+            0,
+            0,
+            512
+          ]
+        ],
+        "scores": [
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "introduced_sources": [
+        {
+          "id": 24,
+          "event": 17507,
+          "time_ms": 3940458984,
+          "position_m": [
+            -0.009999999999999981,
+            0,
+            -0.019999999999999983
+          ],
+          "mass_ug": [
+            600,
+            300,
+            12,
+            0
+          ]
+        },
+        {
+          "id": 25,
+          "event": 17508,
+          "time_ms": 3940458984,
+          "position_m": [
+            0.12,
+            0,
+            0.12
+          ],
+          "mass_ug": [
+            600,
+            300,
+            12,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 55,
+      "condition": "paired-mirror",
+      "status": "COMPLETED",
+      "branches": [
+        {
+          "direction": 0,
+          "action": 7701,
+          "moved": 17517,
+          "state": "48f30b3b540cd33",
+          "trace": "e0f1d09237002865",
+          "return_value": 2.0785333333333336,
+          "pickup": {
+            "id": 17538,
+            "source": 7707,
+            "time_ms": 3940496190,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              0
+            ],
+            "resource": 24,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 17538,
+            "source": 7707,
+            "time_ms": 3940496190,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              0
+            ],
+            "resource": 24,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 1,
+          "action": 7701,
+          "moved": 17517,
+          "state": "49489b3daa8d0f4f",
+          "trace": "adbbd1042e3ea261",
+          "return_value": 2.1148355555555556,
+          "pickup": {
+            "id": 17524,
+            "source": 7703,
+            "time_ms": 3940492106,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              0
+            ],
+            "resource": 24,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 17524,
+            "source": 7703,
+            "time_ms": 3940492106,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              0
+            ],
+            "resource": 24,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 2,
+          "action": 7701,
+          "moved": 17517,
+          "state": "b8873b60793ca640",
+          "trace": "4e29c837bdc1344a",
+          "return_value": 0.0,
+          "pickup": null,
+          "introduced_pickup": null,
+          "depot": null
+        },
+        {
+          "direction": 3,
+          "action": 7701,
+          "moved": 17517,
+          "state": "689f102bd4a94a2d",
+          "trace": "4eefd18f72407f77",
+          "return_value": 2.0778222222222222,
+          "pickup": {
+            "id": 17538,
+            "source": 7707,
+            "time_ms": 3940496270,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              0
+            ],
+            "resource": 24,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 17538,
+            "source": 7707,
+            "time_ms": 3940496270,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              0
+            ],
+            "resource": 24,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        }
+      ],
+      "review": {
+        "time_ms": 3940460025,
+        "source": 7700,
+        "heading": 3,
+        "position_m": [
+          -0.009999999999999981,
+          0.001,
+          -0.009999999999999981
+        ],
+        "legal": 15,
+        "selected": 1,
+        "original": 1,
+        "action": 7701,
+        "move_fact": 17517,
+        "move_committed": true,
+        "cue_seen": true,
+        "cue_direction": 1,
+        "food": [
+          0,
+          1,
+          0,
+          0
+        ],
+        "controller": "native",
+        "sensed": [
+          [
+            24,
+            1
+          ]
+        ],
+        "edge_inputs": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1024,
+            0,
+            0,
+            0,
+            0,
+            512
+          ],
+          [
+            0,
+            0,
+            1024,
+            1024,
+            0,
+            1024
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            512
+          ]
+        ],
+        "scores": [
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "introduced_sources": [
+        {
+          "id": 24,
+          "event": 17507,
+          "time_ms": 3940458984,
+          "position_m": [
+            -0.009999999999999981,
+            0,
+            1.9081958235744878e-17
+          ],
+          "mass_ug": [
+            600,
+            300,
+            12,
+            0
+          ]
+        },
+        {
+          "id": 25,
+          "event": 17508,
+          "time_ms": 3940458984,
+          "position_m": [
+            0.12,
+            0,
+            0.12
+          ],
+          "mass_ug": [
+            600,
+            300,
+            12,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 55,
+      "condition": "competition",
+      "status": "COMPLETED",
+      "branches": [
+        {
+          "direction": 0,
+          "action": 7701,
+          "moved": 17517,
+          "state": "2ff46243b6380881",
+          "trace": "b99c08f820a7ac15",
+          "return_value": 2.0778222222222222,
+          "pickup": {
+            "id": 17538,
+            "source": 7707,
+            "time_ms": 3940496270,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              0
+            ],
+            "resource": 25,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 17538,
+            "source": 7707,
+            "time_ms": 3940496270,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              0
+            ],
+            "resource": 25,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 1,
+          "action": 7701,
+          "moved": 17517,
+          "state": "c3c8d0661cb0fd28",
+          "trace": "df84a658bb976fa3",
+          "return_value": 2.1148355555555556,
+          "pickup": {
+            "id": 17524,
+            "source": 7703,
+            "time_ms": 3940492106,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              0
+            ],
+            "resource": 25,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 17524,
+            "source": 7703,
+            "time_ms": 3940492106,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              0
+            ],
+            "resource": 25,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 2,
+          "action": 7701,
+          "moved": 17517,
+          "state": "d93e200ef6064320",
+          "trace": "d9c85514f6f37e8f",
+          "return_value": 2.07712,
+          "pickup": {
+            "id": 17538,
+            "source": 7707,
+            "time_ms": 3940496349,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              -0.01999999999999999
+            ],
+            "resource": 24,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 17538,
+            "source": 7707,
+            "time_ms": 3940496349,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              -0.01999999999999999
+            ],
+            "resource": 24,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        },
+        {
+          "direction": 3,
+          "action": 7701,
+          "moved": 17517,
+          "state": "f1c5dacdbfa4d883",
+          "trace": "fccd7c2b958661af",
+          "return_value": 2.1148266666666666,
+          "pickup": {
+            "id": 17524,
+            "source": 7703,
+            "time_ms": 3940492107,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              -0.01999999999999999
+            ],
+            "resource": 24,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "introduced_pickup": {
+            "id": 17524,
+            "source": 7703,
+            "time_ms": 3940492107,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              -0.01999999999999999
+            ],
+            "resource": 24,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "depot": null
+        }
+      ],
+      "review": {
+        "time_ms": 3940460025,
+        "source": 7700,
+        "heading": 3,
+        "position_m": [
+          -0.009999999999999981,
+          0.001,
+          -0.009999999999999981
+        ],
+        "legal": 15,
+        "selected": 1,
+        "original": 1,
+        "action": 7701,
+        "move_fact": 17517,
+        "move_committed": true,
+        "cue_seen": true,
+        "cue_direction": 3,
+        "food": [
+          0,
+          1,
+          0,
+          1
+        ],
+        "controller": "native",
+        "sensed": [
+          [
+            25,
+            1
+          ],
+          [
+            24,
+            3
+          ]
+        ],
+        "edge_inputs": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1024,
+            0,
+            0,
+            0,
+            0,
+            512
+          ],
+          [
+            0,
+            0,
+            1024,
+            1024,
+            0,
+            1024
+          ],
+          [
+            1024,
+            0,
+            0,
+            0,
+            0,
+            512
+          ]
+        ],
+        "scores": [
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "introduced_sources": [
+        {
+          "id": 24,
+          "event": 17507,
+          "time_ms": 3940458984,
+          "position_m": [
+            -0.009999999999999981,
+            0,
+            -0.019999999999999983
+          ],
+          "mass_ug": [
+            600,
+            300,
+            12,
+            0
+          ]
+        },
+        {
+          "id": 25,
+          "event": 17508,
+          "time_ms": 3940458984,
+          "position_m": [
+            -0.009999999999999981,
+            0,
+            1.9081958235744878e-17
+          ],
+          "mass_ug": [
+            600,
+            300,
+            12,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 56,
+      "condition": "paired-cue",
+      "status": "ERROR",
+      "branches": [],
+      "detail": "opposite lateral site lacks physical clearance"
+    },
+    {
+      "seed": 56,
+      "condition": "paired-mirror",
+      "status": "ERROR",
+      "branches": [],
+      "detail": "opposite lateral site lacks physical clearance"
+    },
+    {
+      "seed": 56,
+      "condition": "competition",
+      "status": "ERROR",
+      "branches": [],
+      "detail": "opposite lateral site lacks physical clearance"
+    },
+    {
+      "seed": 57,
+      "condition": "paired-cue",
+      "status": "NOT_ENROLLED",
+      "branches": []
+    },
+    {
+      "seed": 57,
+      "condition": "paired-mirror",
+      "status": "NOT_ENROLLED",
+      "branches": []
+    },
+    {
+      "seed": 57,
+      "condition": "competition",
+      "status": "NOT_ENROLLED",
+      "branches": []
+    },
+    {
+      "seed": 58,
+      "condition": "paired-cue",
+      "status": "NOT_ENROLLED",
+      "branches": []
+    },
+    {
+      "seed": 58,
+      "condition": "paired-mirror",
+      "status": "NOT_ENROLLED",
+      "branches": []
+    },
+    {
+      "seed": 58,
+      "condition": "competition",
+      "status": "NOT_ENROLLED",
+      "branches": []
+    }
+  ],
+  "comparisons": 71,
+  "model_seed": 157061,
+  "core_sha256": "0597a7ef83772a28c73574f08d2ecb78e02c8cd4cfb8fc87db96dfbc28a457c0",
+  "worker_sha256": "79e001f2c8dea16491cc250afd93612ad8f610abb7f7e374dc0c136676290cd1",
+  "checkpoints": {
+    "initial": {
+      "update": 0,
+      "sha256": "39f9c7cf58406e9398cabefe60d4056b8ccec79383ce6b4cf6de7af9fc7d7114",
+      "loss": 0.6690755748912326
+    },
+    "midpoint": {
+      "update": 128,
+      "sha256": "fafcd126063b5fd5aba898268c400a538dec8aae5dde71a5c0c2a5907e1a0268",
+      "loss": 0.09205439756496887
+    },
+    "final": {
+      "update": 256,
+      "sha256": "98695092d9fe56f8f8ff931b489a346c1c5e4c02df2b39b69598dcaffcb501da",
+      "loss": 0.023290668013933074
+    }
+  }
+}
