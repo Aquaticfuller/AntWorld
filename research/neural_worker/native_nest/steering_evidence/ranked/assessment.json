@@ -1,0 +1,1002 @@
+{
+  "phase": "HELD_OUT",
+  "enrollment": [
+    {
+      "seed": 31,
+      "layout": "east",
+      "founding_command": "NEW_NATIVE_STEERING 70368744177726 31 east open nursery-wick",
+      "world": "00000000-0000-028d-0000-40000000003e",
+      "physics": 157,
+      "initial_frame_sha256": "bce0342f2796efe239fd7039e32583cc7641bb99e2e90e84a8ea6d83921bc06d",
+      "queen_id": "2",
+      "worker_id": "7",
+      "birth": {
+        "id": "168",
+        "time_ms": 340402104,
+        "kind": "AntBorn",
+        "actor": "7",
+        "related": "2",
+        "source": "128",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.00075
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "14314",
+        "time_ms": 3917362104,
+        "kind": "StageChanged",
+        "actor": "7",
+        "related": null,
+        "source": "6489",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.00075
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 14314,
+      "cut_time_ms": 3917362104,
+      "cut_frame_sha256": "eac56d73e1f83e812bad98caa59b4338b07eb6111a0c67f3c5a7919bb9731a34",
+      "snapshot_bytes": 350207,
+      "snapshot_sha256": "f3c429acd542a218fa2d699b6625420d4644c72dcf73bbd93b3664057887c7e5",
+      "status": "ENROLLED",
+      "begin_ms": 3922204166,
+      "end_of_shared_leg_ms": 3922206167,
+      "worker": 7,
+      "shared_leg_action": 6609,
+      "native_leg_m": [
+        -0.02,
+        0.001,
+        0
+      ],
+      "steering_sha256": "3ac90d7ba1b420a2e1afdc7b184f254dee2fefcc0fb6d8ca625d762f4099d773",
+      "steering_bytes": 64736
+    },
+    {
+      "seed": 32,
+      "layout": "north",
+      "founding_command": "NEW_NATIVE_STEERING 70368744177729 32 north open nursery-wick",
+      "world": "00000000-0000-028d-0000-400000000041",
+      "physics": 157,
+      "initial_frame_sha256": "0d56640168b7f7153babb85129ec5c9f09f2748a50a1f76230d3afb81b12c208",
+      "queen_id": "2",
+      "worker_id": "7",
+      "birth": {
+        "id": "176",
+        "time_ms": 361781640,
+        "kind": "AntBorn",
+        "actor": "7",
+        "related": "2",
+        "source": "140",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.00075
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "17709",
+        "time_ms": 5934581640,
+        "kind": "StageChanged",
+        "actor": "7",
+        "related": null,
+        "source": "8905",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.00075
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "2",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 17709,
+      "cut_time_ms": 5934581640,
+      "cut_frame_sha256": "ac597de905d4e574dfe0371777c13751c0e2b4a7943bdbc8af2d3f9ca250cdfa",
+      "snapshot_bytes": 343148,
+      "snapshot_sha256": "a5e32b7e7cbdfb7cea2ee380bf42529574bdfaf2138e7bdf9332dded33a50585",
+      "status": "ENROLLED",
+      "begin_ms": 5940882106,
+      "end_of_shared_leg_ms": 5940884107,
+      "worker": 7,
+      "shared_leg_action": 9041,
+      "native_leg_m": [
+        0,
+        0.001,
+        -0.02
+      ],
+      "steering_sha256": "e5201dc4f313ccf94573ee7c66db21fc5c5558fafda0d2e441d899450a2bf0f1",
+      "steering_bytes": 65994
+    },
+    {
+      "seed": 33,
+      "layout": "east",
+      "founding_command": "NEW_NATIVE_STEERING 70368744177730 33 east open nursery-wick",
+      "world": "00000000-0000-028d-0000-400000000042",
+      "physics": 157,
+      "initial_frame_sha256": "f01ddb67f124559803aefa17ed7d127c9f5dbc4e32adfc13add92252cfa6c0da",
+      "queen_id": "2",
+      "worker_id": "8",
+      "birth": {
+        "id": "236",
+        "time_ms": 357215226,
+        "kind": "AntBorn",
+        "actor": "8",
+        "related": "2",
+        "source": "142",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          0.001875,
+          -0.0045000000000000005,
+          -0.00525
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "13889",
+        "time_ms": 3934175226,
+        "kind": "StageChanged",
+        "actor": "8",
+        "related": null,
+        "source": "6127",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          0.001875,
+          -0.0045000000000000005,
+          -0.00525
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 13889,
+      "cut_time_ms": 3934175226,
+      "cut_frame_sha256": "8fb3f45822ec3b5544d183027b462ce7c29d86a63ad2bea6e41eff85ffd48bed",
+      "snapshot_bytes": 349723,
+      "snapshot_sha256": "3244d70c67067f0690b71be4580dd70a77f1c4314fc843b703bd10c060ebf74a",
+      "status": "ENROLLED",
+      "begin_ms": 3945277187,
+      "end_of_shared_leg_ms": 3945279188,
+      "worker": 8,
+      "shared_leg_action": 6298,
+      "native_leg_m": [
+        0.02,
+        0.001,
+        -0.01
+      ],
+      "steering_sha256": "d9ac8724c8b6aeaaab19cce003d5cff615a10cf7f529b73db9d45b1200406cca",
+      "steering_bytes": 64900
+    },
+    {
+      "seed": 34,
+      "layout": "north",
+      "founding_command": "NEW_NATIVE_STEERING 70368744177733 34 north open nursery-wick",
+      "world": "00000000-0000-028d-0000-400000000045",
+      "physics": 157,
+      "initial_frame_sha256": "126075897cd9f9ecffbe4c511f48d392bc401f3e39f0196118be710956729083",
+      "queen_id": "2",
+      "worker_id": "6",
+      "birth": {
+        "id": "163",
+        "time_ms": 355276800,
+        "kind": "AntBorn",
+        "actor": "6",
+        "related": "2",
+        "source": "3",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "16278",
+        "time_ms": 3932236800,
+        "kind": "StageChanged",
+        "actor": "6",
+        "related": null,
+        "source": "7358",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 16278,
+      "cut_time_ms": 3932236800,
+      "cut_frame_sha256": "52f81aa49221baf34ecafb546db33949c7de2e368785091b00fbc38f0bfd40ae",
+      "snapshot_bytes": 349378,
+      "snapshot_sha256": "058372fc951238293170279ef0634273d32ac777d5a85db2de013b43be9ee3ab",
+      "status": "ENROLLED",
+      "begin_ms": 3938050830,
+      "end_of_shared_leg_ms": 3938052831,
+      "worker": 6,
+      "shared_leg_action": 7485,
+      "native_leg_m": [
+        0,
+        0.001,
+        -0.02
+      ],
+      "steering_sha256": "347a3f3c6b26a82879f7f62c14110d1b6303292dda9e1d3c2b240ab1e3ea4ce2",
+      "steering_bytes": 65947
+    }
+  ],
+  "pairs": [
+    {
+      "seed": 31,
+      "layout": "east",
+      "condition": "cue",
+      "arms": {
+        "native": {
+          "collected_ug": 912,
+          "new_source_ug": 912,
+          "delivered_ug": 300,
+          "alive": true,
+          "first_collection_ms": 3922238249,
+          "state": "3ce960fab894177e",
+          "trace": "a6e00b12b0cc14e6",
+          "response": {
+            "review_ms": 3922206168,
+            "decision_source": 6611,
+            "toward": true,
+            "move_fact": 14669,
+            "mask": 15,
+            "selected": 3,
+            "cue_direction": 3
+          },
+          "completed_cue": true,
+          "first_offered_cue_seen": true,
+          "reviews": 1,
+          "backward_steps": 0,
+          "rejections": 0
+        },
+        "rule": {
+          "collected_ug": 912,
+          "new_source_ug": 912,
+          "delivered_ug": 300,
+          "alive": true,
+          "first_collection_ms": 3922238249,
+          "state": "3ce960fab894177e",
+          "trace": "a6e00b12b0cc14e6",
+          "response": {
+            "review_ms": 3922206168,
+            "decision_source": 6611,
+            "toward": true,
+            "move_fact": 14669,
+            "mask": 15,
+            "selected": 3,
+            "cue_direction": 3
+          },
+          "completed_cue": true,
+          "first_offered_cue_seen": true,
+          "reviews": 1,
+          "backward_steps": 0,
+          "rejections": 0
+        },
+        "initial": {
+          "collected_ug": 0,
+          "new_source_ug": 0,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": -1,
+          "state": "a26f037bbb78d20",
+          "trace": "a984730491713118",
+          "response": {
+            "review_ms": 3922206168,
+            "decision_source": 6611,
+            "toward": false,
+            "move_fact": 14669,
+            "mask": 15,
+            "selected": 1,
+            "cue_direction": 3
+          },
+          "completed_cue": false,
+          "first_offered_cue_seen": true,
+          "reviews": 77,
+          "backward_steps": 3,
+          "rejections": 0
+        },
+        "mlp": {
+          "collected_ug": 0,
+          "new_source_ug": 0,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": -1,
+          "state": "9684c219ea67a186",
+          "trace": "ebbb096ac1d51b1c",
+          "response": {
+            "review_ms": 3922206168,
+            "decision_source": 6611,
+            "toward": false,
+            "move_fact": 14669,
+            "mask": 15,
+            "selected": 1,
+            "cue_direction": 3
+          },
+          "completed_cue": false,
+          "first_offered_cue_seen": true,
+          "reviews": 77,
+          "backward_steps": 0,
+          "rejections": 0
+        }
+      },
+      "status": "COMPLETED"
+    },
+    {
+      "seed": 31,
+      "layout": "east",
+      "condition": "sham",
+      "arms": {
+        "native": {
+          "collected_ug": 0,
+          "new_source_ug": 0,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": -1,
+          "state": "1834572f66f64b38",
+          "trace": "8b3b7ac23d4430dd",
+          "response": null,
+          "completed_cue": false,
+          "first_offered_cue_seen": false,
+          "reviews": 10,
+          "backward_steps": 0,
+          "rejections": 0
+        },
+        "rule": {
+          "collected_ug": 0,
+          "new_source_ug": 0,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": -1,
+          "state": "1834572f66f64b38",
+          "trace": "8b3b7ac23d4430dd",
+          "response": null,
+          "completed_cue": false,
+          "first_offered_cue_seen": false,
+          "reviews": 10,
+          "backward_steps": 0,
+          "rejections": 0
+        },
+        "initial": {
+          "collected_ug": 0,
+          "new_source_ug": 0,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": -1,
+          "state": "1834572f66f64b38",
+          "trace": "8b3b7ac23d4430dd",
+          "response": null,
+          "completed_cue": false,
+          "first_offered_cue_seen": false,
+          "reviews": 10,
+          "backward_steps": 0,
+          "rejections": 0
+        },
+        "mlp": {
+          "collected_ug": 0,
+          "new_source_ug": 0,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": -1,
+          "state": "1834572f66f64b38",
+          "trace": "8b3b7ac23d4430dd",
+          "response": null,
+          "completed_cue": false,
+          "first_offered_cue_seen": false,
+          "reviews": 10,
+          "backward_steps": 0,
+          "rejections": 0
+        }
+      },
+      "status": "COMPLETED"
+    },
+    {
+      "seed": 32,
+      "layout": "north",
+      "condition": "cue",
+      "arms": {
+        "native": {
+          "collected_ug": 912,
+          "new_source_ug": 912,
+          "delivered_ug": 300,
+          "alive": true,
+          "first_collection_ms": 5940916189,
+          "state": "57a37e4bafde6b4c",
+          "trace": "f497cd9aafbe76f9",
+          "response": {
+            "review_ms": 5940884108,
+            "decision_source": 9043,
+            "toward": true,
+            "move_fact": 18107,
+            "mask": 15,
+            "selected": 1,
+            "cue_direction": 1
+          },
+          "completed_cue": true,
+          "first_offered_cue_seen": true,
+          "reviews": 1,
+          "backward_steps": 0,
+          "rejections": 0
+        },
+        "rule": {
+          "collected_ug": 912,
+          "new_source_ug": 912,
+          "delivered_ug": 300,
+          "alive": true,
+          "first_collection_ms": 5940916189,
+          "state": "57a37e4bafde6b4c",
+          "trace": "f497cd9aafbe76f9",
+          "response": {
+            "review_ms": 5940884108,
+            "decision_source": 9043,
+            "toward": true,
+            "move_fact": 18107,
+            "mask": 15,
+            "selected": 1,
+            "cue_direction": 1
+          },
+          "completed_cue": true,
+          "first_offered_cue_seen": true,
+          "reviews": 1,
+          "backward_steps": 0,
+          "rejections": 0
+        },
+        "initial": {
+          "collected_ug": 0,
+          "new_source_ug": 0,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": -1,
+          "state": "f68aab4dca1ea2c3",
+          "trace": "aeaf1275894c2f7f",
+          "response": {
+            "review_ms": 5940884108,
+            "decision_source": 9043,
+            "toward": false,
+            "move_fact": 18107,
+            "mask": 15,
+            "selected": 2,
+            "cue_direction": 1
+          },
+          "completed_cue": false,
+          "first_offered_cue_seen": true,
+          "reviews": 190,
+          "backward_steps": 189,
+          "rejections": 0
+        },
+        "mlp": {
+          "collected_ug": 912,
+          "new_source_ug": 912,
+          "delivered_ug": 300,
+          "alive": true,
+          "first_collection_ms": 5940916189,
+          "state": "57a37e4bafde6b4c",
+          "trace": "f497cd9aafbe76f9",
+          "response": {
+            "review_ms": 5940884108,
+            "decision_source": 9043,
+            "toward": true,
+            "move_fact": 18107,
+            "mask": 15,
+            "selected": 1,
+            "cue_direction": 1
+          },
+          "completed_cue": true,
+          "first_offered_cue_seen": true,
+          "reviews": 1,
+          "backward_steps": 0,
+          "rejections": 0
+        }
+      },
+      "status": "COMPLETED"
+    },
+    {
+      "seed": 32,
+      "layout": "north",
+      "condition": "sham",
+      "arms": {
+        "native": {
+          "collected_ug": 0,
+          "new_source_ug": 0,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": -1,
+          "state": "8010822b90a15da0",
+          "trace": "89b10aa1144ae4dd",
+          "response": null,
+          "completed_cue": false,
+          "first_offered_cue_seen": false,
+          "reviews": 81,
+          "backward_steps": 0,
+          "rejections": 0
+        },
+        "rule": {
+          "collected_ug": 0,
+          "new_source_ug": 0,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": -1,
+          "state": "8010822b90a15da0",
+          "trace": "89b10aa1144ae4dd",
+          "response": null,
+          "completed_cue": false,
+          "first_offered_cue_seen": false,
+          "reviews": 81,
+          "backward_steps": 0,
+          "rejections": 0
+        },
+        "initial": {
+          "collected_ug": 0,
+          "new_source_ug": 0,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": -1,
+          "state": "8010822b90a15da0",
+          "trace": "89b10aa1144ae4dd",
+          "response": null,
+          "completed_cue": false,
+          "first_offered_cue_seen": false,
+          "reviews": 81,
+          "backward_steps": 0,
+          "rejections": 0
+        },
+        "mlp": {
+          "collected_ug": 0,
+          "new_source_ug": 0,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": -1,
+          "state": "8010822b90a15da0",
+          "trace": "89b10aa1144ae4dd",
+          "response": null,
+          "completed_cue": false,
+          "first_offered_cue_seen": false,
+          "reviews": 81,
+          "backward_steps": 0,
+          "rejections": 0
+        }
+      },
+      "status": "COMPLETED"
+    },
+    {
+      "seed": 33,
+      "layout": "east",
+      "condition": "cue",
+      "arms": {
+        "native": {
+          "collected_ug": 612,
+          "new_source_ug": 612,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": 3945311270,
+          "state": "1a1617109e57b8ee",
+          "trace": "dff77cdabf4d6457",
+          "response": {
+            "review_ms": 3945279189,
+            "decision_source": 6300,
+            "toward": true,
+            "move_fact": 14434,
+            "mask": 15,
+            "selected": 3,
+            "cue_direction": 3
+          },
+          "completed_cue": true,
+          "first_offered_cue_seen": true,
+          "reviews": 1,
+          "backward_steps": 0,
+          "rejections": 0
+        },
+        "rule": {
+          "collected_ug": 612,
+          "new_source_ug": 612,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": 3945311270,
+          "state": "1a1617109e57b8ee",
+          "trace": "dff77cdabf4d6457",
+          "response": {
+            "review_ms": 3945279189,
+            "decision_source": 6300,
+            "toward": true,
+            "move_fact": 14434,
+            "mask": 15,
+            "selected": 3,
+            "cue_direction": 3
+          },
+          "completed_cue": true,
+          "first_offered_cue_seen": true,
+          "reviews": 1,
+          "backward_steps": 0,
+          "rejections": 0
+        },
+        "initial": {
+          "collected_ug": 0,
+          "new_source_ug": 0,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": -1,
+          "state": "f13a58341babd89e",
+          "trace": "92121ff85fc0f3ba",
+          "response": {
+            "review_ms": 3945279189,
+            "decision_source": 6300,
+            "toward": false,
+            "move_fact": 14434,
+            "mask": 15,
+            "selected": 1,
+            "cue_direction": 3
+          },
+          "completed_cue": false,
+          "first_offered_cue_seen": true,
+          "reviews": 20,
+          "backward_steps": 0,
+          "rejections": 0
+        },
+        "mlp": {
+          "collected_ug": 0,
+          "new_source_ug": 0,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": -1,
+          "state": "f13a58341babd89e",
+          "trace": "92121ff85fc0f3ba",
+          "response": {
+            "review_ms": 3945279189,
+            "decision_source": 6300,
+            "toward": false,
+            "move_fact": 14434,
+            "mask": 15,
+            "selected": 1,
+            "cue_direction": 3
+          },
+          "completed_cue": false,
+          "first_offered_cue_seen": true,
+          "reviews": 20,
+          "backward_steps": 0,
+          "rejections": 0
+        }
+      },
+      "status": "COMPLETED"
+    },
+    {
+      "seed": 33,
+      "layout": "east",
+      "condition": "sham",
+      "arms": {
+        "native": {
+          "collected_ug": 1000,
+          "new_source_ug": 0,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": 3945315353,
+          "state": "3724daf3f6f8393e",
+          "trace": "851b6f5c3a4c37fa",
+          "response": null,
+          "completed_cue": false,
+          "first_offered_cue_seen": false,
+          "reviews": 3,
+          "backward_steps": 0,
+          "rejections": 0
+        },
+        "rule": {
+          "collected_ug": 1000,
+          "new_source_ug": 0,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": 3945315353,
+          "state": "225d959d9add9e29",
+          "trace": "ba7d51aa41d494fc",
+          "response": null,
+          "completed_cue": false,
+          "first_offered_cue_seen": false,
+          "reviews": 3,
+          "backward_steps": 0,
+          "rejections": 0
+        },
+        "initial": {
+          "collected_ug": 0,
+          "new_source_ug": 0,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": -1,
+          "state": "c74759ae0cc0ae67",
+          "trace": "4c6e506aa97f333b",
+          "response": null,
+          "completed_cue": false,
+          "first_offered_cue_seen": false,
+          "reviews": 79,
+          "backward_steps": 0,
+          "rejections": 0
+        },
+        "mlp": {
+          "collected_ug": 0,
+          "new_source_ug": 0,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": -1,
+          "state": "c74759ae0cc0ae67",
+          "trace": "4c6e506aa97f333b",
+          "response": null,
+          "completed_cue": false,
+          "first_offered_cue_seen": false,
+          "reviews": 79,
+          "backward_steps": 0,
+          "rejections": 0
+        }
+      },
+      "status": "COMPLETED"
+    },
+    {
+      "seed": 34,
+      "layout": "north",
+      "condition": "cue",
+      "arms": {
+        "native": {
+          "collected_ug": 612,
+          "new_source_ug": 612,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": 3938084913,
+          "state": "ddb88df110db8e82",
+          "trace": "1a266611794feae8",
+          "response": {
+            "review_ms": 3938052832,
+            "decision_source": 7487,
+            "toward": true,
+            "move_fact": 16656,
+            "mask": 15,
+            "selected": 1,
+            "cue_direction": 1
+          },
+          "completed_cue": true,
+          "first_offered_cue_seen": true,
+          "reviews": 1,
+          "backward_steps": 0,
+          "rejections": 0
+        },
+        "rule": {
+          "collected_ug": 612,
+          "new_source_ug": 612,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": 3938084913,
+          "state": "ddb88df110db8e82",
+          "trace": "1a266611794feae8",
+          "response": {
+            "review_ms": 3938052832,
+            "decision_source": 7487,
+            "toward": true,
+            "move_fact": 16656,
+            "mask": 15,
+            "selected": 1,
+            "cue_direction": 1
+          },
+          "completed_cue": true,
+          "first_offered_cue_seen": true,
+          "reviews": 1,
+          "backward_steps": 0,
+          "rejections": 0
+        },
+        "initial": {
+          "collected_ug": 0,
+          "new_source_ug": 0,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": -1,
+          "state": "7b76c92abf35b668",
+          "trace": "e0a345663a270e3a",
+          "response": {
+            "review_ms": 3938052832,
+            "decision_source": 7487,
+            "toward": false,
+            "move_fact": 16656,
+            "mask": 15,
+            "selected": 2,
+            "cue_direction": 1
+          },
+          "completed_cue": false,
+          "first_offered_cue_seen": true,
+          "reviews": 190,
+          "backward_steps": 190,
+          "rejections": 0
+        },
+        "mlp": {
+          "collected_ug": 612,
+          "new_source_ug": 612,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": 3938084913,
+          "state": "ddb88df110db8e82",
+          "trace": "1a266611794feae8",
+          "response": {
+            "review_ms": 3938052832,
+            "decision_source": 7487,
+            "toward": true,
+            "move_fact": 16656,
+            "mask": 15,
+            "selected": 1,
+            "cue_direction": 1
+          },
+          "completed_cue": true,
+          "first_offered_cue_seen": true,
+          "reviews": 1,
+          "backward_steps": 0,
+          "rejections": 0
+        }
+      },
+      "status": "COMPLETED"
+    },
+    {
+      "seed": 34,
+      "layout": "north",
+      "condition": "sham",
+      "arms": {
+        "native": {
+          "collected_ug": 0,
+          "new_source_ug": 0,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": -1,
+          "state": "a73144db04d6bd81",
+          "trace": "50cfbbaf98cf1150",
+          "response": null,
+          "completed_cue": false,
+          "first_offered_cue_seen": false,
+          "reviews": 40,
+          "backward_steps": 0,
+          "rejections": 0
+        },
+        "rule": {
+          "collected_ug": 1000,
+          "new_source_ug": 0,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": 3938156006,
+          "state": "45347cd6a34142f4",
+          "trace": "6a50baa66ce6f868",
+          "response": null,
+          "completed_cue": false,
+          "first_offered_cue_seen": false,
+          "reviews": 36,
+          "backward_steps": 0,
+          "rejections": 0
+        },
+        "initial": {
+          "collected_ug": 0,
+          "new_source_ug": 0,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": -1,
+          "state": "d36ee8c43be717d6",
+          "trace": "90c49ab26502eeac",
+          "response": null,
+          "completed_cue": false,
+          "first_offered_cue_seen": false,
+          "reviews": 190,
+          "backward_steps": 78,
+          "rejections": 0
+        },
+        "mlp": {
+          "collected_ug": 0,
+          "new_source_ug": 0,
+          "delivered_ug": 0,
+          "alive": true,
+          "first_collection_ms": -1,
+          "state": "e97fb527346c32be",
+          "trace": "eefc560d75b27e7a",
+          "response": null,
+          "completed_cue": false,
+          "first_offered_cue_seen": false,
+          "reviews": 34,
+          "backward_steps": 0,
+          "rejections": 0
+        }
+      },
+      "status": "COMPLETED"
+    }
+  ],
+  "weight_sha256": {
+    "initial": "3f54d5bf037284b4ae6bc1401c8743ed38730bc337cbbc209f8db57113096c6c",
+    "midpoint": "51245adfb687dbef35c03a93e79a9936c62337544b4c8db75dc89351fdbc763d",
+    "final": "4777a1303d142a3201232e6e07d913f0e4432c09d5a63af284ea235580f45e99"
+  },
+  "worker_sha256": "5bdcedfc46911407227e7663a226103f514b958391a0ba2570e255f355107b87",
+  "core_sha256": "0597a7ef83772a28c73574f08d2ecb78e02c8cd4cfb8fc87db96dfbc28a457c0"
+}

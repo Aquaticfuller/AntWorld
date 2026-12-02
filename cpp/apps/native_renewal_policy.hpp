@@ -25,6 +25,7 @@ public:
 
     // Forced single-candidate decisions do not advance the optional sampling stream.
     [[nodiscard]] NativeWorkerIntent choose(const Features&, std::uint8_t legal, Rng* sampling=nullptr) const;
+    [[nodiscard]] std::array<double,native_worker_intent_count> probabilities(const Features&,std::uint8_t legal) const;
     // One clipped gradient-ascent update from same-policy choice samples.
     void update(std::span<const Experience>, double learning_rate);
     void write(std::ostream&) const;

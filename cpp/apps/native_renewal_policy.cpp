@@ -90,6 +90,10 @@ NativeWorkerIntent Policy::choose(const Features& input,std::uint8_t legal,Rng* 
     return fallback;
 }
 
+std::array<double,native_worker_intent_count> Policy::probabilities(const Features& input,std::uint8_t legal) const {
+    return predict(input,legal).probabilities;
+}
+
 void Policy::update(std::span<const Experience> data,double learning_rate) {
     if (!std::isfinite(learning_rate) || learning_rate<=0.0 || learning_rate>1.0)
         throw std::invalid_argument("invalid native renewal policy learning rate");

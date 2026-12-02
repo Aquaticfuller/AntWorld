@@ -357,7 +357,7 @@ int main(int argc, char** argv) {
         if (steering) {
             const std::string_view placement=argv[6], arm=argv[7];
             require(placement=="cue" || placement=="sham" || placement=="mirror","invalid steering source placement");
-            require(argc==10 ? arm=="mlp" || arm=="sample" || arm=="cue-mlp" :
+            require(argc==10 ? arm=="mlp" || arm=="sample" || arm=="cue-mlp" || arm=="reflect-mlp" :
                 argc==9 ? arm=="probe" && number(argv[8])<4 : arm=="native" || arm=="rule" || arm=="cue-rule",
                 "invalid steering controller");
             std::ifstream weights;

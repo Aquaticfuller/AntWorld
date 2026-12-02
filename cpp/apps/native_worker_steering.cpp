@@ -115,6 +115,29 @@ native_renewal::Features features(const SteeringObservation& observation) {
     return result;
 }
 
+SteeringStep reflected_step(const native_renewal::Policy& policy,const SteeringReview& review) {
+    const auto& local=review.local;
+    constexpr std::array<unsigned,4> mirror{0,3,2,1};
+    SteeringObservation reflected{};
+    for (unsigned i=0;i<mirror.size();++i) {
+        reflected.relative[mirror[i]]=local.relative[i];
+        if (local.allows(static_cast<SteeringStep>(i)))
+            reflected.legal=static_cast<std::uint8_t>(reflected.legal|(1U<<mirror[i]));
+    }
+    const auto direct=policy.probabilities(features(local),local.legal);
+    const auto other=policy.probabilities(features(reflected),reflected.legal);
+    auto best=review.original;
+    auto high=direct[static_cast<unsigned>(best)]+other[mirror[static_cast<unsigned>(best)]];
+    for (unsigned i=0;i<mirror.size();++i) {
+        const auto score=direct[i]+other[mirror[i]];
+        if (score>high && local.allows(static_cast<SteeringStep>(i))) {
+            high=score;
+            best=static_cast<SteeringStep>(i);
+        }
+    }
+    return best;
+}
+
 void position(std::ostream& out, PositionM p) {out << '[' << p.x << ',' << p.y << ',' << p.z << ']';}
 void mass(std::ostream& out, FoodMass m) {out << '[' << m.carbs_ug << ',' << m.protein_ug << ',' << m.water_ug << ',' << m.other_ug << ']';}
 
@@ -267,10 +290,11 @@ void rollout(WorldRuntime& world,AntRef worker,SimTime horizon,std::string_view 
     }
     Rng rng(sample_seed);
     std::vector<Selection> reviews;
-    const bool restricted=arm=="cue-rule" || arm=="cue-mlp";
+    const bool restricted=arm=="cue-rule" || arm=="cue-mlp" || arm=="reflect-mlp";
     const auto fixed_choice=[&](const SteeringReview& review)->SteeringStep {
         if (restricted && std::none_of(review.local.relative.begin(),review.local.relative.end(),
                                       [](const auto& edge) { return edge.food>0; })) return review.original;
+        if (arm=="reflect-mlp") return reflected_step(*model,review);
         if (model) return static_cast<SteeringStep>(model->choose(features(review.local),review.local.legal,
             arm=="sample" ? &rng : nullptr));
         return arm=="rule" || arm=="cue-rule" ? rule(review.local) : review.original;

@@ -1,0 +1,7 @@
+# Left-right inference ablation
+
+The paired-outcome model passed the two right-side reaches in its four-world panel and missed both left-side reaches. Keep the published 2/4 result and all corresponding receipts. The two orientations motivate an inference ablation on the same frozen weights from `d5e1efc8`. The observations do not identify a species bias or show that absence of reflection alone caused the difference.
+
+At each previously scoped directional-food review, evaluate the local MLP both as observed and after swapping all right and left input features and legality bits. Compare the mean scores after mapping the reflected outputs back. Prefer an equally scored native edge when it appears in the best tied set. Reflection is an engineering assumption of this local surface test. It does not reflect the terrain, alter sensing, change physics or choose a route. Test the unmirrored trained model, an initial-weight mirrored model, the fixed same-input Rule, and the Native arm on each same cut. There is no weight refit or model selection from this panel.
+
+Freeze seed 41 east, 42 north, 43 east and 44 north as the new held-out panel before founding them. Preserve the local and distant placements, the 480-second limit and all original scoring and exclusions. Keep no-enrollment and acquisition without depot credit. The engineering gate is the same at least three successful motion-and-local-collection witnesses from four registered worlds. A successful result remains limited to this narrow directional cue test.

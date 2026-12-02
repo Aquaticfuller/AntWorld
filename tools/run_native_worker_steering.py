@@ -20,6 +20,7 @@ from tools.run_native_worker_nest import digest, prepare_cut
 TRAIN = ((1, "east"), (2, "north"), (3, "north"), (11, "east"))
 BLIND = ((21, "east"), (22, "north"), (23, "east"), (24, "north"))
 RANKED_BLIND = ((31, "east"), (32, "north"), (33, "east"), (34, "north"))
+MIRRORED_BLIND = ((41, "east"), (42, "north"), (43, "east"), (44, "north"))
 ARMS = ("native", "rule", "initial", "mlp")
 CONDITIONS = ("cue", "sham")
 HORIZON = 480_000
@@ -226,14 +227,14 @@ def rank(exe, core, folder, output):
                pretty=True)
 
 
-def assess(exe, core, folder, weights, output, *, ranked=False):
+def assess(exe, core, folder, weights, output, *, ranked=False, mirrored=False):
     check = {name: digest(weights / f"{name}.weights") for name in ("initial", "midpoint", "final")}
     frozen = json.loads((weights / "training.json").read_text(encoding="utf-8"))
     midpoint = next(update for update in frozen["updates"] if update["update"] == (RANK_UPDATES if ranked else UPDATES) // 2)
     require(check["final"] == frozen["updates"][-1]["weight_sha256"]
             and check["midpoint"] == midpoint["weight_sha256"]
             and check["initial"] == sha256(run(exe, "steering-policy-init", WEIGHT_SEED)).hexdigest(), "unverified model freeze")
-    panel = RANKED_BLIND if ranked else BLIND
+    panel = MIRRORED_BLIND if mirrored else RANKED_BLIND if ranked else BLIND
     enrollment, cuts = enroll(panel, folder, core, exe)
     pairs, summary = [], []
     for seed, cut in cuts.items():
@@ -241,11 +242,13 @@ def assess(exe, core, folder, weights, output, *, ranked=False):
             report = dict(seed=seed, layout=dict(panel)[seed], condition=condition, arms={})
             rows = {}
             try:
-                for arm in ARMS:
-                    stage = {"initial": "initial", "mlp": "final"}.get(arm)
+                for arm in (*ARMS, "unmirrored") if mirrored else ARMS:
+                    stage = {"initial": "initial", "mlp": "final", "unmirrored": "final"}.get(arm)
                     mode = "mlp" if stage else arm
                     if ranked and mode != "native":
                         mode = "cue-" + mode
+                    if mirrored and arm in ("mlp", "initial"):
+                        mode = "reflect-mlp"
                     row = perform(exe, cut, condition, mode, weights / f"{stage}.weights" if stage else None)
                     check_row(row)
                     require(row["echo_exact"] and (row["invalid_atomic"] or not row["reviews"]) if arm == "native"
@@ -265,15 +268,15 @@ def assess(exe, core, folder, weights, output, *, ranked=False):
             summary.append(report)
             paid = {arm: item["new_source_ug"] for arm, item in report["arms"].items()}
             print(f"holdout {seed} {condition}: {report['status']} cue debits {paid}", file=sys.stderr, flush=True)
-    write_json(output / "assessment.json", dict(phase="HELD_OUT", enrollment=enrollment, pairs=summary, weight_sha256=check,
+    write_json(output / "assessment.json", dict(phase="HELD_OUT", mirrored=mirrored, enrollment=enrollment, pairs=summary, weight_sha256=check,
                worker_sha256=digest(exe), core_sha256=digest(core)), pretty=True)
-    write_json(output / "steering.json", dict(schema="antworld.native-steering.replay.v1", physics=157, ranked=ranked,
+    write_json(output / "steering.json", dict(schema="antworld.native-steering.replay.v1", physics=157, ranked=ranked, mirrored=mirrored,
                enrolled=[{"seed": item["seed"], "layout": item["layout"], "status": item["status"]} for item in enrollment], pairs=pairs))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("fit", "assess", "rank", "rank-assess"))
+    parser.add_argument("phase", choices=("fit", "assess", "rank", "rank-assess", "mirror-assess"))
     parser.add_argument("--core", type=Path, default=core_path())
     parser.add_argument("--worker", type=Path)
     parser.add_argument("--output", type=Path, required=True)
@@ -291,7 +294,8 @@ def main():
         elif args.phase == "rank":
             rank(worker, core, folder, output)
         elif args.weights:
-            assess(worker, core, folder, args.weights.resolve(), output, ranked=args.phase == "rank-assess")
+            assess(worker, core, folder, args.weights.resolve(), output,
+                   ranked=args.phase in ("rank-assess", "mirror-assess"), mirrored=args.phase == "mirror-assess")
         else:
             parser.error("assessment requires the frozen weights directory")
     print(f"{args.phase} completed in {perf_counter() - began:.2f} seconds", file=sys.stderr)
