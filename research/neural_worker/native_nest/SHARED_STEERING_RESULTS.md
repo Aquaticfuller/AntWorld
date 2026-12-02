@@ -54,4 +54,6 @@ python -B -m tools.run_native_shared_steering diagnose --core build/m0-live/antw
 
 The Release build passed 299/299 CTests. The structural check and the three representative placement replays passed with a Debug Clang AddressSanitizer and UndefinedBehaviorSanitizer worker executable. Historical native steering receipts and a fresh prior witness verified. The browser was exercised with both languages, real-clock playback, decision steps, a positive depot payment and a real no-payment example. The trial verifier recomputes score and endpoints from the compact evidence and runs a live native short-step witness on both Release CI runners.
 
+[Baseline Core CI #282](https://github.com/Aquaticfuller/AntWorld/actions/runs/46987150335) retained its Windows Debug and Release failures. Both compiled with MSVC and rejected the old renewal reader's `string_view` iterators at the `std::from_chars` pointer boundary. This branch passes the same byte range as pointers and preserves the format and numerical parse. The historical and new local witness checks passed after rebuilding. The assessment records the exact binaries that generated its original data.
+
 The results are limited to this experimental host harness. No production policy, physiology, pheromone dynamics or checkpoint version was changed.

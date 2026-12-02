@@ -166,8 +166,9 @@ Policy Policy::read(std::istream& in) {
     Policy result;
     for (auto& weight:result.weights_) {
         const auto value=next_line();
-        const auto parsed=std::from_chars(value.begin(),value.end(),weight,std::chars_format::general);
-        if (parsed.ec!=std::errc{} || parsed.ptr!=value.end() || !std::isfinite(weight) || std::abs(weight)>weight_limit)
+        const auto end=value.data()+value.size();
+        const auto parsed=std::from_chars(value.data(),end,weight,std::chars_format::general);
+        if (parsed.ec!=std::errc{} || parsed.ptr!=end || !std::isfinite(weight) || std::abs(weight)>weight_limit)
             throw std::invalid_argument("invalid native renewal policy weight");
     }
     if (in.peek()!=std::char_traits<char>::eof() || in.bad())
