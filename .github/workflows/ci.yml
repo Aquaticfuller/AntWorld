@@ -65,6 +65,8 @@ jobs:
           python -B -m tools.run_native_worker_renewal --core $core --case archived-wick --require-controls
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -B -m tools.verify_native_renewal_view --proof research/neural_worker/native_nest/renewal_continued_east.json --proof research/neural_worker/native_nest/renewal_nursery_east_11_onset.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B -m tools.verify_native_worker_steering --core $core
       - name: Exercise the native live clock, save and restore
         if: matrix.configuration == 'Release'
         shell: pwsh

@@ -1,0 +1,30 @@
+.steer-selectors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,174px),1fr));
+  gap: .65rem;
+  margin-bottom: .85rem;
+}
+.steer-selectors label, .steer-choices label { display: grid; gap: .18rem; min-width: 0; }
+.steer-selectors label > span, .steer-choices label > span { color: var(--muted); font-size: .84rem; }
+.steer-transport { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: .88rem 1.05rem; margin-bottom: 1rem; }
+#steering-time { display: block; width: 100%; min-height: 22px; margin: .56rem 0 .25rem; accent-color: var(--accent); }
+#steering-clock { font-weight: 690; margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#steering-boundary { color: var(--muted); font-size: .86rem; }
+.steer-boards { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,340px),1fr)); gap: 1rem; }
+.steer-panel { overflow: hidden; min-width: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; }
+.steer-panel > header { min-height: 92px; display: flex; align-items: start; justify-content: space-between; padding: .82rem .95rem; gap: .55rem; }
+.steer-panel h2 { margin: 0; font-size: 1.14rem; }
+.steer-action { margin: .25rem 0 0; color: var(--muted); font-size: .84rem; }
+.steer-worker { display: inline-block; white-space: nowrap; border-radius: 6px; padding: .2em .55em; font-size: .82em; color: #284738; background: #dceee0; }
+.steer-panel:nth-child(2) .steer-worker { color: #634721; background: #f6e9d1; }
+.steer-scene { position: relative; background: #152824; }
+.steer-scene canvas { width: 100%; height: clamp(305px,36vw,440px); display: block; }
+.steer-source { position: absolute; pointer-events: none; inset: .75rem auto auto .75rem; padding: .2rem .45rem; color: #e3e9dd; background: #0f201bd9; border-radius: 4px; font-size: .74rem; border: 1px solid #4a685b; }
+.steer-state { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); padding: .8rem .85rem; gap: .54rem; }
+.steer-state span { display: block; color: var(--muted); font-size: .76rem; }
+.steer-state strong { font-size: 1.14rem; font-variant-numeric: tabular-nums; }
+.steer-jumps { display: flex; flex-wrap: wrap; gap: .38rem; padding: 0 .9rem .8rem; }
+.steer-jumps button { min-height: 32px; font-size: .79rem; padding: .3rem .6rem; }
+.steer-below { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: .4rem 1rem; margin: .76rem 0; color: var(--muted); }
+.steer-below p { margin: 0; font-size: .84rem; }
+.steer-choices { display: flex; flex-wrap: wrap; gap: .65rem; padding-top: .52rem; }

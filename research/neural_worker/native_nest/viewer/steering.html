@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>AntWorld · Steering replay</title>
+  <link rel="stylesheet" href="replay.css">
+  <link rel="stylesheet" href="steering.css">
+  <script src="steering.js" type="module"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="AntWorld"><span class="brand-mark" aria-hidden="true"></span>AntWorld</a>
+    <button id="steering-language" type="button" disabled>ZH</button>
+  </header>
+  <main>
+    <section class="heading" aria-labelledby="steering-title">
+      <div>
+        <h1 id="steering-title" data-steering="title">How a worker changes direction</h1>
+        <p data-steering="summary">The worker is already walking when a finite food source is placed. Watch its next decision.</p>
+      </div>
+    </section>
+    <p class="status" id="steering-status" role="status" data-steering="loading">Loading recordings…</p>
+    <div id="steering-workspace" hidden>
+      <div class="steer-selectors">
+        <label><span data-steering="study">Study</span><select id="steering-study"></select></label>
+        <label><span data-steering="nest">Nest</span><select id="steering-seed"></select></label>
+        <label><span data-steering="condition">Change during the walk</span><select id="steering-condition"></select></label>
+        <label><span data-steering="view">Map</span><select id="steering-view"></select></label>
+      </div>
+      <div class="steer-transport">
+        <div class="transport-row">
+          <button id="steering-play" class="primary" type="button" data-steering="play">Play</button>
+          <button id="steering-restart" type="button" data-steering="restart">Watch the first 12 s</button>
+          <button id="steering-cue" type="button" data-steering="cueJump">Jump to the new source</button>
+          <label class="speed"><span data-steering="speed">Speed</span>
+            <select id="steering-speed">
+              <option value="0.5">½×</option><option value="1" selected>1×</option><option value="4">4×</option><option value="20">20×</option>
+            </select></label>
+          <output id="steering-clock" for="steering-time"></output>
+        </div>
+        <input id="steering-time" type="range" min="0" max="1" step="1" value="0" aria-label="Recorded time">
+        <output id="steering-boundary" role="status"></output>
+      </div>
+      <section class="steer-boards" id="steering-boards" aria-label="Paired recordings"></section>
+      <div class="steer-below">
+        <p id="steering-note"></p>
+        <details><summary data-steering="compare">Compare other controllers</summary>
+          <div class="steer-choices">
+            <label><span data-steering="left">Left</span><select id="steering-left"></select></label>
+            <label><span data-steering="right">Right</span><select id="steering-right"></select></label>
+          </div>
+        </details>
+      </div>
+    </div>
+    <footer>
+      <p data-steering="legend">Gold diamond: newly placed food. Dots mark other recorded sources. Solid lines show committed motion. Body turns and translations are drawn only within recorded intervals.</p>
+      <a href="https://github.com/Aquaticfuller/AntWorld/blob/codex/neural-worker-native-steering/research/neural_worker/native_nest/STEERING_RESULTS.md" data-steering="report">Results and experiment boundaries</a>
+    </footer>
+  </main>
+  <template id="steering-panel">
+    <article class="steer-panel">
+      <header><div><h2></h2><p class="steer-action"></p></div><strong class="steer-worker"></strong></header>
+      <div class="steer-scene"><canvas aria-hidden="true"></canvas><span class="steer-source"></span></div>
+      <div class="steer-state">
+        <div><span data-steering="taken">From the new source</span><strong class="steer-picked"></strong></div>
+        <div><span data-steering="depot">Delivered to the nest</span><strong class="steer-depot"></strong></div>
+        <div><span data-steering="depth">Recorded depth</span><strong class="steer-depth"></strong></div>
+      </div>
+      <div class="steer-jumps"></div>
+    </article>
+  </template>
+</body>
+</html>

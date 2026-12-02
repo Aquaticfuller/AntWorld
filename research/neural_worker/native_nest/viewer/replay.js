@@ -34,6 +34,7 @@ const english = {
   positions: "Recorded positions", frame: "Recorded frame", physics: "Physics", seed: "Seed", focus: "Focal worker", selected: "Selected",
   adult: "Adult", larva: "Larva", egg: "Egg", pupa: "Pupa", absent: "Not yet in a recorded frame", samples: "recorded events",
   chineseLanguage: "ZH", omitted: "events omitted from replay",
+  steeringView: "Watch the short-step steering comparison",
 };
 let labels = english;
 let language = "en";
