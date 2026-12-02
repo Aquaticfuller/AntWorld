@@ -1,6 +1,6 @@
 # AntWorld Neural Worker Pilot
 
-The [repeated hydration replay](http://127.0.0.1:8765/renewal/replay.html) compares a randomly initialized worker, intermediate and selected weights, and the fixed Local Rule. It includes a matched route-withholding intervention and the sealed water control. The [protocol](renewal/PROTOCOL.md) and [results](renewal/RESULTS.md) describe the engineering gate and the held-out outcomes.
+The [repeated hydration replay](http://127.0.0.1:8765/renewal/replay.html?study=search&view=learning) compares a randomly initialized worker, intermediate and selected weights, and the fixed Local Rule. It includes a matched route-withholding intervention and the sealed water control. The [first assessment](http://127.0.0.1:8765/renewal/replay.html?view=learning), [protocol](renewal/PROTOCOL.md), and [results](renewal/RESULTS.md) retain the exploratory failure and the held-out outcomes.
 
 The [local task choice replay](http://127.0.0.1:8765/tasks/replay.html) compares decisions between drinking, feeding and sharing in one native world. The [task protocol](tasks/PROTOCOL.md) defines the paired interventions and scored transfers.
 
