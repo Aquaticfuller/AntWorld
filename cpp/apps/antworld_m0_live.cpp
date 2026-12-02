@@ -492,13 +492,19 @@ int main() {
             } else if (command=="NEW_NATIVE_RENEWAL") {
                 const auto id=number(request), seed=number(request);
                 const auto layout=word(request), water=word(request);
+                request >> std::ws;
+                const auto wick=request.eof() ? "laying-wick" : word(request);
                 end(request);
                 using native_worker_scenario::Layout;
                 using native_worker_scenario::WaterAccess;
-                require(id && (layout=="east" || layout=="north") && (water=="open" || water=="barrier"),
+                using native_worker_scenario::WickPlacement;
+                require(id && (layout=="east" || layout=="north") && (water=="open" || water=="barrier") &&
+                    (wick=="laying-wick" || wick=="nursery-wick" || wick=="eclosion-wick"),
                     "Invalid native worker renewal habitat");
+                const auto placement=wick=="eclosion-wick"?WickPlacement::EclosionArea:
+                    wick=="nursery-wick"?WickPlacement::BroodSite:WickPlacement::LayingSite;
                 auto scene=native_worker_scenario::setup(live_case(id,seed),limits,
-                    layout=="east"?Layout::East:Layout::North,water=="open"?WaterAccess::Open:WaterAccess::Barrier);
+                    layout=="east"?Layout::East:Layout::North,water=="open"?WaterAccess::Open:WaterAccess::Barrier,placement);
                 auto frame=scene.world.checkpoint_frame();
                 world.emplace(std::move(scene.world));
                 search.reset();

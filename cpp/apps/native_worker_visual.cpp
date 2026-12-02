@@ -1,0 +1,223 @@
+#include "native_worker_visual.hpp"
+#include "native_worker_renewal.hpp"
+#include "wp6b_fixture.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <iomanip>
+#include <map>
+#include <ostream>
+#include <sstream>
+
+namespace antworld::native_renewal {
+namespace {
+using wp6b::require;
+constexpr std::int64_t frame_ms=900000;
+constexpr std::size_t max_motions=18000, max_events=1800;
+constexpr std::uint64_t fact_batch=100000;
+
+void position(std::ostream& out, PositionM p) { out << '[' << p.x << ',' << p.y << ',' << p.z << ']'; }
+void mass(std::ostream& out, FoodMass m) {
+    out << '[' << m.carbs_ug << ',' << m.protein_ug << ',' << m.water_ug << ',' << m.other_ug << ']';
+}
+
+void frame(std::ostream& out,const WorldRuntime& world,AntRef worker) {
+    constexpr std::array stages{"Egg","Larva","Pupa","Adult","Dead"};
+    constexpr std::array castes{"Worker","Queen","Male"};
+    const auto p=world.query_physiology(worker).value();
+    out << "{\"time_ms\":" << world.summary().now.milliseconds << ",\"worker_water_ug\":" << p.hydration_ug
+        << ",\"worker_crop_water_ug\":" << p.crop.water_ug << ",\"ants\":[";
+    const char* comma="";
+    for (const auto& ant:world.ant_states()) {
+        if (!ant.alive() && ant.id!=worker.id) continue;
+        const AntRef ref{worker.world,ant.id};
+        out << comma << "{\"id\":" << ant.id.value << ",\"stage\":\"" << stages.at(static_cast<std::size_t>(ant.stage))
+            << "\",\"caste\":\"" << castes.at(static_cast<std::size_t>(ant.caste)) << "\",\"position_m\":";
+        position(out,ant.position);
+        if (const auto body=world.query_physiology(ref)) {
+            out << ",\"body_energy_nj\":" << body->body_energy_nj << ",\"hydration_ug\":" << body->hydration_ug
+                << ",\"crop_ug\":";
+            mass(out,body->crop);
+        }
+        if (ant.stage==LifeStage::Adult) if (const auto body=world.query_body(ref)) {
+            out << ",\"forward\":";
+            position(out,body->forward);
+        }
+        out << '}';
+        comma=",";
+    }
+    out << "]}";
+}
+
+void environment(std::ostream& out,const WorldRuntime& world,AntRef worker) {
+    const auto ant=world.query_ant(worker).value();
+    const auto nest=world.query_colony({worker.world,ant.colony}).value().nest_position;
+    const auto g=world.geometry_snapshot().config;
+    const auto step=g.quantum_m;
+    const auto grid=[step](double value,double origin) {
+        return origin+static_cast<double>(std::llround((value-origin)/step))*step;
+    };
+    const auto center=PositionM{grid(nest.x,g.origin_m.x),grid(nest.y,g.origin_m.y),grid(nest.z,g.origin_m.z)};
+    const auto height=center.y;
+    const auto extent=static_cast<int>(std::clamp(std::ceil(.012/step),8.,80.));
+    out << "\"geometry\":{\"quantum_m\":" << step << ",\"slice_y_m\":" << height << ",\"voids\":[";
+    const char* comma="";
+    // Merge adjacent void cells across each row of the exact, local plan slice.
+    for (int z=-extent;z<extent;++z) {
+        const auto edge=center.z+z*step;
+        for (int x=-extent;x<extent;) {
+            const auto open=[&](int column) {
+                return world.query_material({center.x+column*step,height,edge})==Material::Void;
+            };
+            if (!open(x)) { ++x; continue; }
+            const auto start=x++;
+            while (x<extent && open(x)) ++x;
+            out << comma << "{\"min_m\":";
+            position(out,{center.x+start*step,height,edge});
+            out << ",\"max_m\":";
+            position(out,{center.x+x*step,height+step,edge+step});
+            out << '}'; comma=",";
+        }
+    }
+    out << "]},\"resources\":[";
+    comma="";
+    for (const auto& source:world.food_sources()) {
+        const bool water=source.initial.water_ug==source.initial.total_ug();
+        const auto kind=water ? (source.position.y<0 ? "wick" : "water") : "food";
+        out << comma << "{\"id\":" << source.id.value << ",\"kind\":\"" << kind << "\",\"position_m\":";
+        position(out,source.position);
+        out << ",\"initial_water_ug\":" << source.initial.water_ug << '}'; comma=",";
+    }
+    out << ']';
+}
+
+const char* event_kind(const WorldEvent& f,bool larva) {
+    switch (f.kind) {
+    case FactKind::WorkerWaterIngested: return "WorkerWaterIngested";
+    case FactKind::CargoIngested: return "CargoIngested";
+    case FactKind::FoodCollected: return "FoodCollected";
+    case FactKind::FoodDelivered: return "FoodDelivered";
+    case FactKind::PhysiologyUpdated: case FactKind::FoundingBoundaryUptake:
+        return f.transferred.water_ug ? "WaterAbsorbed" : nullptr;
+    case FactKind::NutritionTransferred: case FactKind::FoundingRation:
+        return larva ? "BroodFed" : "NutritionTransferred";
+    case FactKind::AntDied: return "AntDied";
+    case FactKind::ActionRejected: return "ActionRejected";
+    default: return nullptr;
+    }
+}
+
+void arm(std::ostream& out,WorldRuntime&& world,AntRef worker,SimTime end,bool is_rule,std::int64_t sample_ms) {
+    NativeWorkerSession session(std::move(world),worker,NativeWorkerMode::Renewal);
+    std::ostringstream events,motions;
+    events << std::setprecision(17); motions << std::setprecision(17);
+    const auto begin=session.world().summary();
+    auto cursor=EventId{begin.committed_events};
+    auto trim=cursor;
+    std::map<EntityId,LifeStage> stages;
+    auto from=session.world().query_ant(worker).value().position;
+    for (const auto& ant:session.world().ant_states()) stages.emplace(ant.id,ant.stage);
+    std::size_t event_count=0,motion_count=0,omitted_events=0,omitted_motions=0;
+    out << "{\"label\":\"" << (is_rule ? "Rule" : "Native") << "\",\"frames\":[";
+    frame(out,session.world(),worker);
+    auto now=begin.now;
+    while (now<end) {
+        const auto next=SimTime{now.milliseconds+std::min(frame_ms,end.milliseconds-now.milliseconds)};
+        while (auto request=session.next(next))
+            session.respond(is_rule ? rule_action(*request) : request->native_rule);
+        const auto payments=session.take_water_payments();
+        std::size_t next_payment=0;
+        const auto tip=session.world().summary();
+        while (cursor.value<tip.committed_events) {
+            const auto facts=session.world().events_after(cursor,512);
+            require(!facts.empty(),"missing visual facts");
+            for (const auto& fact:facts) {
+                require(fact.id.value==cursor.value+1,"visual fact cursor gap");
+                cursor=fact.id;
+                if (fact.kind==FactKind::StageChanged || fact.kind==FactKind::AntBorn || fact.kind==FactKind::AntDied)
+                    stages[fact.actor]=fact.kind==FactKind::AntDied ? LifeStage::Dead : fact.stage;
+                if (fact.actor==worker.id && fact.kind==FactKind::Moved) {
+                    const auto duration=static_cast<std::int64_t>(fact.random_value>>32);
+                    const auto turn=static_cast<std::int64_t>(fact.random_value&UINT64_C(0xffff));
+                    if (motion_count<max_motions) {
+                        if (motion_count++) motions << ',';
+                        motions << "{\"actor\":" << worker.id.value << ",\"start_ms\":"
+                            << std::max(begin.now.milliseconds,fact.time.milliseconds-duration+turn)
+                            << ",\"end_ms\":" << fact.time.milliseconds << ",\"from_m\":";
+                        // A segment crossing the input cut or lacking a clock is an exact endpoint only.
+                        position(motions,duration>turn && fact.time.milliseconds-duration>=begin.now.milliseconds ? from : fact.position);
+                        motions << ",\"to_m\":"; position(motions,fact.position);
+                        motions << ",\"fact_id\":" << fact.id.value << '}';
+                    } else ++omitted_motions;
+                    from=fact.position;
+                }
+                const auto related=related_individual(fact);
+                if (fact.actor!=worker.id && related!=worker.id) continue;
+                const NativeWorkerWaterReading* prepayment=nullptr;
+                if (fact.actor==worker.id && fact.resource.value && fact.transferred.water_ug &&
+                    (fact.kind==FactKind::WorkerWaterIngested || fact.kind==FactKind::CargoIngested)) {
+                    require(next_payment<payments.size(),"visual intake is missing its prepayment reading");
+                    const auto& pay=payments[next_payment++];
+                    require(pay.source==fact.source && pay.resource==fact.resource &&
+                        pay.dose_ug==fact.transferred.water_ug && pay.before.time==fact.time,
+                        "visual intake differs from its prepayment reading");
+                    prepayment=&pay.before;
+                }
+                const auto target=stages.find(related);
+                const auto type=event_kind(fact,target!=stages.end() && target->second==LifeStage::Larva);
+                if (!type) continue;
+                if (event_count>=max_events) { ++omitted_events; continue; }
+                if (event_count++) events << ',';
+                events << "{\"time_ms\":" << fact.time.milliseconds << ",\"id\":" << fact.id.value
+                    << ",\"kind\":\"" << type << "\",\"actor\":" << fact.actor.value << ",\"related\":" << related.value
+                    << ",\"source\":" << fact.source.value << ",\"resource\":" << fact.resource.value
+                    << ",\"dose_ug\":" << fact.transferred.total_ug() << ",\"mass_ug\":";
+                mass(events,fact.transferred);
+                events << ",\"position_m\":"; position(events,fact.position);
+                if (fact.kind==FactKind::AntDied) events << ",\"death_cause\":" << fact.payload;
+                if (prepayment) events << ",\"own_deficit_ug\":" << prepayment->own_deficit_ug
+                    << ",\"prepayment_body_water_ug\":" << prepayment->body_water_ug;
+                events << '}';
+            }
+        }
+        require(next_payment==payments.size(),"visual replay has unmatched prepayment readings");
+        if (next==end || (next.milliseconds-begin.now.milliseconds)%sample_ms==0) {
+            out << ',';
+            frame(out,session.world(),worker);
+        }
+        if (cursor.value-trim.value>=fact_batch) { session.trim_history(2048); trim=cursor; }
+        now=tip.now;
+    }
+    wp6b::check_ledgers(session.world());
+    const auto tip=session.world().snapshot();
+    out << "],\"events\":[" << events.str() << "],\"motions\":[" << motions.str()
+        << "],\"omitted_events\":" << omitted_events << ",\"omitted_motions\":" << omitted_motions
+        << ",\"ledgers_checked\":true,\"state\":\"" << hex64(tip.state_hash)
+        << "\",\"trace\":\"" << hex64(tip.trace_hash) << "\"}";
+}
+}
+
+void export_visual(std::span<const std::uint8_t> bytes,AntRef worker,SimTime span,std::ostream& out) {
+    const auto open=[&] {
+        RuntimeLimits limits; limits.committed_events=1000000;
+        WorldRuntime world(worker.world,0,{},limits); world.restore_snapshot(bytes);
+        require(world.summary().world==worker.world,"visual input world differs");
+        return world;
+    };
+    auto world=open();
+    const auto begin=world.summary().now;
+    require(span.milliseconds>0 && span.milliseconds<=6*86400000 &&
+        begin.milliseconds<=INT64_MAX-span.milliseconds,"visual duration exceeds capture budget");
+    const auto end=SimTime{begin.milliseconds+span.milliseconds};
+    const auto sample_ms=span.milliseconds>4*86400000 ? 2*frame_ms : frame_ms;
+    out << std::setprecision(17) << "{\"schema\":\"antworld.native-renewal.replay.v1\",\"world\":\"" << worker.world.str()
+        << "\",\"physics\":157,\"worker\":" << worker.id.value << ",\"begin_ms\":" << begin.milliseconds
+        << ",\"end_ms\":" << end.milliseconds << ",\"frame_interval_ms\":" << sample_ms << ',';
+    environment(out,world,worker);
+    out << ",\"arms\":{\"native\":";
+    arm(out,std::move(world),worker,end,false,sample_ms);
+    out << ",\"rule\":";
+    arm(out,open(),worker,end,true,sample_ms);
+    out << "}}\n";
+}
+}

@@ -71,27 +71,39 @@ def integrity(case, window=PANEL_WINDOW_MS):
 def linked_decisions(arm):
     choices = {row["scheduled"]: row for row in arm.get("nutrition_choice_examples", [])}
 
+    def owner(witness):
+        return witness.get("choice_scheduled") or witness.get("scheduled")
+
     def chosen(witness, action):
-        choice = choices.get(witness.get("scheduled"))
+        choice = choices.get(owner(witness))
         return (choice is not None and choice["selected"] == action and choice["legal"].bit_count() > 1
                 and choice["legal"] & (1 << action) and choice["time_ms"] <= witness["time_ms"])
 
     drinks = [receipt for receipt in arm.get("recovery_examples", []) if chosen(receipt, DRINK)]
     feeds = [receipt for receipt in arm.get("brood_examples", []) if chosen(receipt, BROOD_CARE)]
     return {identity for drink in drinks for feed in feeds if drink["reconciled_ms"] < feed["time_ms"]
-            for identity in (drink["scheduled"], feed["scheduled"])}
+            for identity in (owner(drink), owner(feed))}
 
 
 def joint_rewind(result):
-    rewind = result.get("paired_rewind") or {}
-    first, alternate = rewind.get("native_intent"), rewind.get("alternate_intent")
+    joint = result.get("joint_rewind")
+    rewind = joint or result.get("paired_rewind") or {}
+    first_key, second_key = ("first", "second") if joint else ("native", "alternate")
+    first = rewind.get("first_intent" if joint else "native_intent")
+    alternate = rewind.get("second_intent" if joint else "alternate_intent")
     joint_mask = (1 << DRINK) | (1 << BROOD_CARE)
     if {first, alternate} != {BROOD_CARE, DRINK} or (rewind.get("legal", 0) & joint_mask) != joint_mask:
         return None
-    hydrate, feed = (rewind["native"], rewind["alternate"]) if first == DRINK else (rewind["alternate"], rewind["native"])
-    if (positive_int(hydrate.get("recoveries")) and hydrate.get("recovery_examples")
-            and positive_int(feed.get("paid_brood")) and feed.get("brood_examples")):
-        return rewind["scheduled"]
+    hydrate, feed = (rewind[first_key], rewind[second_key]) if first == DRINK else (rewind[second_key], rewind[first_key])
+    decision = rewind["scheduled"]
+
+    def paid_by_forced_choice(witnesses):
+        return any((row.get("choice_scheduled") or row.get("scheduled")) == decision
+                   and rewind["time_ms"] <= row["time_ms"] <= rewind["end_ms"] for row in witnesses)
+
+    if (positive_int(hydrate.get("recoveries")) and paid_by_forced_choice(hydrate.get("recovery_examples", []))
+            and positive_int(feed.get("paid_brood")) and paid_by_forced_choice(feed.get("brood_examples", []))):
+        return decision
     return None
 
 

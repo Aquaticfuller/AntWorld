@@ -77,7 +77,7 @@ add_executable(antworld_worker_task apps/antworld_worker_task.cpp apps/worker_ta
 target_link_libraries(antworld_worker_task PRIVATE antworld_core)
 antworld_checks(antworld_worker_task)
 add_executable(antworld_native_worker apps/antworld_native_worker.cpp apps/native_worker_study.cpp apps/native_worker_renewal.cpp)
-target_sources(antworld_native_worker PRIVATE apps/native_renewal_policy.cpp)
+target_sources(antworld_native_worker PRIVATE apps/native_renewal_policy.cpp apps/native_worker_visual.cpp)
 target_link_libraries(antworld_native_worker PRIVATE antworld_core)
 antworld_checks(antworld_native_worker)
 if(BUILD_TESTING)

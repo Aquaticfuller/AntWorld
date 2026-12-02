@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-TRANSLATION_VALUES = {"op0/locales/zh-CN.json"}
+TRANSLATION_VALUES = {"op0/locales/zh-CN.json", "research/neural_worker/native_nest/viewer/zh-CN.json"}
 
 def untranslated(text):
     return any(0x3400 <= ord(c) <= 0x9FFF or 0xF900 <= ord(c) <= 0xFAFF

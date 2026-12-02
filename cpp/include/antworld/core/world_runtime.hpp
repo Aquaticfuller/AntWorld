@@ -324,7 +324,8 @@ public:
 private:
     void resolve_care_wakes(Transaction&, const std::vector<ScheduledEvent>&);
     [[nodiscard]] bool local_care_available(AntRef) const;
-    void start_autonomous_care(Transaction&, AntRef, ScheduledId, EntityId hatch_target = {});
+    void start_autonomous_care(Transaction&, AntRef, ScheduledId, EntityId hatch_target = {}, EntityId feed_target = {});
+    void schedule_care_bout(Transaction&, CareState, const AntState&, ScheduledId);
     void collect_care_neighbors(AntRef, double radius, std::vector<AntRef>&) const;
     [[nodiscard]] bool clear_care_segment(PositionM from, PositionM to, std::int32_t half) const;
     void execute_care_action(Transaction&, const ScheduledEvent&);

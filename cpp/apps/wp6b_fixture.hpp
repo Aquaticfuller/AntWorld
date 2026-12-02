@@ -56,6 +56,7 @@ struct Case {
     // Opt-in environmental inputs for the native worker renewal study.
     std::vector<Cell> habitat_surface_barriers{};
     bool habitat_compact_bands{};
+    std::optional<PositionM> habitat_wick_position{};
 };
 
 inline RuntimeLimits assay_limits(const Case& c) {
@@ -219,9 +220,10 @@ inline wp5::Scene setup(const Case& c, const RuntimeLimits& limits = s6_3_1_fixt
     }
     if (c.care) w.set_autonomy(scene.queen);
     if (c.ecological && c.ecological->water_sip_ug) {
-        const auto water=c.nursery_wick ? brood : sealed ? PositionM{laying_site.x-.001,laying_site.y,laying_site.z}
+        const auto usual_water=c.nursery_wick ? brood : sealed ? PositionM{laying_site.x-.001,laying_site.y,laying_site.z}
             : habitat ? PositionM{brood.x,brood.y,brood.z+.001}
             : c.blocked_water ? PositionM{c.cohort_assay?-.003:.002,nest.y,0} : nest;
+        const auto water=c.habitat_wick_position.value_or(usual_water);
         require(w.spatially_clear(brood,water)!=c.blocked_water && w.query_material(water)==Material::Void,
                 "wrong water contact treatment");
         w.seed_food(water, {0,0,c.habitat_wick_ug,0});

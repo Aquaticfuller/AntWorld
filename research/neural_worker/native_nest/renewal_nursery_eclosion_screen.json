@@ -1,0 +1,656 @@
+{
+  "schema": "antworld.native-worker-renewal.eclosion-screen.v1",
+  "evaluation": "DEVELOPMENT_CUT_SCREEN_ONLY",
+  "wall_limit_s": 40,
+  "wall_s": 2.90011,
+  "core_sha256": "c8cbea56a614217ec0660c6a99a2090488cc034adeeadf5a55e1e8404c2ace4f",
+  "cases": [
+    {
+      "seed": 5,
+      "layout": "east",
+      "command": "NEW_NATIVE_RENEWAL 35184372154409 5 east open nursery-wick",
+      "status": "ECLOSION",
+      "world": "00000000-0000-028d-0000-200000010029",
+      "founder": "2",
+      "own_thirst_threshold_ug": 24,
+      "last_time_ms": 3944270131,
+      "eclosion": {
+        "id": "11995",
+        "time_ms": 3944270131,
+        "kind": "StageChanged",
+        "actor": "7",
+        "related": null,
+        "source": "5667",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.00075
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "birth": {
+        "id": "191",
+        "time_ms": 367310131,
+        "kind": "AntBorn",
+        "actor": "7",
+        "related": "2",
+        "source": "141",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.00075
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "held_water_ug": 167,
+      "position_m": [
+        -0.004625,
+        -0.0045000000000000005,
+        0.00075
+      ],
+      "larvae": [
+        {
+          "id": "19",
+          "position_m": [
+            0.001375,
+            -0.0045000000000000005,
+            -0.0049375
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 6,
+      "layout": "north",
+      "command": "NEW_NATIVE_RENEWAL 35184372154421 6 north open nursery-wick",
+      "status": "ECLOSION",
+      "world": "00000000-0000-028d-0000-200000010035",
+      "founder": "2",
+      "own_thirst_threshold_ug": 24,
+      "last_time_ms": 3960625779,
+      "eclosion": {
+        "id": "15088",
+        "time_ms": 3960625779,
+        "kind": "StageChanged",
+        "actor": "11",
+        "related": null,
+        "source": "6913",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.0053750000000000004,
+          -0.0045000000000000005,
+          -0.00075
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "3",
+        "evidence": "COMMITTED_FACT"
+      },
+      "birth": {
+        "id": "249",
+        "time_ms": 383665779,
+        "kind": "AntBorn",
+        "actor": "11",
+        "related": "2",
+        "source": "166",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.0053750000000000004,
+          -0.0045000000000000005,
+          -0.00075
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "held_water_ug": 207,
+      "position_m": [
+        -0.0053750000000000004,
+        -0.0045000000000000005,
+        -0.00075
+      ],
+      "larvae": [
+        {
+          "id": "23",
+          "position_m": [
+            0.0044375000000000005,
+            -0.0045000000000000005,
+            -6.25e-05
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 7,
+      "layout": "east",
+      "command": "NEW_NATIVE_RENEWAL 35184372154425 7 east open nursery-wick",
+      "status": "ECLOSION",
+      "world": "00000000-0000-028d-0000-200000010039",
+      "founder": "2",
+      "own_thirst_threshold_ug": 24,
+      "last_time_ms": 4388782750,
+      "eclosion": {
+        "id": "12495",
+        "time_ms": 4388782750,
+        "kind": "StageChanged",
+        "actor": "9",
+        "related": null,
+        "source": "5668",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          0.001875,
+          -0.0045000000000000005,
+          -0.00525
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "2",
+        "evidence": "COMMITTED_FACT"
+      },
+      "birth": {
+        "id": "262",
+        "time_ms": 371182750,
+        "kind": "AntBorn",
+        "actor": "9",
+        "related": "2",
+        "source": "149",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          0.001875,
+          -0.0045000000000000005,
+          -0.00525
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "held_water_ug": 412,
+      "position_m": [
+        0.001875,
+        -0.0045000000000000005,
+        -0.00525
+      ],
+      "larvae": [
+        {
+          "id": "15",
+          "position_m": [
+            -0.006125,
+            -0.0045000000000000005,
+            0.0011875
+          ]
+        },
+        {
+          "id": "16",
+          "position_m": [
+            -0.0053750000000000004,
+            -0.0045000000000000005,
+            -0.0
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 8,
+      "layout": "north",
+      "command": "NEW_NATIVE_RENEWAL 35184372154437 8 north open nursery-wick",
+      "status": "ECLOSION",
+      "world": "00000000-0000-028d-0000-200000010045",
+      "founder": "2",
+      "own_thirst_threshold_ug": 24,
+      "last_time_ms": 4336595668,
+      "eclosion": {
+        "id": "12409",
+        "time_ms": 4336595668,
+        "kind": "StageChanged",
+        "actor": "9",
+        "related": null,
+        "source": "5679",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          0.001875,
+          -0.0045000000000000005,
+          -0.00525
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "2",
+        "evidence": "COMMITTED_FACT"
+      },
+      "birth": {
+        "id": "250",
+        "time_ms": 362195668,
+        "kind": "AntBorn",
+        "actor": "9",
+        "related": "2",
+        "source": "147",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          0.001875,
+          -0.0045000000000000005,
+          -0.00525
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "held_water_ug": 274,
+      "position_m": [
+        0.001875,
+        -0.0045000000000000005,
+        -0.00525
+      ],
+      "larvae": [
+        {
+          "id": "17",
+          "position_m": [
+            -0.0053750000000000004,
+            -0.0045000000000000005,
+            -6.25e-05
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 9,
+      "layout": "east",
+      "command": "NEW_NATIVE_RENEWAL 35184372154441 9 east open nursery-wick",
+      "status": "ECLOSION",
+      "world": "00000000-0000-028d-0000-200000010049",
+      "founder": "2",
+      "own_thirst_threshold_ug": 24,
+      "last_time_ms": 3918027506,
+      "eclosion": {
+        "id": "11856",
+        "time_ms": 3918027506,
+        "kind": "StageChanged",
+        "actor": "7",
+        "related": null,
+        "source": "5055",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.00075
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "birth": {
+        "id": "170",
+        "time_ms": 341067506,
+        "kind": "AntBorn",
+        "actor": "7",
+        "related": "2",
+        "source": "132",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.00075
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "held_water_ug": 427,
+      "position_m": [
+        -0.004625,
+        -0.0045000000000000005,
+        0.00075
+      ],
+      "larvae": [
+        {
+          "id": "12",
+          "position_m": [
+            0.0010625,
+            -0.0045000000000000005,
+            -0.005875
+          ]
+        },
+        {
+          "id": "13",
+          "position_m": [
+            0.0025625,
+            -0.0045000000000000005,
+            -0.006125
+          ]
+        },
+        {
+          "id": "14",
+          "position_m": [
+            0.00075,
+            -0.0045000000000000005,
+            -0.0075
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 10,
+      "layout": "north",
+      "command": "NEW_NATIVE_RENEWAL 35184372154453 10 north open nursery-wick",
+      "status": "ECLOSION",
+      "world": "00000000-0000-028d-0000-200000010055",
+      "founder": "2",
+      "own_thirst_threshold_ug": 24,
+      "last_time_ms": 3930508800,
+      "eclosion": {
+        "id": "16339",
+        "time_ms": 3930508800,
+        "kind": "StageChanged",
+        "actor": "6",
+        "related": null,
+        "source": "7206",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "birth": {
+        "id": "163",
+        "time_ms": 353548800,
+        "kind": "AntBorn",
+        "actor": "6",
+        "related": "2",
+        "source": "3",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "held_water_ug": 207,
+      "position_m": [
+        -0.004625,
+        -0.0045000000000000005,
+        0.0
+      ],
+      "larvae": []
+    },
+    {
+      "seed": 11,
+      "layout": "east",
+      "command": "NEW_NATIVE_RENEWAL 35184372154457 11 east open nursery-wick",
+      "status": "ECLOSION",
+      "world": "00000000-0000-028d-0000-200000010059",
+      "founder": "2",
+      "own_thirst_threshold_ug": 24,
+      "last_time_ms": 3959168520,
+      "eclosion": {
+        "id": "11837",
+        "time_ms": 3959168520,
+        "kind": "StageChanged",
+        "actor": "10",
+        "related": null,
+        "source": "5451",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          0.001875,
+          -0.0045000000000000005,
+          -0.00525
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "3",
+        "evidence": "COMMITTED_FACT"
+      },
+      "birth": {
+        "id": "285",
+        "time_ms": 382208520,
+        "kind": "AntBorn",
+        "actor": "10",
+        "related": "2",
+        "source": "161",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          0.001875,
+          -0.0045000000000000005,
+          -0.00525
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "held_water_ug": 87,
+      "position_m": [
+        0.001875,
+        -0.0045000000000000005,
+        -0.00525
+      ],
+      "larvae": [
+        {
+          "id": "16",
+          "position_m": [
+            0.0008125000000000001,
+            -0.0045000000000000005,
+            -0.0058125
+          ]
+        },
+        {
+          "id": "17",
+          "position_m": [
+            0.0015625,
+            -0.0045000000000000005,
+            -0.00675
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 12,
+      "layout": "north",
+      "command": "NEW_NATIVE_RENEWAL 35184372154469 12 north open nursery-wick",
+      "status": "ECLOSION",
+      "world": "00000000-0000-028d-0000-200000010065",
+      "founder": "2",
+      "own_thirst_threshold_ug": 24,
+      "last_time_ms": 4353614329,
+      "eclosion": {
+        "id": "14179",
+        "time_ms": 4353614329,
+        "kind": "StageChanged",
+        "actor": "8",
+        "related": null,
+        "source": "6346",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          0.001875,
+          -0.0045000000000000005,
+          -0.00525
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "2",
+        "evidence": "COMMITTED_FACT"
+      },
+      "birth": {
+        "id": "245",
+        "time_ms": 379214329,
+        "kind": "AntBorn",
+        "actor": "8",
+        "related": "2",
+        "source": "150",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          0.001875,
+          -0.0045000000000000005,
+          -0.00525
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "held_water_ug": 134,
+      "position_m": [
+        0.001875,
+        -0.0045000000000000005,
+        -0.00525
+      ],
+      "larvae": [
+        {
+          "id": "17",
+          "position_m": [
+            0.0023125,
+            -0.0045000000000000005,
+            -0.006
+          ]
+        }
+      ]
+    }
+  ]
+}

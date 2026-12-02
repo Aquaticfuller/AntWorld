@@ -1353,7 +1353,7 @@ bool WorldRuntime::local_care_available(AntRef ref) const {
               within_contact(a.position,b.position,s.config)));
     });
 }
-void WorldRuntime::start_autonomous_care(Transaction& tx,AntRef ref,ScheduledId source,EntityId hatch_target) {
+void WorldRuntime::start_autonomous_care(Transaction& tx,AntRef ref,ScheduledId source,EntityId hatch_target,EntityId feed_target) {
     auto& s=*state_;
     const auto a=*query_ant(ref);
     CareState care;
@@ -1368,10 +1368,19 @@ void WorldRuntime::start_autonomous_care(Transaction& tx,AntRef ref,ScheduledId 
     care.enabled=true;
     care.returning=a.position!=care.familiar_shelter && (!worker_motor(s) || !motile_caste(s,a.caste));
     if (anatomical_nest(s)) care.search_remaining=s.care_profile->motion->search_steps;
-    tx.care.set(a.id,care);
-    schedule_care(tx,a.id,after(s.m.now,1),hatch_target);
+    if (!feed_target.value) {
+        tx.care.set(a.id,care);
+        schedule_care(tx,a.id,after(s.m.now,1),hatch_target);
+    }
     WorldEvent f; f.kind=FactKind::CareProgramChanged; f.actor=a.id; f.colony=a.colony;
     f.stage=a.stage; f.position=a.position; f.payload=1; tx.fact(f);
+    if (feed_target.value) {
+        care.act=CareAct::FeedBrood;
+        care.target=feed_target;
+        care.destination=a.position;
+        care.retrieval={};
+        schedule_care_bout(tx,care,a,source);
+    }
 }
 void WorldRuntime::notify_local_hatch(Transaction& tx, const AntState& larva, ScheduledId source) {
     auto& s=*state_;
@@ -1750,12 +1759,16 @@ void WorldRuntime::resolve_care_wakes(Transaction& tx, const std::vector<Schedul
             }
             continue;
         }
-        ScheduledEvent e; e.actor=wake.actor; e.kind=ScheduledEvent::Kind::CareBegin; e.issued_at=s.m.now;
-        e.key={after(s.m.now,1),Phase::Resolution,0,0,0};
-        c.pending=tx.insert(e); c.bout=c.pending; tx.care.set(wake.actor,c);
-        auto p=s.physiology.at(wake.actor); p.behavior_event=c.pending; tx.physiology.set(wake.actor,p);
-        observe(tx,wake.actor,wake.id,{ObservationPhase::Selected,c.act,c.target,c.bout,s.m.now,false,c.destination});
+        schedule_care_bout(tx,c,a,wake.id);
     }
+}
+void WorldRuntime::schedule_care_bout(Transaction& tx,CareState c,const AntState& actor,ScheduledId source) {
+    auto& s=*state_;
+    ScheduledEvent e; e.actor=actor.id; e.kind=ScheduledEvent::Kind::CareBegin; e.issued_at=s.m.now;
+    e.key={after(s.m.now,1),Phase::Resolution,0,0,0};
+    c.pending=tx.insert(e); c.bout=c.pending; tx.care.set(actor.id,c);
+    auto p=s.physiology.at(actor.id); p.behavior_event=c.pending; tx.physiology.set(actor.id,p);
+    observe(tx,actor.id,source,{ObservationPhase::Selected,c.act,c.target,c.bout,s.m.now,false,c.destination});
 }
 void WorldRuntime::execute_care_action(Transaction& tx, const ScheduledEvent& event) {
     auto& s=*state_; auto c=s.care.at(event.actor); auto a=*query_ant({s.world,event.actor});

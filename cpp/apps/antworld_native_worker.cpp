@@ -1,6 +1,7 @@
 #include "antworld/core/native_worker.hpp"
 #include "native_worker_study.hpp"
 #include "native_worker_renewal.hpp"
+#include "native_worker_visual.hpp"
 #include "native_renewal_policy.hpp"
 #include "wp6b_fixture.hpp"
 
@@ -316,11 +317,12 @@ int main(int argc, char** argv) {
         const bool coupled=argc==6 && std::string_view(argv[5])=="coupled";
         const bool capacity=argc==6 && std::string_view(argv[5])=="capacity";
         const bool renewal=argc==6 && std::string_view(argv[5])=="renewal";
-        require(model || argc==5 || (argc==6 && (std::string_view(argv[5])=="qualify" || coupled || capacity || renewal)),
-            "usage: antworld_native_worker COMPACT_SNAPSHOT WORLD_ID WORKER_ID HORIZON_MS [qualify|coupled|renewal|renewal-policy WEIGHTS SEED]; "
+        const bool visual=argc==6 && std::string_view(argv[5])=="renewal-view";
+        require(model || argc==5 || (argc==6 && (std::string_view(argv[5])=="qualify" || coupled || capacity || renewal || visual)),
+            "usage: antworld_native_worker COMPACT_SNAPSHOT WORLD_ID WORKER_ID HORIZON_MS [qualify|coupled|renewal|renewal-view|renewal-policy WEIGHTS SEED]; "
             "use ABSOLUTE_CUT_MS capacity for the one-hour capacity assay");
         const auto horizon=number(argv[4]);
-        const auto limit=capacity ? INT64_MAX : (model || renewal) ? native_renewal::horizon_limit_ms :
+        const auto limit=capacity ? INT64_MAX : (model || renewal || visual) ? native_renewal::horizon_limit_ms :
             coupled ? native_study::max_span_ms : max_qualification_horizon;
         require(horizon && horizon<=static_cast<std::uint64_t>(limit),
             "invalid qualification horizon");
@@ -337,7 +339,11 @@ int main(int argc, char** argv) {
             return 0;
         }
         if (renewal) {
-            native_renewal::evaluate(input.bytes,input.worker,{static_cast<std::int64_t>(horizon)},std::cout);
+            native_renewal::evaluate(input.bytes,input.worker,{static_cast<std::int64_t>(horizon)},std::cout,&std::cerr);
+            return 0;
+        }
+        if (visual) {
+            native_renewal::export_visual(input.bytes,input.worker,{static_cast<std::int64_t>(horizon)},std::cout);
             return 0;
         }
         if (!coupled) return qualify(input,static_cast<std::int64_t>(horizon));

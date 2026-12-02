@@ -33,6 +33,26 @@ FOCUSED = {
 TRIAL_LIMIT_S = 600
 
 
+def verified_progress(data, receipt):
+    best = None
+    for line in (data or b"").splitlines():
+        if not line.startswith(b'{"contract":"native-worker-renewal-progress-v1"'):
+            continue
+        try:
+            row = json.loads(line)
+        except (UnicodeDecodeError, ValueError):
+            continue
+        begin = receipt["cut_time_ms"]
+        end = begin + receipt["horizon_ms"]
+        if (row.get("world") == receipt["world"] and str(row.get("worker")) == receipt["worker_id"]
+                and row.get("begin_ms") == begin and row.get("end_ms") == end
+                and type(row.get("reached_ms")) is int and begin < row["reached_ms"] <= end
+                and row.get("echo_exact") is True and row.get("ledgers_checked") is True
+                and (best is None or row["reached_ms"] >= best["reached_ms"])):
+            best = row
+    return best
+
+
 def run_case(name, scenario, span, core_binary, worker_binary, scratch, warmup=0):
     began = perf_counter()
     deadline = began + TRIAL_LIMIT_S
@@ -72,9 +92,12 @@ def run_case(name, scenario, span, core_binary, worker_binary, scratch, warmup=0
                 debit = {arm: result[arm]["world_water_debits_ug"].get(source, 0) for arm in ("native", "rule")}
                 receipt["barrier_source_debits_ug"] = debit
                 receipt["barrier_no_debit"] = all(not value for value in debit.values())
-    except subprocess.TimeoutExpired:
+    except subprocess.TimeoutExpired as error:
         receipt.update(status="BUDGET_CENSORED", reason="PAIRED_REPLAY_LIMIT",
                        detail="Paired replay exceeded its wall-clock limit before the verified endpoint")
+        progress = verified_progress(error.stderr, receipt)
+        if progress is not None:
+            receipt["verified_prefix"] = progress
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         receipt.update(status="ERROR", detail=str(error))
     finally:

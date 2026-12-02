@@ -340,6 +340,7 @@ void WorldRuntime::resolve_autonomy_wakes(
     std::uint8_t meal_steps{};
     bool queen_meal{}, drink{}, worker_meal{};
     EntityId solicitation;
+    EntityId provision_target;
   };
   std::vector<Choice> choices(0);
   choices.reserve(wakes.size());
@@ -1318,9 +1319,18 @@ void WorldRuntime::resolve_autonomy_wakes(
         }
       }
     }
-    if (renewal_policy && !native_local_plan && choice.behavior==IndividualBehavior::Rest && !choice.care &&
-        !choice.contact_target.value && (!choice.resting_site || choice.transit==CareAct::NestReposition))
-      native_local_plan=NativeWorkerIntent::Rest;
+    if (renewal_policy && !native_local_plan && !choice.contact_target.value && !choice.recruited) {
+      // Classify the ordinary result before offering alternatives. In
+      // particular the weighted care choice also owns a legal native plan.
+      if (choice.care) native_local_plan=NativeWorkerIntent::BroodCare;
+      else if (!choice.resting_site && choice.behavior==IndividualBehavior::Forage)
+        native_local_plan=NativeWorkerIntent::Forage;
+      else if (!choice.resting_site && choice.behavior==IndividualBehavior::Excavate)
+        native_local_plan=NativeWorkerIntent::Excavate;
+      else if (choice.behavior==IndividualBehavior::Rest &&
+               (!choice.resting_site || choice.transit==CareAct::NestReposition))
+        native_local_plan=NativeWorkerIntent::Rest;
+    }
     const bool provision_review=expanded_policy && (stationary || returned) && can_switch &&
         !(renewal_policy ? needs_immediate_upkeep : urgent) && free_for_traffic && !giving_way && !retreat && !intake_yield &&
         !choice.recruited && !choice.solicitation.value &&
@@ -1398,6 +1408,7 @@ void WorldRuntime::resolve_autonomy_wakes(
           // The neighbor index is centered on the body. The local cue starts
           // at the mouth, so broaden lookup only and keep the exact range below.
           const auto index_range=range+portable_care_distance(ant.position,mouth);
+          EntityId contact_target;
           for (const auto target:query_neighborhood(ref,index_range).ants) {
             const auto larva=*query_ant(target);
             if (larva.stage!=LifeStage::Larva || larva.colony!=ant.colony || s.care_locks.contains(larva.id) ||
@@ -1415,16 +1426,23 @@ void WorldRuntime::resolve_autonomy_wakes(
             if (meal_in_reach(ant,larva)) {
               ++local.contact_brood;
               ++local.reachable_brood;
-            } else if (mouth_approach(ant,larva.position,larva.stage)!=ant.position) {
-              // The first locally checked approach leg is available. A route
-              // beyond it can change and remains owned by the care motor.
+              if (!contact_target.value || larva.id<contact_target) contact_target=larva.id;
+            } else if (within_distance(ant.position,larva.position,range,true) &&
+                       spatially_clear(ant.position,larva.position) &&
+                       mouth_approach(ant,larva.position,larva.stage)!=ant.position) {
+              // The native care motor also checks its body-centered range
+              // during approach. Mouth visibility alone cannot admit an approach.
               ++local.reachable_brood;
             }
           }
-          if (local.reachable_brood && native!=NativeWorkerIntent::BroodCare && local_care_available(ref)) {
+          const bool pays_bout=contact_target.value && !founding_resupply_shortfall(s.founding->profile,p,
+              s.founding_reserves.at(ant.id),false,s.care_profile->bout_duration).total_ug();
+          if (local.reachable_brood && native!=NativeWorkerIntent::BroodCare &&
+              (pays_bout || local_care_available(ref))) {
             auto& plan=offer(NativeWorkerIntent::BroodCare);
             plan.care=true;
             plan.behavior=IndividualBehavior::Nurse;
+            if (pays_bout) plan.provision_target=contact_target;
           }
           if (local.contact_brood && local.allows(NativeWorkerIntent::BroodCare))
             local.contact_ready=static_cast<std::uint8_t>(local.contact_ready | intent_bit(NativeWorkerIntent::BroodCare));
@@ -1516,7 +1534,7 @@ void WorldRuntime::resolve_autonomy_wakes(
       }
     }
     if (choice.care)
-      start_autonomous_care(tx,{s.world,id},choice.event.id);
+      start_autonomous_care(tx,{s.world,id},choice.event.id,{},choice.provision_target);
     else if (choice.resting_site)
       start_resting_move(tx,s.ants.get(s.ants.index.at(id)),*choice.resting_site,choice.event.id,choice.transit,
                          choice.contact_target,choice.meal_steps);

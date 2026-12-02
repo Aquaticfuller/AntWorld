@@ -10,6 +10,12 @@ The [hydration and provisioning follow-up](native_nest/COUPLED_RESULTS.md) expan
 
 The [native renewal results](native_nest/RENEWAL_RESULTS.md) test recurrent own thirst and paid brood care in naturally founded single nests. The [renewal protocol](native_nest/RENEWAL_PROTOCOL.md) defines what counts as a recovery, a nutrient payment and a trainable decision.
 
+## Watch the native nest comparison
+
+On Windows, open [`tools/start_native_renewal_view.cmd`](../../tools/start_native_renewal_view.cmd) from the repository. It opens the [local replay viewer](http://127.0.0.1:8767/) with three small, bundled C++ Core recordings. The viewer also works at [the native nest viewer path](http://127.0.0.1:8766/native_nest/viewer/) when the broader Neural Worker file server is already running there. No Core process is required for this playback.
+
+Choose [Hydration and care](http://127.0.0.1:8767/?case=cycle) to jump from the first recovery's uptake to the meal and then the second recovery's uptake. The other cases isolate larval feeding and repeated water recovery. Both panels share a clock. Click an ant to follow it, select a movement event to replay its recorded segment at 1×, or toggle the complete map to locate a surface source. Chinese and English are available in the page header. The view uses historical facts and state cuts from the C++ Core. The [continuation results](native_nest/RENEWAL_CONTINUATION_RESULTS.md) provide the exact inputs, limitations and comparison.
+
 ## Watch the same world under two policies
 
 From the repository root with Python 3.11 or later, start the local read-only file server:

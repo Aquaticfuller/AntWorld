@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>AntWorld · Nest Replay</title>
+  <link rel="stylesheet" href="replay.css">
+  <script src="replay.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="AntWorld"><span class="brand-mark" aria-hidden="true"></span>AntWorld</a>
+    <div class="header-actions">
+      <label class="button file-button" id="file-label" for="trace" data-text="open">Open recording</label>
+      <input id="trace" type="file" accept="application/json,.json" class="visually-hidden">
+      <button id="lang" class="language" type="button" lang="en" aria-label="Switch to English">EN</button>
+    </div>
+  </header>
+  <main>
+    <section class="heading" aria-labelledby="page-title">
+      <div>
+        <h1 id="page-title" data-text="title">Nest replay</h1>
+        <p data-text="subtitle">Follow hydration, larval feeding and recorded movement on a shared clock.</p>
+      </div>
+      <div class="case-control">
+        <label for="scenario" data-text="recording">Recording</label>
+        <select id="scenario" disabled></select>
+      </div>
+    </section>
+
+    <div id="status" role="status" class="status" data-text="loading">Loading recordings…</div>
+    <section id="workspace" hidden aria-label="AntWorld replay">
+      <div class="case-bar">
+        <p id="case-details" class="case-details"></p>
+        <div class="map-controls">
+          <fieldset class="view-switch">
+            <legend class="visually-hidden" data-text="projection">View</legend>
+            <label><input name="projection" type="radio" value="section"><span data-text="section">Section</span></label>
+            <label><input name="projection" type="radio" value="plan" checked><span data-text="plan">Top</span></label>
+          </fieldset>
+          <fieldset class="view-switch">
+            <legend class="visually-hidden" data-text="scale">Scale</legend>
+            <label><input name="scale" type="radio" value="focus" checked><span data-text="focusView">Follow ant</span></label>
+            <label><input name="scale" type="radio" value="full"><span data-text="fullView">Full map</span></label>
+          </fieldset>
+        </div>
+      </div>
+
+      <div id="arms" class="arms"></div>
+      <div class="legend" aria-label="Map legend">
+        <span><i class="dot worker"></i><span data-text="worker">Worker</span></span>
+        <span><i class="dot queen"></i><span data-text="queen">Queen</span></span>
+        <span><i class="dot brood"></i><span data-text="brood">Brood</span></span>
+        <span><i class="dot dead"></i><span data-text="dead">Dead</span></span>
+        <span><i class="dot water"></i><span data-text="water">Water source</span></span>
+        <span><i class="dot food"></i><span data-text="food">Nutrient source</span></span>
+      </div>
+
+      <section class="transport" aria-label="Replay time controls">
+        <div class="transport-row">
+          <button class="primary" id="play" type="button">Play</button>
+          <button id="previous" type="button" data-text="previous">Previous event</button>
+          <button id="next" type="button" data-text="next">Next event</button>
+          <button id="play-move" type="button" data-text="playMove" hidden>Play recorded move</button>
+          <label class="speed"><span data-text="speed">Speed</span><select id="speed">
+            <option value="1">1×</option><option value="30">30×</option><option value="600" selected>600×</option><option value="3600">3600×</option>
+          </select></label>
+          <output id="clock" for="time"></output>
+        </div>
+        <div class="scrubber">
+          <input id="time" type="range" min="0" max="1" value="0" step="1" aria-label="Simulation time">
+          <div id="ticks" aria-hidden="true"></div>
+        </div>
+        <div class="range-labels"><span data-text="begin">Recording starts</span><span id="span"></span></div>
+        <div id="highlights" class="highlights" hidden>
+          <span data-text="highlight">Jump to</span>
+          <button id="jump-feed" type="button" data-text="firstFeed" hidden>First larval meal</button>
+          <button id="jump-wick" type="button" data-text="firstWick" hidden>First wick payment</button>
+          <button id="jump-uptake" type="button" data-text="firstUptake" hidden>First body uptake</button>
+          <button id="jump-cycle-first" type="button" data-text="cycleFirst" hidden>First recovery</button>
+          <button id="jump-cycle-feed" type="button" data-text="cycleFeed" hidden>Feeding after recovery</button>
+          <button id="jump-cycle-second" type="button" data-text="cycleSecond" hidden>Second recovery</button>
+        </div>
+      </section>
+
+      <section class="evidence" aria-labelledby="evidence-heading">
+        <div class="evidence-header">
+          <div><h2 id="evidence-heading" data-text="events">Events</h2><p data-text="eventTip">Select an event to jump to its exact simulation time.</p></div>
+          <label class="event-filter"><span data-text="filter">Filter</span><select id="filter"></select></label>
+        </div>
+        <p id="empty" class="empty" hidden data-text="noEvents">No recorded events match this filter.</p>
+        <ol id="events" class="event-list"></ol>
+        <div class="event-footer"><span id="event-count"></span><button id="more" type="button" hidden data-text="more">Show more</button></div>
+      </section>
+    </section>
+    <footer>
+      <p data-text="spatialNote">Positions come from Core frames. Interpolation is limited to committed moves with recorded endpoints and times. Individual markers are schematic.</p>
+      <a href="https://github.com/Aquaticfuller/AntWorld/blob/codex/neural-worker-native-renewal/research/neural_worker/native_nest/RENEWAL_CONTINUATION_RESULTS.md" data-text="report">Study report and receipts</a>
+    </footer>
+  </main>
+
+  <template id="arm-template">
+    <article class="arm">
+      <header class="arm-header"><div><h2></h2><p class="arm-sample"></p></div><strong class="identity"></strong></header>
+      <div class="map-wrap"><canvas class="map" aria-hidden="true"></canvas><span class="map-badge"></span></div>
+      <dl class="measurements">
+        <div><dt data-text="bodyWater">Body water</dt><dd class="body-water"></dd></div>
+        <div><dt data-text="cropWater">Crop water</dt><dd class="crop-water"></dd></div>
+        <div><dt data-text="recoveries">Water intakes</dt><dd class="recovery-count"></dd></div>
+        <div><dt data-text="broodPayments">Larval transfers</dt><dd class="brood-count"></dd></div>
+      </dl>
+    </article>
+  </template>
+</body>
+</html>

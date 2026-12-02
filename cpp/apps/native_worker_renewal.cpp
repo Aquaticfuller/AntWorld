@@ -4,12 +4,14 @@
 
 #include <algorithm>
 #include <bit>
+#include <chrono>
 #include <iomanip>
 #include <istream>
 #include <map>
 #include <ostream>
 #include <set>
 #include <sstream>
+#include <utility>
 
 namespace antworld::native_renewal {
 namespace {
@@ -19,6 +21,8 @@ constexpr std::int64_t observation_ms=900000;
 constexpr std::uint64_t history_batch=100000;
 constexpr std::size_t history_tail=2048;
 constexpr std::size_t witness_limit=12;
+constexpr std::size_t linked_witness_limit=6;
+constexpr std::size_t depot_leg_limit=64;
 constexpr std::size_t episode_experience_limit=512;
 constexpr std::int64_t rewind_span_ms=3600000;
 
@@ -32,15 +36,24 @@ WorldRuntime restore(std::span<const std::uint8_t> compact, AntRef worker) {
 }
 
 struct ResourceDebit { ResourceId source; std::uint64_t water_ug{}; EventId fact; };
+struct NutritionChoice { NativeWorkerRequest request; Intent action; };
+struct DepotLeg { ScheduledId bout, completion; EventId selected, completed; SimTime completed_at; };
+struct DrinkLineage { NutritionChoice choice; EntityId target; std::vector<DepotLeg> legs; };
 struct WaterWitness {
     NativeWorkerWaterPayment payment;
     EventId source_debit, intake, uptake;
     std::uint64_t absorbed_ug{};
     NativeWorkerWaterReading after;
+    std::optional<NutritionChoice> choice;
+    std::vector<DepotLeg> depot_legs;
 };
-struct BroodWitness { WorldEvent fact; EntityId larva; };
-struct NutritionChoice { NativeWorkerRequest request; Intent action; };
+struct BroodWitness { WorldEvent fact; EntityId larva; ScheduledId choice_scheduled; };
+struct CareLineage { ScheduledId choice_scheduled, bout; EntityId target; };
 struct Rewind { NativeWorkerRequest request; std::vector<std::uint8_t> compact; };
+struct RewindCandidates {
+    SimTime deadline;
+    std::optional<Rewind> first, joint;
+};
 
 struct Evidence {
     AntRef worker;
@@ -66,6 +79,12 @@ struct Evidence {
     std::vector<WaterWitness> water_examples;
     std::vector<BroodWitness> brood_examples;
     std::vector<NutritionChoice> choice_examples;
+    std::array<std::optional<NutritionChoice>,2*witness_limit> recent_nutrition_choices{};
+    std::array<std::size_t,native_worker_intent_count> retained_linked_choices{};
+    std::size_t next_nutrition_choice{};
+    std::optional<CareLineage> feeding_lineage;
+    std::optional<BroodWitness> awaiting_care_completion;
+    std::optional<DrinkLineage> drink_lineage;
 
     Evidence(AntRef ref, const NativeWorkerSession& session)
         : worker(ref), cursor{session.world().summary().committed_events}, last(session.water_reading()),
@@ -78,6 +97,7 @@ struct Evidence {
     }
 
     void choice(const NativeWorkerRequest& request, Intent action) {
+        drink_lineage.reset();
         const auto& local=request.local;
         const bool drink=local.allows(Intent::Drink) && local.local_water_deficit>0;
         const bool brood=local.allows(Intent::BroodCare) && local.reachable_brood!=0;
@@ -89,6 +109,10 @@ struct Evidence {
         joint_reviews+=drink && brood;
         independent_choices+=(drink || brood) && competition;
         payable_brood_reviews+=local.payable_brood!=0;
+        if (competition && ((brood && action==Intent::BroodCare) || (drink && action==Intent::Drink))) {
+            recent_nutrition_choices[next_nutrition_choice]=NutritionChoice{request,action};
+            next_nutrition_choice=(next_nutrition_choice+1)%recent_nutrition_choices.size();
+        }
         if ((drink || brood) && choice_examples.size()<witness_limit) choice_examples.push_back({request,action});
         ++selected.at(static_cast<std::size_t>(action));
     }
@@ -109,6 +133,10 @@ struct Evidence {
         require(payment.source==fact.source && payment.resource==fact.resource && payment.wick==wick &&
                 payment.dose_ug==fact.transferred.water_ug && payment.before.time==fact.time,
                 "pre-payment state was not linked to the exact committed water fact");
+        std::optional<DrinkLineage> paid_route;
+        if (wick && fact.source.value && drink_lineage && fact.source==drink_lineage->legs.back().completion &&
+            fact.time==drink_lineage->legs.back().completed_at)
+            paid_route=std::exchange(drink_lineage,std::nullopt);
         if (wick) ++direct;
         else ++cargo;
         EventId debit;
@@ -125,8 +153,95 @@ struct Evidence {
             ++mixed_water_in_need;
             return;
         }
-        if (debit.value && !pending && (!first_recovery || payment.before.time>last_recovery_))
-            pending=WaterWitness{payment,debit,fact.id,{},{},{}};
+        if (debit.value && !pending && (!first_recovery || payment.before.time>last_recovery_)) {
+            pending=WaterWitness{payment,debit,fact.id,{},{},{},{},{}};
+            const auto known=recent_choice(payment.source,Intent::Drink);
+            if (known && known->request.time==fact.time) pending->choice=*known;
+            else if (paid_route) {
+                pending->choice=paid_route->choice;
+                pending->depot_legs=std::move(paid_route->legs);
+            }
+        }
+    }
+
+    const NutritionChoice* recent_choice(ScheduledId source, Intent intent) const {
+        const auto choice=std::find_if(recent_nutrition_choices.begin(),recent_nutrition_choices.end(),[&](const auto& known) {
+            return known && known->request.source==source && known->action==intent;
+        });
+        return choice==recent_nutrition_choices.end() ? nullptr : &choice->value();
+    }
+
+    void keep_linked_choice(const NutritionChoice& known) {
+        if (std::any_of(choice_examples.begin(),choice_examples.end(),
+            [&](const auto& choice) {return choice.request.source==known.request.source;})) return;
+        auto& count=retained_linked_choices.at(static_cast<std::size_t>(known.action));
+        if (count<linked_witness_limit) {
+            choice_examples.push_back(known);
+            ++count;
+        }
+    }
+
+    void observe_depot(const WorldEvent& event) {
+        const auto& observation=event.observation;
+        if (observation.phase==ObservationPhase::Selected) {
+            if (observation.act==CareAct::DepotApproach && event.outcome==Outcome::Success && event.source.value &&
+                observation.bout.value>event.source.value) {
+                const DepotLeg leg{observation.bout,{},event.id,{},{}};
+                const auto known=recent_choice(event.source,Intent::Drink);
+                if (known && known->request.time==event.time) {
+                    drink_lineage=DrinkLineage{*known,observation.target,{leg}};
+                    return;
+                }
+                if (drink_lineage && drink_lineage->target==observation.target &&
+                    drink_lineage->legs.size()<depot_leg_limit &&
+                    drink_lineage->legs.back().completion==event.source && drink_lineage->legs.back().completed_at==event.time) {
+                    drink_lineage->legs.push_back(leg);
+                    return;
+                }
+            }
+            drink_lineage.reset();
+            return;
+        }
+        if (!drink_lineage || observation.act!=CareAct::DepotApproach || observation.target!=drink_lineage->target ||
+            observation.bout!=drink_lineage->legs.back().bout) return;
+        auto& leg=drink_lineage->legs.back();
+        if (observation.phase==ObservationPhase::Completed && event.outcome==Outcome::Success &&
+            event.source.value>leg.bout.value && !leg.completion.value) {
+            leg.completion=event.source;
+            leg.completed=event.id;
+            leg.completed_at=event.time;
+        } else if (observation.phase==ObservationPhase::Interrupted) {
+            // DepotApproach retires the successful bout before a draw or another leg.
+            if (!leg.completion.value || event.outcome!=Outcome::Success || event.source!=leg.bout || event.time!=leg.completed_at)
+                drink_lineage.reset();
+        }
+    }
+
+    void observe_care(const WorldEvent& event) {
+        observe_depot(event);
+        const auto& observation=event.observation;
+        if (observation.phase==ObservationPhase::Selected && observation.act==CareAct::FeedBrood &&
+            event.source.value && observation.bout.value && observation.target.value &&
+            recent_choice(event.source,Intent::BroodCare)) {
+            feeding_lineage=CareLineage{event.source,observation.bout,observation.target};
+            awaiting_care_completion.reset();
+        }
+        if (!feeding_lineage || observation.bout!=feeding_lineage->bout || observation.target!=feeding_lineage->target ||
+            (observation.phase!=ObservationPhase::Completed && observation.phase!=ObservationPhase::Interrupted)) return;
+        if (observation.phase==ObservationPhase::Completed && observation.act==CareAct::FeedBrood &&
+            awaiting_care_completion && awaiting_care_completion->fact.source==event.source &&
+            awaiting_care_completion->fact.transferred==event.transferred) {
+            auto linked=*awaiting_care_completion;
+            linked.choice_scheduled=feeding_lineage->choice_scheduled;
+            const auto previous=std::find_if(brood_examples.begin(),brood_examples.end(),[&](const auto& candidate) {
+                return candidate.fact.id==linked.fact.id;
+            });
+            if (previous!=brood_examples.end()) *previous=linked;
+            else if (brood_examples.size()<witness_limit+linked_witness_limit) brood_examples.push_back(linked);
+            if (const auto chosen=recent_choice(linked.choice_scheduled,Intent::BroodCare)) keep_linked_choice(*chosen);
+        }
+        feeding_lineage.reset();
+        awaiting_care_completion.reset();
     }
 
     void record(const WorldEvent& event, std::span<const NativeWorkerWaterPayment> payments, std::size_t& used) {
@@ -171,15 +286,20 @@ struct Evidence {
                     if (!first_qualifying_brood) first_qualifying_brood=event.time;
                     if (!second_recovery) brood_between_recoveries=true;
                 }
-                if (brood_examples.size()<witness_limit) brood_examples.push_back({event,id});
+                const BroodWitness witness{event,id,{}};
+                if (brood_examples.size()<witness_limit) brood_examples.push_back(witness);
+                if (feeding_lineage && event.source.value && feeding_lineage->target==id)
+                    awaiting_care_completion=witness;
             } else if (larva && event.transferred.water_ug) ++larval_water_only;
             else if (target!=stages.end() && target->second==LifeStage::Adult && substantial) ++positive_adult_gifts;
             break;
         }
+        case FactKind::BiologicalObservation: observe_care(event); break;
         case FactKind::ActionRejected: ++rejected; break;
         case FactKind::AntDied:
             ++deaths;
             death=static_cast<DeathCause>(event.payload);
+            drink_lineage.reset();
             break;
         default: break;
         }
@@ -217,6 +337,9 @@ struct Evidence {
             if (recoveries==2) second_recovery=last.time;
             pending->after=last;
             if (water_examples.size()<witness_limit) water_examples.push_back(*pending);
+            else if (water_examples.size()<witness_limit+linked_witness_limit && pending->choice)
+                water_examples.push_back(*pending);
+            if (pending->choice) keep_linked_choice(*pending->choice);
             pending.reset();
         }
     }
@@ -279,16 +402,20 @@ void ordinary(WorldRuntime& world, SimTime end) {
 }
 
 template <typename Pick>
-Evidence rollout(NativeWorkerSession& session, AntRef worker, SimTime end, Pick&& pick,
-                 std::optional<Rewind>* capture=nullptr) {
-    Evidence evidence(worker,session);
+void continue_rollout(NativeWorkerSession& session, Evidence& evidence, SimTime end, Pick&& pick,
+                      RewindCandidates* capture=nullptr) {
     auto now=session.world().summary().now;
     while (now<end) {
         now.milliseconds+=std::min(observation_ms,end.milliseconds-now.milliseconds);
         while (const auto request=session.next(now)) {
             evidence.collect(session);
-            if (capture && !*capture && request->time<end && meaningful(request->local))
-                *capture=Rewind{*request,session.world().resume_snapshot(history_tail)};
+            if (capture && request->time<capture->deadline && meaningful(request->local)) {
+                if (!capture->first) capture->first=Rewind{*request,session.world().resume_snapshot(history_tail)};
+                const auto& local=request->local;
+                if (!capture->joint && local.local_water_deficit>0 && local.reachable_brood &&
+                    local.allows(Intent::Drink) && local.allows(Intent::BroodCare))
+                    capture->joint=Rewind{*request,session.world().resume_snapshot(history_tail)};
+            }
             const auto action=pick(*request,evidence);
             session.respond(action);
             evidence.choice(*request,action);
@@ -298,6 +425,12 @@ Evidence rollout(NativeWorkerSession& session, AntRef worker, SimTime end, Pick&
         if (session.world().summary().committed_events-session.world().first_history_cursor()>history_batch)
             session.trim_history(history_tail);
     }
+}
+
+template <typename Pick>
+Evidence rollout(NativeWorkerSession& session, AntRef worker, SimTime end, Pick&& pick) {
+    Evidence evidence(worker,session);
+    continue_rollout(session,evidence,end,std::forward<Pick>(pick));
     wp6b::check_ledgers(session.world());
     return evidence;
 }
@@ -362,7 +495,20 @@ void report(std::ostream& out, const WorldRuntime& world, const Evidence& eviden
             << ",\"wick\":" << payment.wick << ",\"own_deficit_ug\":" << payment.before.own_deficit_ug
             << ",\"dose_ug\":" << payment.dose_ug << ",\"absorption_ug\":" << witness.absorbed_ug
             << ",\"body_before_ug\":" << payment.before.body_water_ug << ",\"crop_before_ug\":" << payment.before.crop_water_ug
-            << ",\"body_after_ug\":" << witness.after.body_water_ug << '}';
+            << ",\"body_after_ug\":" << witness.after.body_water_ug;
+        if (witness.choice) out << ",\"choice_scheduled\":" << witness.choice->request.source.value;
+        if (!witness.depot_legs.empty()) {
+            out << ",\"depot_chain\":[";
+            const char* leg_comma="";
+            for (const auto& leg:witness.depot_legs) {
+                out << leg_comma << "{\"bout\":" << leg.bout.value << ",\"completion\":" << leg.completion.value
+                    << ",\"selected_fact\":" << leg.selected.value << ",\"completed_fact\":" << leg.completed.value
+                    << ",\"completed_ms\":" << leg.completed_at.milliseconds << '}';
+                leg_comma=",";
+            }
+            out << ']';
+        }
+        out << '}';
         comma=",";
     }
     out << "],\"brood_examples\":[";
@@ -372,21 +518,29 @@ void report(std::ostream& out, const WorldRuntime& world, const Evidence& eviden
             << ",\"time_ms\":" << brood.fact.time.milliseconds << ",\"recipient\":" << brood.larva.value
             << ",\"carbs_ug\":" << brood.fact.transferred.carbs_ug << ",\"protein_ug\":" << brood.fact.transferred.protein_ug
             << ",\"water_ug\":" << brood.fact.transferred.water_ug
-            << ",\"lipid_ug\":" << (brood.fact.kind==FactKind::FoundingRation ? brood.fact.random_value : 0) << '}';
+            << ",\"lipid_ug\":" << (brood.fact.kind==FactKind::FoundingRation ? brood.fact.random_value : 0);
+        if (brood.choice_scheduled.value) out << ",\"choice_scheduled\":" << brood.choice_scheduled.value;
+        out << '}';
         comma=",";
     }
     out << "]}";
 }
 
-void paired_rewind(std::ostream& out, const Rewind& stored, AntRef worker, SimTime deadline) {
+void paired_rewind(std::ostream& out, const Rewind& stored, AntRef worker, SimTime deadline, bool joint=false) {
     const auto& request=stored.request;
     const auto terminal=SimTime{request.time.milliseconds+std::min(rewind_span_ms,deadline.milliseconds-request.time.milliseconds)};
     constexpr std::array alternatives{Intent::Drink,Intent::BroodCare,Intent::Exchange,Intent::Forage,
                                         Intent::Eat,Intent::Rest,Intent::Excavate};
-    const auto alternate=std::find_if(alternatives.begin(),alternatives.end(),[&](Intent action) {
-        return request.local.allows(action) && action!=request.native_rule;
-    });
-    require(alternate!=alternatives.end(),"renewal rewind has no alternate action");
+    auto first_action=Intent::Drink;
+    auto second_action=Intent::BroodCare;
+    if (!joint) {
+        first_action=request.native_rule;
+        const auto alternate=std::find_if(alternatives.begin(),alternatives.end(),[&](Intent action) {
+            return request.local.allows(action) && action!=first_action;
+        });
+        require(alternate!=alternatives.end(),"renewal rewind has no alternate action");
+        second_action=*alternate;
+    }
     const auto replay=[&](Intent first) {
         NativeWorkerSession session(restore(stored.compact,worker),worker,NativeWorkerMode::Renewal);
         require(session.next(request.time)==request,"restored renewal choice boundary differs from the original");
@@ -403,47 +557,91 @@ void paired_rewind(std::ostream& out, const Rewind& stored, AntRef worker, SimTi
         report(out,session.world(),proof);
     };
     out << "{\"scheduled\":" << request.source.value << ",\"time_ms\":" << request.time.milliseconds
-        << ",\"end_ms\":" << terminal.milliseconds << ",\"legal\":" << static_cast<unsigned>(request.local.legal)
-        << ",\"native_intent\":" << static_cast<unsigned>(request.native_rule)
-        << ",\"alternate_intent\":" << static_cast<unsigned>(*alternate) << ",\"native\":";
-    replay(request.native_rule);
-    out << ",\"alternate\":";
-    replay(*alternate);
+        << ",\"end_ms\":" << terminal.milliseconds << ",\"legal\":" << static_cast<unsigned>(request.local.legal);
+    if (joint) {
+        out << ",\"native_original_intent\":" << static_cast<unsigned>(request.native_rule)
+            << ",\"first_intent\":" << static_cast<unsigned>(first_action)
+            << ",\"second_intent\":" << static_cast<unsigned>(second_action) << ",\"first\":";
+        replay(first_action);
+        out << ",\"second\":";
+    } else {
+        out << ",\"native_intent\":" << static_cast<unsigned>(first_action)
+            << ",\"alternate_intent\":" << static_cast<unsigned>(second_action) << ",\"native\":";
+        replay(first_action);
+        out << ",\"alternate\":";
+    }
+    replay(second_action);
     out << '}';
+}
+
+void verify_pair(const WorldRuntime& native, const NativeWorkerSession& echo, const NativeWorkerSession& rule) {
+    const auto& world=echo.world();
+    require(world.snapshot()==native.snapshot() && world.resume_snapshot(history_tail)==native.resume_snapshot(history_tail),
+        "renewal echo changed the ordinary Physics 157 continuation");
+    require(rule.world().summary().now==native.summary().now,"renewal rule reached a different clock boundary");
+    wp6b::check_ledgers(native);
+    wp6b::check_ledgers(world);
+    wp6b::check_ledgers(rule.world());
+}
+
+void write_progress(std::ostream& sink, AntRef worker, SimTime begin, SimTime end, const NativeWorkerSession& echo,
+                    const Evidence& native_evidence, const NativeWorkerSession& rule, const Evidence& rule_evidence) {
+    std::ostringstream out;
+    out << std::boolalpha << "{\"contract\":\"native-worker-renewal-progress-v1\",\"world\":\"" << worker.world.str()
+        << "\",\"worker\":" << worker.id.value << ",\"begin_ms\":" << begin.milliseconds << ",\"end_ms\":" << end.milliseconds
+        << ",\"reached_ms\":" << echo.world().summary().now.milliseconds << ",\"echo_exact\":true,\"ledgers_checked\":true,\"native\":";
+    report(out,echo.world(),native_evidence);
+    out << ",\"rule\":";
+    report(out,rule.world(),rule_evidence);
+    out << "}\n";
+    sink << out.str() << std::flush;
 }
 }
 
-void evaluate(std::span<const std::uint8_t> cut, AntRef worker, SimTime span, std::ostream& sink) {
+NativeWorkerIntent rule_action(const NativeWorkerRequest& request) {
+    return meaningful(request.local) ? explicit_rule(request.local) : request.native_rule;
+}
+
+void evaluate(std::span<const std::uint8_t> cut, AntRef worker, SimTime span, std::ostream& sink, std::ostream* progress) {
     auto native=restore(cut,worker);
     const auto begin=native.summary().now;
     require(span.milliseconds>0 && span.milliseconds<=horizon_limit_ms && begin.milliseconds<=INT64_MAX-span.milliseconds,
         "invalid renewal horizon");
     const SimTime end{begin.milliseconds+span.milliseconds};
-    ordinary(native,end);
-    wp6b::check_ledgers(native);
-    std::optional<Rewind> rewind;
+    RewindCandidates rewinds{end,{},{}};
     std::ostringstream out;
     out << std::boolalpha << "{\"contract\":\"native-worker-renewal-v1\",\"world\":\"" << worker.world.str()
         << "\",\"worker\":" << worker.id.value << ",\"begin_ms\":" << begin.milliseconds << ",\"end_ms\":" << end.milliseconds;
     {
         NativeWorkerSession echo(restore(cut,worker),worker,NativeWorkerMode::Renewal);
-        const auto evidence=rollout(echo,worker,end,[](const auto& request,const auto&) {return request.native_rule;},&rewind);
-        const auto& world=echo.world();
-        require(world.snapshot()==native.snapshot() && world.resume_snapshot(history_tail)==native.resume_snapshot(history_tail),
-            "renewal echo changed the ordinary Physics 157 continuation");
-        out << ",\"echo_exact\":true,\"native\":";
-        report(out,world,evidence);
-    }
-    {
         NativeWorkerSession rule(restore(cut,worker),worker,NativeWorkerMode::Renewal);
-        const auto evidence=rollout(rule,worker,end,[](const auto& request,const auto&) {
-            return meaningful(request.local) ? explicit_rule(request.local) : request.native_rule;
-        });
+        Evidence echo_evidence(worker,echo), rule_evidence(worker,rule);
+        using clock=std::chrono::steady_clock;
+        auto next_progress=clock::now();
+        auto reached=begin;
+        while (reached<end) {
+            reached.milliseconds+=std::min(observation_ms,end.milliseconds-reached.milliseconds);
+            ordinary(native,reached);
+            continue_rollout(echo,echo_evidence,reached,[](const auto& request,const auto&) {return request.native_rule;},&rewinds);
+            continue_rollout(rule,rule_evidence,reached,[](const auto& request,const auto&) {return rule_action(request);});
+            if (reached==end || (progress && clock::now()>=next_progress)) {
+                verify_pair(native,echo,rule);
+                if (progress) {
+                    write_progress(*progress,worker,begin,end,echo,echo_evidence,rule,rule_evidence);
+                    next_progress=clock::now()+std::chrono::seconds(30);
+                }
+            }
+        }
+        out << ",\"echo_exact\":true,\"native\":";
+        report(out,echo.world(),echo_evidence);
         out << ",\"rule\":";
-        report(out,rule.world(),evidence);
+        report(out,rule.world(),rule_evidence);
     }
     out << ",\"paired_rewind\":";
-    if (rewind) paired_rewind(out,*rewind,worker,end);
+    if (rewinds.first) paired_rewind(out,*rewinds.first,worker,end);
+    else out << "null";
+    out << ",\"joint_rewind\":";
+    if (rewinds.joint) paired_rewind(out,*rewinds.joint,worker,end,true);
     else out << "null";
     out << ",\"ledgers_checked\":true}\n";
     sink << out.str();
