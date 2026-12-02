@@ -1,0 +1,30 @@
+{
+  "binary_sha256": "5cfa81bcbd1f747fc6a0322c27b0128fff6b03f2952d1b5152e9e589decba8b8",
+  "checkpoints": {
+    "0": "ca403430bc13530652bbd8a44163055ada9bda516bce2e22513a0da8ae723e4b",
+    "1000": "b4e87eb34d56d5f0c2a898154eca741504b6bcd3aef1e60e84cbe96ef9465f0a",
+    "1500": "f30f2110577aeb0d7a82010e9ca9eabab0f792acc186176568d982711a239ee2",
+    "2000": "2308cec35f1c0027ea5e755d928a4f3ead62475e9579bee7d1747077092c438a",
+    "2500": "efa6e6d5629eed35889d0f1ff8b7aa1fe8be4960c353f7d754ba47151b4ee34d",
+    "3000": "163442c9eae30da131005f889a0b16ce138754f7950064aa9f48817d8d494b20",
+    "3500": "5f7a9580bb320b3ab4a97a02fa1371804d90f6c4b8be4f18562d4c0890eefab0",
+    "4000": "b2a29b73bc5c15e9bb3fbac40e458a7dd3305fd191760737355cb04163949ac3",
+    "4500": "44b71de2ad9794910478f5ac4fb13eb9335dbe1f49e5a60e0895b011b559f74c",
+    "500": "cbe8977397cde3a7c0c2cad9476ac4a307a6986fcc13bd16e02c0daf735cefd2",
+    "5000": "3e2d7491fed6fe0e47f52c1289af27921f4497aec87082bc50f5a55ed700b22d",
+    "5500": "85d94d4688a9a0f6cb69a033d5604fe0eb61a2512964a6d1595bf223dbf0da3d",
+    "6000": "bb6ef10d5c1b6c7df6ca4fef7c4a331d41a54c0f8aa3b93aea6d6419a0bdf6e5"
+  },
+  "code": "66d77674ab2fa17d659c830d53403d6de7a7354c",
+  "compiler": "LLVM MinGW 23.1.5 Release",
+  "decisions": 20666955,
+  "episodes": 192000,
+  "log_sha256": "bd04d41517c240b850f22df2fa4501a9daa188cd30fa9fdf3c398ae78db2ca05",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "reward": "new",
+  "rounds": 6000,
+  "rule_guidance": false,
+  "seed": 614297,
+  "suite": "search",
+  "wall_seconds": 953.489
+}

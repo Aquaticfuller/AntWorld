@@ -1,0 +1,34 @@
+{
+  "binary_sha256": "5cfa81bcbd1f747fc6a0322c27b0128fff6b03f2952d1b5152e9e589decba8b8",
+  "code": "37e572d791502860793cac3eaddac4bf1305cde6",
+  "inference": "greedy",
+  "sampled_development_sha256": "9deb7b9d7922ba5904ed1f6215674c6937bc214232c33fa2cac96d4178b79adb",
+  "selected_sha256": {
+    "new": {
+      "final": "5f7a9580bb320b3ab4a97a02fa1371804d90f6c4b8be4f18562d4c0890eefab0",
+      "initial": "ca403430bc13530652bbd8a44163055ada9bda516bce2e22513a0da8ae723e4b",
+      "middle": "f30f2110577aeb0d7a82010e9ca9eabab0f792acc186176568d982711a239ee2"
+    },
+    "old": {
+      "final": "97c665494f7b7a44c3480d6ec7675e4b2f53ee559efb87c218e10e27ff9313fe",
+      "initial": "ca403430bc13530652bbd8a44163055ada9bda516bce2e22513a0da8ae723e4b",
+      "middle": "cb75469fa6400a637d0f30bafd65ad79f6023c6e0701b1b82cf67f36feb1c709"
+    }
+  },
+  "selected_updates": {
+    "new": {
+      "final": 3500,
+      "initial": 0,
+      "middle": 1500
+    },
+    "old": {
+      "final": 3000,
+      "initial": 0,
+      "middle": 1500
+    }
+  },
+  "suite": "search",
+  "training_freeze_sha256": "16f3c7ea386170c6a6a968b6df6cae0219f5854227ee425fd9466c805b537099",
+  "worst_layout_greedy": 29,
+  "worst_layout_sampled": 28
+}
