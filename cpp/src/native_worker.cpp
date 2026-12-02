@@ -1,4 +1,5 @@
 #include "antworld/core/native_worker.hpp"
+#include "antworld/core/native_steering.hpp"
 #include "founding_internal.hpp"
 
 #include <algorithm>
@@ -128,6 +129,32 @@ NativeWorkerIntent NativeWorkerSession::choose(NativeWorkerRequest request) {
         throw std::logic_error("native worker boundary changed during replay");
     consumed_=true;
     return *response_;
+}
+
+thread_local const NativeSteering* NativeSteering::active_{};
+
+const NativeSteering* NativeSteering::active_for(const WorldRuntime& world, EntityId actor) {
+    return active_ && &active_->world_==&world && active_->worker_.id==actor ? active_ : nullptr;
+}
+
+void NativeSteering::advance(WorldRuntime& world, AntRef worker, SimTime target, const Controller& controller) {
+    if (active_) throw std::logic_error("nested native steering advance");
+    const auto ant=world.query_ant(worker);
+    const auto body=world.query_physiology(worker);
+    const auto mother=body ? world.query_ant({worker.world,body->mother}) : std::nullopt;
+    if (!controller || !ant || ant->caste!=Caste::Worker || !mother || mother->caste!=Caste::Queen ||
+        mother->colony!=ant->colony || !world.founding_profile() || !world.query_founding(worker) ||
+        (ant->stage!=LifeStage::Adult && ant->stage!=LifeStage::Dead) || !world.geometry_snapshot().configured)
+        throw std::invalid_argument("native steering requires a naturally emerged founding worker");
+    const NativeSteering scope{world,worker,controller};
+    active_=&scope;
+    try {
+        world.advance_to(target);
+    } catch (...) {
+        active_=nullptr;
+        throw;
+    }
+    active_=nullptr;
 }
 
 } // namespace antworld

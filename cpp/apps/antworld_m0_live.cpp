@@ -489,7 +489,7 @@ int main() {
             if (command == "HELLO") {
                 end(request);
                 message("OK", "antworld.m0.live.v103");
-            } else if (command=="NEW_NATIVE_RENEWAL") {
+            } else if (command=="NEW_NATIVE_RENEWAL" || command=="NEW_NATIVE_STEERING") {
                 const auto id=number(request), seed=number(request);
                 const auto layout=word(request), water=word(request);
                 request >> std::ws;
@@ -504,7 +504,8 @@ int main() {
                 const auto placement=wick=="eclosion-wick"?WickPlacement::EclosionArea:
                     wick=="nursery-wick"?WickPlacement::BroodSite:WickPlacement::LayingSite;
                 auto scene=native_worker_scenario::setup(live_case(id,seed),limits,
-                    layout=="east"?Layout::East:Layout::North,water=="open"?WaterAccess::Open:WaterAccess::Barrier,placement);
+                    layout=="east"?Layout::East:Layout::North,water=="open"?WaterAccess::Open:WaterAccess::Barrier,placement,
+                    command=="NEW_NATIVE_STEERING");
                 auto frame=scene.world.checkpoint_frame();
                 world.emplace(std::move(scene.world));
                 search.reset();

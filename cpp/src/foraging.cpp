@@ -1,5 +1,6 @@
 #include "state.hpp"
 #include "antworld/core/native_worker.hpp"
+#include "antworld/core/native_steering.hpp"
 #include "antworld/core/worker_pilot.hpp"
 #include "anatomy.hpp"
 #include "behavior_rng.hpp"
@@ -700,6 +701,60 @@ void WorldRuntime::resolve_wakes(Transaction& tx, const std::vector<ScheduledEve
                 r.decision.mode=BehaviorMode::Explore;
                 r.decision.reason=DecisionReason::HomeTrace;
                 r.leave_berth=true;
+            }
+        }
+        const auto* steering=NativeSteering::active_for(*this,ant.id);
+        if (steering && !loaded && !f.current_trip_liquid && f.mode!=BehaviorMode::Return &&
+            !r.connector_clock && r.decision.action==ActionKind::Move && r.decision.mode!=BehaviorMode::Return &&
+            f.heading<Direction::None && r.local.step_count && f.path_size &&
+            r.local.current==f.path[f.path_size-1] && r.local.current!=r.decision.destination) {
+            const auto half=body_half(ant.id);
+            const auto path_end=f.path.begin()+f.path_size;
+            const auto memory_end=f.memory.begin()+f.memory_size;
+            const auto memory=std::find(f.memory.begin(),memory_end,r.local.current);
+            const bool memory_current=config.memory_enabled && memory!=memory_end && memory+1!=memory_end &&
+                s.m.now.milliseconds-f.learned_at.milliseconds<=config.memory_lifetime.milliseconds;
+            const auto heading=static_cast<unsigned>(f.heading);
+            const auto slot_for=[heading](Direction direction) {return (static_cast<unsigned>(direction)+4-heading)%4;};
+            std::array<const LocalStep*,4> steps{};
+            SteeringReview review{{},s.m.now,e.id,ant.position,r.destination,f.heading,SteeringStep::Forward};
+            std::optional<SteeringStep> original;
+            for (std::size_t i=0;i<r.local.step_count;++i) {
+                const auto& step=r.local.steps[i];
+                const auto slot=slot_for(step.direction);
+                const auto site=navigation_waypoint(s,ant.id,step.cell);
+                const bool visited=std::find(f.path.begin(),path_end,step.cell)!=path_end;
+                if ((!visited && f.path_size>=config.route_capacity) || distance(ant.position,site)>.015 ||
+                    !spatially_clear(ant.position,site,half) || !clear_worker_traffic(ant,site,half)) continue;
+                steps[slot]=&step;
+                review.local.legal=static_cast<std::uint8_t>(review.local.legal|(1U<<slot));
+                review.local.relative[slot]={0,static_cast<float>(step.trail_units/config.trail_cap_units),visited,
+                    f.path_size>1 && step.cell==f.path[f.path_size-2],memory_current && step.cell==*(memory+1)};
+                if (step.cell==r.decision.destination && site==r.destination) original=static_cast<SteeringStep>(slot);
+            }
+            if (original) {
+                review.original=*original;
+                for (std::size_t i=0;i<r.local.food_count;++i) {
+                    const auto& food=r.local.food[i];
+                    review.sensed_food[i].resource=food.resource;
+                    if (!food.distance_cells) continue;
+                    const auto slot=slot_for(food.first_step);
+                    if (!steps[slot]) continue;
+                    review.sensed_food[i].toward=static_cast<SteeringStep>(slot);
+                    auto& signal=review.local.relative[slot].food;
+                    signal=std::max(signal,1.0F/static_cast<float>(food.distance_cells));
+                }
+                const auto next=steering->controller_(review);
+                if (next && !review.local.allows(*next))
+                    throw std::invalid_argument("native steering direction is not admitted");
+                if (next && *next!=*original) {
+                    r.decision.destination=steps[static_cast<unsigned>(*next)]->cell;
+                    r.decision.mode=BehaviorMode::Explore;
+                    r.decision.reason=DecisionReason::Search;
+                    r.decision.resource={};
+                    r.decision.trail_evidence=0;
+                    r.destination=navigation_waypoint(s,ant.id,r.decision.destination);
+                }
             }
         }
         ready.push_back(r);

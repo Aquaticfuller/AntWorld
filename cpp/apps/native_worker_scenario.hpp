@@ -14,7 +14,7 @@ enum class WickPlacement { LayingSite, BroodSite, EclosionArea };
 // the worker. The separately debited pure water source and founding wick
 // retain all actual uptake and clearance requirements.
 inline wp5::Scene setup(wp6b::Case c,const RuntimeLimits& limits,Layout layout,WaterAccess access,
-                        WickPlacement wick=WickPlacement::LayingSite) {
+                        WickPlacement wick=WickPlacement::LayingSite,bool steering_fixture=false) {
     c.arm="plugged";
     c.nearby_surface_feeder=true;
     c.habitat_wick_ug=1'500'000;
@@ -46,7 +46,8 @@ inline wp5::Scene setup(wp6b::Case c,const RuntimeLimits& limits,Layout layout,W
     constexpr FoodMass nutrient_stock{24'000,6'000,48,0};
     constexpr FoodMass water_stock{0,0,125,0};
     // Center the low-water food in the familiar entrance cell in both layouts.
-    const auto food=PositionM{c.seed%2 ? .004 : -.004,0,0};
+    const auto food=steering_fixture ? (layout==Layout::East ? PositionM{.04,0,0} : PositionM{0,0,.04}) :
+        PositionM{c.seed%2 ? .004 : -.004,0,0};
     const auto water=layout==Layout::East?PositionM{.03,0,0}:PositionM{0,0,.025};
     const auto food_receipt=world.place_food({id,{1,1},food,nutrient_stock});
     const auto water_receipt=world.place_food({id,{1,2},water,water_stock});
