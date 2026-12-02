@@ -1,0 +1,562 @@
+{
+  "schema": "antworld.native-worker-renewal.panel.v1",
+  "evaluation": "DEVELOPMENT_PANEL",
+  "core_sha256": "58f1bc864872b2f8493c563aa6dc3131b52f48f7105eccf38e86916fdecfb034",
+  "worker_sha256": "cfec984706f6dee6bf223470234e71be4d7b8fe49dd4091536ad3ab242347d17",
+  "cases": [
+    {
+      "case": "north-open-focus",
+      "horizon_ms": 345600000,
+      "seed": 2,
+      "layout": "north",
+      "water": "open",
+      "warmup_ms": 1123200000,
+      "founding_command": "NEW_NATIVE_RENEWAL 35184372088842 2 north open",
+      "world": "00000000-0000-028d-0000-20000000000a",
+      "physics": 157,
+      "initial_frame_sha256": "10d2b41ec703ef962b42362014c4f11800adfd71d584d45109a550508d2cd2cb",
+      "queen_id": "2",
+      "worker_id": "6",
+      "birth": {
+        "id": "159",
+        "time_ms": 343526400,
+        "kind": "AntBorn",
+        "actor": "6",
+        "related": "2",
+        "source": "3",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "12523",
+        "time_ms": 3920486400,
+        "kind": "StageChanged",
+        "actor": "6",
+        "related": null,
+        "source": "5424",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 379108,
+      "cut_time_ms": 5043686400,
+      "cut_frame_sha256": "ba26ebcaa385691aee1cfb5c3968124fff3e61bf2896c6f70d3613e1d7cf0208",
+      "snapshot_bytes": 433995,
+      "snapshot_sha256": "0a1c884b3df02c1ce026f03931536944a594ea0e2c712ce9deac81b353220d40",
+      "food_id": "4",
+      "food_position_m": [
+        -0.004,
+        0.0,
+        0.0
+      ],
+      "food_initial_ug": [
+        24000,
+        6000,
+        48,
+        0
+      ],
+      "surface_water_id": "5",
+      "surface_water_position_m": [
+        0.0,
+        0.0,
+        0.025
+      ],
+      "surface_water_initial_ug": [
+        0,
+        0,
+        125,
+        0
+      ],
+      "eclosion_cut_ms": 3920486400,
+      "eclosion_snapshot_sha256": "54203120a493bb762ebc0d2472ce6f6444e2aa1f20767a03985622e30ade6ffd",
+      "initial_worker_balance": {
+        "time_ms": 5043686400,
+        "body_energy_nj": 1997835105,
+        "body_water_ug": 36,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          792,
+          0,
+          0,
+          0
+        ]
+      },
+      "wall_s": 160.99087,
+      "exit_code": 0,
+      "stdout_sha256": "4d084e948aed9b108f757a3f4dea2772cd75001b0f04c1d8988ac6cc505a77a6",
+      "status": "COMPLETED",
+      "result": {
+        "contract": "native-worker-renewal-v1",
+        "world": "00000000-0000-028d-0000-20000000000a",
+        "worker": 6,
+        "begin_ms": 5043686400,
+        "end_ms": 5389286400,
+        "echo_exact": true,
+        "native": {
+          "state": "2c9b2b348e45afd1",
+          "trace": "46cc38f70f3f0ab2",
+          "final_cursor": 559854,
+          "complete": false,
+          "recoveries": 4,
+          "paid_brood": 0,
+          "brood_between_recoveries": false,
+          "adult_gifts": 50,
+          "larval_water_only": 0,
+          "direct_draws": 4,
+          "cargo_draws": 0,
+          "wick_draws_in_own_need": 4,
+          "cargo_draws_in_own_need": 0,
+          "mixed_water_in_need": 0,
+          "cargo_debit_unknown": 0,
+          "qualifying_brood": false,
+          "min_body_water_ug": 23,
+          "final_body_water_ug": 40,
+          "final_body_energy_nj": 1996078416,
+          "thirst_observations": 4,
+          "owned_drink_reviews": 4,
+          "payable_brood_reviews": 0,
+          "brood_reviews": 0,
+          "renewal_choices": 0,
+          "drink_choice_reviews": 0,
+          "brood_choice_reviews": 0,
+          "drink_brood_reviews": 0,
+          "rejected": 0,
+          "deaths": 0,
+          "first_thirst_ms": 5090126401,
+          "first_sampled_thirst_position_m": [
+            -0.00525,
+            -0.0045,
+            -0.00075
+          ],
+          "first_sampled_thirst_access": {
+            "sensed_wick": true,
+            "at_wick": false,
+            "wick_route_step": true,
+            "owned_motion": false,
+            "owned_care": true,
+            "can_forage_here": false
+          },
+          "world_water_debits_ug": {
+            "3": 350
+          },
+          "selected": [
+            0,
+            0,
+            58,
+            0,
+            0,
+            5,
+            0
+          ],
+          "nutrition_choice_examples": [
+            {
+              "time_ms": 5090126401,
+              "scheduled": 112976,
+              "legal": 32,
+              "contact_ready": 0,
+              "own_deficit_fraction": 0.0125,
+              "reachable_brood": 0,
+              "selected": 5
+            },
+            {
+              "time_ms": 5180126401,
+              "scheduled": 114124,
+              "legal": 32,
+              "contact_ready": 0,
+              "own_deficit_fraction": 0.0125,
+              "reachable_brood": 0,
+              "selected": 5
+            },
+            {
+              "time_ms": 5270126401,
+              "scheduled": 133416,
+              "legal": 32,
+              "contact_ready": 0,
+              "own_deficit_fraction": 0.0125,
+              "reachable_brood": 0,
+              "selected": 5
+            },
+            {
+              "time_ms": 5360126401,
+              "scheduled": 154445,
+              "legal": 32,
+              "contact_ready": 0,
+              "own_deficit_fraction": 0.0125,
+              "reachable_brood": 0,
+              "selected": 5
+            }
+          ],
+          "recovery_examples": [
+            {
+              "debit": 390284,
+              "intake": 390284,
+              "uptake": 390340,
+              "time_ms": 5090126736,
+              "reconciled_ms": 5091386400,
+              "source": 3,
+              "wick": true,
+              "own_deficit_ug": 25,
+              "dose_ug": 25,
+              "absorption_ug": 25,
+              "body_before_ug": 23,
+              "crop_before_ug": 0,
+              "body_after_ug": 48
+            },
+            {
+              "debit": 394307,
+              "intake": 394307,
+              "uptake": 394324,
+              "time_ms": 5180126884,
+              "reconciled_ms": 5181386400,
+              "source": 3,
+              "wick": true,
+              "own_deficit_ug": 25,
+              "dose_ug": 25,
+              "absorption_ug": 25,
+              "body_before_ug": 23,
+              "crop_before_ug": 0,
+              "body_after_ug": 48
+            },
+            {
+              "debit": 461593,
+              "intake": 461593,
+              "uptake": 461899,
+              "time_ms": 5270126455,
+              "reconciled_ms": 5271386400,
+              "source": 3,
+              "wick": true,
+              "own_deficit_ug": 25,
+              "dose_ug": 25,
+              "absorption_ug": 25,
+              "body_before_ug": 23,
+              "crop_before_ug": 0,
+              "body_after_ug": 48
+            },
+            {
+              "debit": 534329,
+              "intake": 534329,
+              "uptake": 535165,
+              "time_ms": 5360126663,
+              "reconciled_ms": 5361386400,
+              "source": 3,
+              "wick": true,
+              "own_deficit_ug": 25,
+              "dose_ug": 25,
+              "absorption_ug": 25,
+              "body_before_ug": 23,
+              "crop_before_ug": 0,
+              "body_after_ug": 48
+            }
+          ],
+          "brood_examples": []
+        },
+        "rule": {
+          "state": "2c9b2b348e45afd1",
+          "trace": "46cc38f70f3f0ab2",
+          "final_cursor": 559854,
+          "complete": false,
+          "recoveries": 4,
+          "paid_brood": 0,
+          "brood_between_recoveries": false,
+          "adult_gifts": 50,
+          "larval_water_only": 0,
+          "direct_draws": 4,
+          "cargo_draws": 0,
+          "wick_draws_in_own_need": 4,
+          "cargo_draws_in_own_need": 0,
+          "mixed_water_in_need": 0,
+          "cargo_debit_unknown": 0,
+          "qualifying_brood": false,
+          "min_body_water_ug": 23,
+          "final_body_water_ug": 40,
+          "final_body_energy_nj": 1996078416,
+          "thirst_observations": 4,
+          "owned_drink_reviews": 4,
+          "payable_brood_reviews": 0,
+          "brood_reviews": 0,
+          "renewal_choices": 0,
+          "drink_choice_reviews": 0,
+          "brood_choice_reviews": 0,
+          "drink_brood_reviews": 0,
+          "rejected": 0,
+          "deaths": 0,
+          "first_thirst_ms": 5090126401,
+          "first_sampled_thirst_position_m": [
+            -0.00525,
+            -0.0045,
+            -0.00075
+          ],
+          "first_sampled_thirst_access": {
+            "sensed_wick": true,
+            "at_wick": false,
+            "wick_route_step": true,
+            "owned_motion": false,
+            "owned_care": true,
+            "can_forage_here": false
+          },
+          "world_water_debits_ug": {
+            "3": 350
+          },
+          "selected": [
+            0,
+            0,
+            58,
+            0,
+            0,
+            5,
+            0
+          ],
+          "nutrition_choice_examples": [
+            {
+              "time_ms": 5090126401,
+              "scheduled": 112976,
+              "legal": 32,
+              "contact_ready": 0,
+              "own_deficit_fraction": 0.0125,
+              "reachable_brood": 0,
+              "selected": 5
+            },
+            {
+              "time_ms": 5180126401,
+              "scheduled": 114124,
+              "legal": 32,
+              "contact_ready": 0,
+              "own_deficit_fraction": 0.0125,
+              "reachable_brood": 0,
+              "selected": 5
+            },
+            {
+              "time_ms": 5270126401,
+              "scheduled": 133416,
+              "legal": 32,
+              "contact_ready": 0,
+              "own_deficit_fraction": 0.0125,
+              "reachable_brood": 0,
+              "selected": 5
+            },
+            {
+              "time_ms": 5360126401,
+              "scheduled": 154445,
+              "legal": 32,
+              "contact_ready": 0,
+              "own_deficit_fraction": 0.0125,
+              "reachable_brood": 0,
+              "selected": 5
+            }
+          ],
+          "recovery_examples": [
+            {
+              "debit": 390284,
+              "intake": 390284,
+              "uptake": 390340,
+              "time_ms": 5090126736,
+              "reconciled_ms": 5091386400,
+              "source": 3,
+              "wick": true,
+              "own_deficit_ug": 25,
+              "dose_ug": 25,
+              "absorption_ug": 25,
+              "body_before_ug": 23,
+              "crop_before_ug": 0,
+              "body_after_ug": 48
+            },
+            {
+              "debit": 394307,
+              "intake": 394307,
+              "uptake": 394324,
+              "time_ms": 5180126884,
+              "reconciled_ms": 5181386400,
+              "source": 3,
+              "wick": true,
+              "own_deficit_ug": 25,
+              "dose_ug": 25,
+              "absorption_ug": 25,
+              "body_before_ug": 23,
+              "crop_before_ug": 0,
+              "body_after_ug": 48
+            },
+            {
+              "debit": 461593,
+              "intake": 461593,
+              "uptake": 461899,
+              "time_ms": 5270126455,
+              "reconciled_ms": 5271386400,
+              "source": 3,
+              "wick": true,
+              "own_deficit_ug": 25,
+              "dose_ug": 25,
+              "absorption_ug": 25,
+              "body_before_ug": 23,
+              "crop_before_ug": 0,
+              "body_after_ug": 48
+            },
+            {
+              "debit": 534329,
+              "intake": 534329,
+              "uptake": 535165,
+              "time_ms": 5360126663,
+              "reconciled_ms": 5361386400,
+              "source": 3,
+              "wick": true,
+              "own_deficit_ug": 25,
+              "dose_ug": 25,
+              "absorption_ug": 25,
+              "body_before_ug": 23,
+              "crop_before_ug": 0,
+              "body_after_ug": 48
+            }
+          ],
+          "brood_examples": []
+        },
+        "paired_rewind": null,
+        "ledgers_checked": true
+      }
+    },
+    {
+      "case": "east-open-late",
+      "horizon_ms": 1209600000,
+      "seed": 1,
+      "layout": "east",
+      "water": "open",
+      "warmup_ms": 2246400000,
+      "founding_command": "NEW_NATIVE_RENEWAL 35184372088836 1 east open",
+      "world": "00000000-0000-028d-0000-200000000004",
+      "physics": 157,
+      "initial_frame_sha256": "4a48cd6591ab4ab63aa94afe5b9e74ef38e3ea1a6a82520cc1c4ba827445c5da",
+      "queen_id": "2",
+      "worker_id": "6",
+      "birth": {
+        "id": "154",
+        "time_ms": 337996800,
+        "kind": "AntBorn",
+        "actor": "6",
+        "related": "2",
+        "source": "3",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "11779",
+        "time_ms": 3914956800,
+        "kind": "StageChanged",
+        "actor": "6",
+        "related": null,
+        "source": "5198",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 1693894,
+      "cut_time_ms": 6161356800,
+      "cut_frame_sha256": "0694c869d07f16bb4980f3bbc64cfbc0abaddb6192f61e935b0ec1f0c9200dda",
+      "snapshot_bytes": 452047,
+      "snapshot_sha256": "602011dea693245315447d85ebc0806873f3da552c8436eb99faac7540edd93c",
+      "food_id": "4",
+      "food_position_m": [
+        0.004,
+        0.0,
+        0.0
+      ],
+      "food_initial_ug": [
+        24000,
+        6000,
+        48,
+        0
+      ],
+      "surface_water_id": "5",
+      "surface_water_position_m": [
+        0.03,
+        0.0,
+        0.0
+      ],
+      "surface_water_initial_ug": [
+        0,
+        0,
+        125,
+        0
+      ],
+      "eclosion_cut_ms": 3914956800,
+      "eclosion_snapshot_sha256": "e16c34de8be4d9fc9c5507b2f38141ef36ef7aac5936235526f7fa27e4f08825",
+      "initial_worker_balance": {
+        "time_ms": 6161356800,
+        "body_energy_nj": 568354558,
+        "body_water_ug": 238,
+        "lipid_ug": 29,
+        "mobile_protein_ug": 0,
+        "crop_ug": [
+          0,
+          49,
+          0,
+          0
+        ]
+      },
+      "wall_s": 600.03241,
+      "status": "BUDGET_CENSORED",
+      "wall_limit_s": 600,
+      "detail": "Paired replay exceeded its wall-clock limit before the verified endpoint"
+    }
+  ]
+}
