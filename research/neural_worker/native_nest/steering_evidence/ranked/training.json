@@ -1,0 +1,1232 @@
+{
+  "phase": "PAIRED_LOCAL_ACTION_RANKING",
+  "enrollment": [
+    {
+      "seed": 1,
+      "layout": "east",
+      "founding_command": "NEW_NATIVE_STEERING 70368744177666 1 east open nursery-wick",
+      "world": "00000000-0000-028d-0000-400000000002",
+      "physics": 157,
+      "initial_frame_sha256": "6c29d011dac541864c879b01c5399eef1bd9bcd60d012edbddf86829be9495ff",
+      "queen_id": "2",
+      "worker_id": "6",
+      "birth": {
+        "id": "154",
+        "time_ms": 337996800,
+        "kind": "AntBorn",
+        "actor": "6",
+        "related": "2",
+        "source": "3",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "11779",
+        "time_ms": 3914956800,
+        "kind": "StageChanged",
+        "actor": "6",
+        "related": null,
+        "source": "5198",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 11779,
+      "cut_time_ms": 3914956800,
+      "cut_frame_sha256": "5ddc6994c60662b0d5647fe6a26a518798ae297f13b399b676acc992bc005a1d",
+      "snapshot_bytes": 351157,
+      "snapshot_sha256": "4ed391c5276a9f1c44ff325720ce3f305ed31bcbf1b5d7b4f7d287cab6e9beae",
+      "status": "ENROLLED",
+      "begin_ms": 3919554234,
+      "end_of_shared_leg_ms": 3919556315,
+      "worker": 6,
+      "shared_leg_action": 5318,
+      "native_leg_m": [
+        0.01,
+        0.001,
+        0.01
+      ],
+      "steering_sha256": "e902f1c895224231a3dd07d5ba7023f555a741794af4cde5502ae297b0a72d77",
+      "steering_bytes": 62752
+    },
+    {
+      "seed": 2,
+      "layout": "north",
+      "founding_command": "NEW_NATIVE_STEERING 70368744177669 2 north open nursery-wick",
+      "world": "00000000-0000-028d-0000-400000000005",
+      "physics": 157,
+      "initial_frame_sha256": "2c716e25e926e36530948be1c7272955fc3c253520f9f2e21af998ec025bf758",
+      "queen_id": "2",
+      "worker_id": "6",
+      "birth": {
+        "id": "159",
+        "time_ms": 343526400,
+        "kind": "AntBorn",
+        "actor": "6",
+        "related": "2",
+        "source": "3",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "12523",
+        "time_ms": 3920486400,
+        "kind": "StageChanged",
+        "actor": "6",
+        "related": null,
+        "source": "5424",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 12523,
+      "cut_time_ms": 3920486400,
+      "cut_frame_sha256": "2ab877669ab3a9203cf2b75a34ca799edfc7f495b5739a88bb1543ba393b266d",
+      "snapshot_bytes": 354389,
+      "snapshot_sha256": "f9a0fec7999cf585ac8aac6054103a9075c9f75c175c6ff93b270f97b5e3c5a4",
+      "status": "ENROLLED",
+      "begin_ms": 3926954538,
+      "end_of_shared_leg_ms": 3926956618,
+      "worker": 6,
+      "shared_leg_action": 5544,
+      "native_leg_m": [
+        -0.01,
+        0.001,
+        -0.01
+      ],
+      "steering_sha256": "efdabf71fb3aae766907262331171156cb6a6c1079729c823a881a322f3d706b",
+      "steering_bytes": 63284
+    },
+    {
+      "seed": 3,
+      "layout": "north",
+      "founding_command": "NEW_NATIVE_STEERING 70368744177671 3 north open nursery-wick",
+      "world": "00000000-0000-028d-0000-400000000007",
+      "physics": 157,
+      "initial_frame_sha256": "31bb7427cdab93dd41f297c144a18f9560e60f2d8025722735961829f07e0097",
+      "queen_id": "2",
+      "worker_id": "8",
+      "birth": {
+        "id": "286",
+        "time_ms": 371625840,
+        "kind": "AntBorn",
+        "actor": "8",
+        "related": "2",
+        "source": "145",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          0.0018125,
+          -0.0045000000000000005,
+          -0.0064375000000000005
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "11189",
+        "time_ms": 3948585840,
+        "kind": "StageChanged",
+        "actor": "8",
+        "related": null,
+        "source": "4941",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          0.0018125,
+          -0.0045000000000000005,
+          -0.0064375000000000005
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 11189,
+      "cut_time_ms": 3948585840,
+      "cut_frame_sha256": "b428b644ce069e5b1a5d6d1a9c9579b9cfc9e7066a6393fcc27e45fb10724df6",
+      "snapshot_bytes": 349123,
+      "snapshot_sha256": "ae89e65396a0a066ad8fcffe68db833fbd3a2f480c0a194db2fdadf26b9751da",
+      "status": "ENROLLED",
+      "begin_ms": 3956097347,
+      "end_of_shared_leg_ms": 3956099348,
+      "worker": 8,
+      "shared_leg_action": 5091,
+      "native_leg_m": [
+        0,
+        0.001,
+        -0.03
+      ],
+      "steering_sha256": "f969fa273dd7a08aa6e1f2e0675d7ed6ef25ad060a72184e0d948cedb8ce36d1",
+      "steering_bytes": 61801
+    },
+    {
+      "seed": 11,
+      "layout": "east",
+      "founding_command": "NEW_NATIVE_STEERING 70368744177686 11 east open nursery-wick",
+      "world": "00000000-0000-028d-0000-400000000016",
+      "physics": 157,
+      "initial_frame_sha256": "225a7607fcfd97c71c0d7de2e562a4710a65142940d00d963e572dbee5ae12a8",
+      "queen_id": "2",
+      "worker_id": "10",
+      "birth": {
+        "id": "285",
+        "time_ms": 382208520,
+        "kind": "AntBorn",
+        "actor": "10",
+        "related": "2",
+        "source": "161",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          0.001875,
+          -0.0045000000000000005,
+          -0.00525
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "11837",
+        "time_ms": 3959168520,
+        "kind": "StageChanged",
+        "actor": "10",
+        "related": null,
+        "source": "5451",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          0.001875,
+          -0.0045000000000000005,
+          -0.00525
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "3",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 11837,
+      "cut_time_ms": 3959168520,
+      "cut_frame_sha256": "94cefa7ff386a2ae53dd9596935afb7bf99a2e52504b3f2727cfb8c1f8f8bf09",
+      "snapshot_bytes": 349627,
+      "snapshot_sha256": "bd68ec4ab766694108b77250515267d1c2dfc4fdc9c73c6d169ff602d9d32f36",
+      "status": "ENROLLED",
+      "begin_ms": 3965570311,
+      "end_of_shared_leg_ms": 3965572391,
+      "worker": 10,
+      "shared_leg_action": 5570,
+      "native_leg_m": [
+        -0.01,
+        0.001,
+        0.01
+      ],
+      "steering_sha256": "992e27aae27017ef9a256f646ccd26f099f86f515d0194a0b1d472ad0a3c3d0a",
+      "steering_bytes": 64030
+    }
+  ],
+  "trials": [
+    {
+      "seed": 1,
+      "condition": "cue",
+      "outcomes": [
+        {
+          "direction": 0,
+          "move_fact": 12131,
+          "outcome": {
+            "id": 12152,
+            "source": 5327,
+            "time_ms": 3919592562,
+            "kind": "FoodCollected",
+            "position_m": [
+              0,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 19,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "score": 2.7508,
+          "state": "9dd316806d9c35a8",
+          "trace": "dfa70007ca970404"
+        },
+        {
+          "direction": 1,
+          "move_fact": 12131,
+          "outcome": {
+            "id": 12152,
+            "source": 5327,
+            "time_ms": 3919592562,
+            "kind": "FoodCollected",
+            "position_m": [
+              0,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 19,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "score": 2.7508,
+          "state": "442215e406551cd5",
+          "trace": "ba56d47e94340940"
+        },
+        {
+          "direction": 2,
+          "move_fact": 12131,
+          "outcome": {
+            "id": 12152,
+            "source": 5327,
+            "time_ms": 3919592722,
+            "kind": "FoodCollected",
+            "position_m": [
+              0,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 19,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "score": 2.7188,
+          "state": "83c5b83426d71c51",
+          "trace": "26496b14bf09d1d5"
+        },
+        {
+          "direction": 3,
+          "move_fact": 12131,
+          "outcome": {
+            "id": 12138,
+            "source": 5323,
+            "time_ms": 3919588398,
+            "kind": "FoodCollected",
+            "position_m": [
+              0,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 19,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "score": 3.5836,
+          "state": "462ccd3d10e22564",
+          "trace": "de625f461731024f"
+        }
+      ],
+      "status": "COMPLETED",
+      "review_ms": 3919556316,
+      "source": 5320,
+      "legal": 15,
+      "cue_m": [
+        8.673617379884035e-18,
+        0,
+        0.010000000000000009
+      ],
+      "cue_fact": 12122
+    },
+    {
+      "seed": 1,
+      "condition": "mirror",
+      "outcomes": [
+        {
+          "direction": 0,
+          "move_fact": 12131,
+          "outcome": {
+            "id": 12152,
+            "source": 5327,
+            "time_ms": 3919592482,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 19,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "score": 2.7668,
+          "state": "93389e150f702e3c",
+          "trace": "798f513bbc9e0a9"
+        },
+        {
+          "direction": 1,
+          "move_fact": 12131,
+          "outcome": {
+            "id": 12138,
+            "source": 5323,
+            "time_ms": 3919588398,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 19,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "score": 3.5836,
+          "state": "a8d871c19d616860",
+          "trace": "c7d55708f759f04a"
+        },
+        {
+          "direction": 2,
+          "move_fact": 12131,
+          "outcome": {
+            "id": 12152,
+            "source": 5327,
+            "time_ms": 3919592722,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 19,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "score": 2.7188,
+          "state": "a7d31f3ff533e630",
+          "trace": "feb2e376569d2430"
+        },
+        {
+          "direction": 3,
+          "move_fact": 12131,
+          "outcome": {
+            "id": 12152,
+            "source": 5327,
+            "time_ms": 3919592562,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.020000000000000018,
+              0.001,
+              0.010000000000000009
+            ],
+            "resource": 19,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "score": 2.7508,
+          "state": "bbfb0e3e5dbcaf72",
+          "trace": "f7d4e273850d3859"
+        }
+      ],
+      "status": "COMPLETED",
+      "review_ms": 3919556316,
+      "source": 5320,
+      "legal": 15,
+      "cue_m": [
+        0.02000000000000001,
+        0,
+        0.010000000000000009
+      ],
+      "cue_fact": 12122
+    },
+    {
+      "seed": 2,
+      "condition": "cue",
+      "outcomes": [
+        {
+          "direction": 0,
+          "move_fact": 12872,
+          "outcome": {
+            "id": 12893,
+            "source": 5553,
+            "time_ms": 3926992865,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "score": 2.7508,
+          "state": "160d224d1f0f3c22",
+          "trace": "304ebfcdfc5ffa45"
+        },
+        {
+          "direction": 1,
+          "move_fact": 12872,
+          "outcome": {
+            "id": 12879,
+            "source": 5549,
+            "time_ms": 3926988701,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "score": 3.5836,
+          "state": "de4076b2376e8b04",
+          "trace": "147c77a65e267540"
+        },
+        {
+          "direction": 2,
+          "move_fact": 12872,
+          "outcome": {
+            "id": 12893,
+            "source": 5553,
+            "time_ms": 3926993023,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "score": 2.7192,
+          "state": "377f44a13877f3bc",
+          "trace": "b647b88dd00a1c04"
+        },
+        {
+          "direction": 3,
+          "move_fact": 12872,
+          "outcome": {
+            "id": 12893,
+            "source": 5553,
+            "time_ms": 3926992863,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.01999999999999999,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "score": 2.7512,
+          "state": "e2e3b6d1ff6085e",
+          "trace": "76d2e6fc82cf4cf"
+        }
+      ],
+      "status": "COMPLETED",
+      "review_ms": 3926956619,
+      "source": 5546,
+      "legal": 15,
+      "cue_m": [
+        -0.019999999999999983,
+        0,
+        -0.009999999999999981
+      ],
+      "cue_fact": 12863
+    },
+    {
+      "seed": 2,
+      "condition": "mirror",
+      "outcomes": [
+        {
+          "direction": 0,
+          "move_fact": 12872,
+          "outcome": {
+            "id": 12893,
+            "source": 5553,
+            "time_ms": 3926992864,
+            "kind": "FoodCollected",
+            "position_m": [
+              0,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "score": 2.751,
+          "state": "9c6f93b6d950d3ef",
+          "trace": "64ef7de911be13d7"
+        },
+        {
+          "direction": 1,
+          "move_fact": 12872,
+          "outcome": {
+            "id": 12893,
+            "source": 5553,
+            "time_ms": 3926992864,
+            "kind": "FoodCollected",
+            "position_m": [
+              0,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "score": 2.751,
+          "state": "5459a19c0ef46c14",
+          "trace": "67e03faaf12c9193"
+        },
+        {
+          "direction": 2,
+          "move_fact": 12872,
+          "outcome": null,
+          "score": 0,
+          "state": "dcba23ba7830df52",
+          "trace": "19f2767a34ee8c45"
+        },
+        {
+          "direction": 3,
+          "move_fact": 12872,
+          "outcome": {
+            "id": 12879,
+            "source": 5549,
+            "time_ms": 3926988700,
+            "kind": "FoodCollected",
+            "position_m": [
+              0,
+              0.001,
+              -0.009999999999999981
+            ],
+            "resource": 20,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "score": 3.5838,
+          "state": "5c16fca1361925a",
+          "trace": "eef14ce93c65ce6e"
+        }
+      ],
+      "status": "COMPLETED",
+      "review_ms": 3926956619,
+      "source": 5546,
+      "legal": 15,
+      "cue_m": [
+        1.9081958235744878e-17,
+        0,
+        -0.009999999999999981
+      ],
+      "cue_fact": 12863
+    },
+    {
+      "seed": 3,
+      "condition": "cue",
+      "outcomes": [
+        {
+          "direction": 0,
+          "move_fact": 11668,
+          "outcome": {
+            "id": 11689,
+            "source": 5100,
+            "time_ms": 3956135593,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.010000000000000009,
+              0.001,
+              -0.03
+            ],
+            "resource": 18,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "score": 2.7512,
+          "state": "76d053efd7c949d5",
+          "trace": "b1ef6a943d202311"
+        },
+        {
+          "direction": 1,
+          "move_fact": 11668,
+          "outcome": {
+            "id": 11689,
+            "source": 5100,
+            "time_ms": 3956135593,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.010000000000000009,
+              0.001,
+              -0.03
+            ],
+            "resource": 18,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "score": 2.7512,
+          "state": "7156fb47b71d4a9a",
+          "trace": "577ac589d25b2bcf"
+        },
+        {
+          "direction": 2,
+          "move_fact": 11668,
+          "outcome": {
+            "id": 11689,
+            "source": 5100,
+            "time_ms": 3956135675,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.010000000000000009,
+              0.001,
+              -0.03
+            ],
+            "resource": 18,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "score": 2.7348,
+          "state": "acc98d253df05074",
+          "trace": "d463b7861b9db37c"
+        },
+        {
+          "direction": 3,
+          "move_fact": 11668,
+          "outcome": {
+            "id": 11675,
+            "source": 5096,
+            "time_ms": 3956131431,
+            "kind": "FoodCollected",
+            "position_m": [
+              0.010000000000000009,
+              0.001,
+              -0.03
+            ],
+            "resource": 18,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "score": 3.5836,
+          "state": "86e87661b8067246",
+          "trace": "468ba6b2c9305140"
+        }
+      ],
+      "status": "COMPLETED",
+      "review_ms": 3956099349,
+      "source": 5093,
+      "legal": 15,
+      "cue_m": [
+        0.01,
+        0,
+        -0.03
+      ],
+      "cue_fact": 11659
+    },
+    {
+      "seed": 3,
+      "condition": "mirror",
+      "outcomes": [
+        {
+          "direction": 0,
+          "move_fact": 11668,
+          "outcome": {
+            "id": 11689,
+            "source": 5100,
+            "time_ms": 3956135592,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              -0.03
+            ],
+            "resource": 18,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "score": 2.7514000000000003,
+          "state": "842c43acdc12d97b",
+          "trace": "53a2ff4ba421e900"
+        },
+        {
+          "direction": 1,
+          "move_fact": 11668,
+          "outcome": {
+            "id": 11675,
+            "source": 5096,
+            "time_ms": 3956131430,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              -0.03
+            ],
+            "resource": 18,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "score": 3.5838,
+          "state": "d9c867f90a3ec5c8",
+          "trace": "fe8ea651e0b9fc5d"
+        },
+        {
+          "direction": 2,
+          "move_fact": 11668,
+          "outcome": {
+            "id": 11689,
+            "source": 5100,
+            "time_ms": 3956135754,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              -0.03
+            ],
+            "resource": 18,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "score": 2.7190000000000003,
+          "state": "1ab0929d49858bf9",
+          "trace": "83b4dda89412f695"
+        },
+        {
+          "direction": 3,
+          "move_fact": 11668,
+          "outcome": {
+            "id": 11689,
+            "source": 5100,
+            "time_ms": 3956135594,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              -0.03
+            ],
+            "resource": 18,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ]
+          },
+          "score": 2.751,
+          "state": "f413da3c8a0f64c8",
+          "trace": "79674963d6cf13b0"
+        }
+      ],
+      "status": "COMPLETED",
+      "review_ms": 3956099349,
+      "source": 5093,
+      "legal": 15,
+      "cue_m": [
+        -0.01,
+        0,
+        -0.03
+      ],
+      "cue_fact": 11659
+    },
+    {
+      "seed": 11,
+      "condition": "cue",
+      "outcomes": [
+        {
+          "direction": 0,
+          "move_fact": 12191,
+          "outcome": {
+            "id": 12212,
+            "source": 5579,
+            "time_ms": 3965608638,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              0
+            ],
+            "resource": 21,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "score": 2.7508,
+          "state": "4d05d3e166c8018a",
+          "trace": "67c433ac2a2e0dd"
+        },
+        {
+          "direction": 1,
+          "move_fact": 12191,
+          "outcome": {
+            "id": 12212,
+            "source": 5579,
+            "time_ms": 3965608638,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              0
+            ],
+            "resource": 21,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "score": 2.7508,
+          "state": "1842055c5b90c8cc",
+          "trace": "e8eec1b404efe93b"
+        },
+        {
+          "direction": 2,
+          "move_fact": 12191,
+          "outcome": null,
+          "score": 0,
+          "state": "1626d399ad58df84",
+          "trace": "2a04c70e93b2d8c3"
+        },
+        {
+          "direction": 3,
+          "move_fact": 12191,
+          "outcome": {
+            "id": 12198,
+            "source": 5575,
+            "time_ms": 3965604474,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              0
+            ],
+            "resource": 21,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "score": 3.5836,
+          "state": "7feba677e18f370",
+          "trace": "d76941de8f5bf66"
+        }
+      ],
+      "status": "COMPLETED",
+      "review_ms": 3965572392,
+      "source": 5572,
+      "legal": 15,
+      "cue_m": [
+        -0.009999999999999981,
+        0,
+        8.673617379884035e-18
+      ],
+      "cue_fact": 12182
+    },
+    {
+      "seed": 11,
+      "condition": "mirror",
+      "outcomes": [
+        {
+          "direction": 0,
+          "move_fact": 12191,
+          "outcome": {
+            "id": 12212,
+            "source": 5579,
+            "time_ms": 3965608558,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              0.020000000000000018
+            ],
+            "resource": 21,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "score": 2.7668,
+          "state": "ae773f693cf6078b",
+          "trace": "a4f615039e713dc8"
+        },
+        {
+          "direction": 1,
+          "move_fact": 12191,
+          "outcome": {
+            "id": 12198,
+            "source": 5575,
+            "time_ms": 3965604474,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              0.020000000000000018
+            ],
+            "resource": 21,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "score": 3.5836,
+          "state": "29d82ade1e62c34f",
+          "trace": "15d7fae82c436ae7"
+        },
+        {
+          "direction": 2,
+          "move_fact": 12191,
+          "outcome": {
+            "id": 12212,
+            "source": 5579,
+            "time_ms": 3965608716,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              0.020000000000000018
+            ],
+            "resource": 21,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "score": 2.7352,
+          "state": "f3ab9422213e051",
+          "trace": "c33624abec0ddb61"
+        },
+        {
+          "direction": 3,
+          "move_fact": 12191,
+          "outcome": {
+            "id": 12212,
+            "source": 5579,
+            "time_ms": 3965608638,
+            "kind": "FoodCollected",
+            "position_m": [
+              -0.009999999999999981,
+              0.001,
+              0.020000000000000018
+            ],
+            "resource": 21,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ]
+          },
+          "score": 2.7508,
+          "state": "5b9fd519ff8108e7",
+          "trace": "82aee29873878ee6"
+        }
+      ],
+      "status": "COMPLETED",
+      "review_ms": 3965572392,
+      "source": 5572,
+      "legal": 15,
+      "cue_m": [
+        -0.009999999999999981,
+        0,
+        0.02000000000000001
+      ],
+      "cue_fact": 12182
+    }
+  ],
+  "updates": [
+    {
+      "update": 128,
+      "experiences": 32,
+      "weight_sha256": "51245adfb687dbef35c03a93e79a9936c62337544b4c8db75dc89351fdbc763d"
+    },
+    {
+      "update": 256,
+      "experiences": 32,
+      "weight_sha256": "4777a1303d142a3201232e6e07d913f0e4432c09d5a63af284ea235580f45e99"
+    }
+  ],
+  "model_seed": 157021,
+  "core_sha256": "0597a7ef83772a28c73574f08d2ecb78e02c8cd4cfb8fc87db96dfbc28a457c0",
+  "worker_sha256": "5bdcedfc46911407227e7663a226103f514b958391a0ba2570e255f355107b87"
+}
