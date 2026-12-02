@@ -3,7 +3,10 @@
 const element = id => document.getElementById(id);
 const timeline = element('time');
 const scenario = element('scene');
-const recording = 'varied';
+const options = new URLSearchParams(location.search);
+const recording = options.get('study') === 'search' ? 'search' : 'varied';
+element('trial-data').href = `${recording}/paired.csv`;
+element('outcome-data').href = `${recording}/analysis.json`;
 const fmt = ms => `${(ms/1000).toFixed(3)} s`;
 const arms = {new: 'New reward', old: 'Old reward', rule: 'Local Rule'};
 const phases = {initial: 'Initial', middle: 'Intermediate', final: 'Selected final'};
@@ -190,7 +193,7 @@ Promise.all([json('replays.json'), json('assessment.json'), json('analysis.json'
   index = replays; freeze = assessment; results = analysis;
   const knownScenes = ['learning','comparison','route','blocked','failure','old-learning'];
   for (const key of knownScenes) if (index.scenes[key]) scenario.add(new Option(index.scenes[key].label,key));
-  const requested = new URLSearchParams(location.search).get('view');
+  const requested = options.get('view');
   if (requested && index.scenes[requested]) scenario.value = requested;
   scenario.disabled = false;
   return load();

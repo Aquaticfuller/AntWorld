@@ -82,7 +82,7 @@ def native_arm(arm, model, inference):
 
 
 def parse_rows(table):
-    return [{k: v if k in ("condition", "arm", "probe_task", "route") else int(v) for k, v in row.items()}
+    return [{k: v if k in ("condition", "arm", "probe_task", "route", "motor") else int(v) for k, v in row.items()}
             for row in csv.DictReader(io.StringIO(table))]
 
 
@@ -124,11 +124,14 @@ def checkpoints_from(entries, rounds):
 
 def measure_checkpoints(binary, training, inference, rounds, suite):
     entries = []
+    identities = {(condition, seed) for condition in CONDITIONS for seed in seeds_for("development", suite)}
     for arm in ARMS:
         snapshots = list(range(0, rounds+1, 500)) if arm in FITS else [-1]
         for update in snapshots:
             model = training / arm / "checkpoints" / f"{update}.weights"
             rows = evaluate(binary, "development", arm, model, inference=inference, suite=suite)
+            require(len(rows) == len(identities) and {(r["condition"], r["seed"]) for r in rows} == identities,
+                    "Development seed coverage differs")
             for condition in CONDITIONS:
                 for shape in range(2):
                     block = [r for r in rows if r["condition"] == condition and layout(r["seed"]) == shape]
@@ -487,6 +490,12 @@ def verify(binary, target):
     receipt = read_json(target / "receipt.json")
     for path, sha in receipt["artifacts"].items():
         require(digest(target / path) == sha, f"Artifact changed at {path}")
+    if (target / "motor-check.json").exists():
+        motor_rows = target / "motor-paired.csv"
+        ablation = read_json(target / "motor-check.json")
+        require(digest(motor_rows) == ablation["rows_sha256"] and
+                summarize_motors(parse_rows(motor_rows.read_text(encoding="ascii"))) == ablation["mixed"],
+                "Paired motor results differ from source rows")
     rows = keyed(parse_rows((target / "paired.csv").read_text(encoding="ascii")), frozen["suite"])
     result = analyze(rows, frozen["suite"])
     index = replay_index(rows, frozen["inference"], frozen["suite"])
@@ -512,23 +521,29 @@ def verify(binary, target):
                       "verdict": result["verdict"]}))
 
 
+def summarize_motors(pairs):
+    motors = ("original", "interior")
+    identities = {(condition, seed, arm, motor) for condition in CONDITIONS for seed in seeds_for("development", "search")
+                  for arm in ARMS for motor in motors}
+    require(len(pairs) == len(identities) and {(r["condition"], r["seed"], r["arm"], r["motor"]) for r in pairs} == identities,
+            "Motor ablation is unpaired")
+    for row in pairs:
+        validate_outcome(row)
+    return {arm: {motor: count_outcomes([r for r in pairs if r["condition"] == "mixed" and r["arm"] == arm and r["motor"] == motor])
+                  for motor in motors} for arm in ARMS}
+
+
 def motor_check(binary, target, original):
     frozen = assessment_freeze(original)
     require(frozen["suite"] == "varied" and not target.exists(), "Use the previous blind freeze and a new motor-check output")
     pairs = []
-    counts = {}
     for arm in ARMS:
         model = weights(original, frozen, arm, "final")
-        counts[arm] = {}
         for motor in ("original", "interior"):
             rows = evaluate(binary, "development", arm, model, inference=frozen["inference"], suite="search",
                             legacy_motor=(motor == "original"))
-            require({(r["condition"], r["seed"]) for r in rows} == {(cond, seed) for cond in CONDITIONS
-                    for seed in seeds_for("development", "search")}, "Motor ablation is unpaired")
-            for row in rows:
-                validate_outcome(row)
-                pairs.append(dict(row, motor=motor))
-            counts[arm][motor] = count_outcomes([r for r in rows if r["condition"] == "mixed"])
+            pairs.extend(dict(row, motor=motor) for row in rows)
+    counts = summarize_motors(pairs)
     target.mkdir(parents=True)
     write_rows(target / "motor-paired.csv", pairs)
     write_json(target / "motor-check.json", {"source_assessment_sha256": digest(original / "assessment.json"),
