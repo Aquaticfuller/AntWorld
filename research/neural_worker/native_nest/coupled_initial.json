@@ -1,0 +1,7076 @@
+{
+  "schema": "antworld.native-worker-coupled.run.v1",
+  "live_core_sha256": "3dadd0e745d943d14358018a062a1cd61f3ad6bab9055fbd07cecc4ab8361379",
+  "worker_runner_sha256": "6f330b1aa1d48128625a75394a2e60c3405bdd30ae946e701c6243897d8a186b",
+  "mode": "coupled",
+  "cases": [
+    {
+      "case": "wick-225",
+      "assessment": "FROZEN_DEVELOPMENT",
+      "horizon_ms": 10800000,
+      "ancestry": "historical_migrated_development",
+      "archive_sha256": "1dcdb9aa772473057fdcb410b0e911009623ac428d4a1fa45d6d09f4062e1ed2",
+      "source_physics": 156,
+      "physics": 157,
+      "seed": 2,
+      "world": "00000000-0000-028d-0000-023b0000264a",
+      "worker_id": "20",
+      "queen_id": "2",
+      "wick_id": "3",
+      "cut_time_ms": 19440000000,
+      "cut_cursor": 8892380,
+      "cut_frame_sha256": "0559ad6fffe41a59d3a4057ac747a81ffc23cd1e8770246454d86167737f86c5",
+      "snapshot_bytes": 481099,
+      "snapshot_sha256": "e70dbaa2bf8bd26c9f9fdac3156252d5a4c7356f7a441c66af51757f440d7f90",
+      "initial_balances": {
+        "worker": {
+          "time_ms": 19440000000,
+          "body_energy_nj": 1997293576,
+          "body_water_ug": 1917,
+          "lipid_ug": 0,
+          "mobile_protein_ug": 0,
+          "crop_ug": [
+            776,
+            0,
+            0,
+            0
+          ]
+        },
+        "foundress": {
+          "time_ms": 19440000000,
+          "body_energy_nj": 1253919314,
+          "body_water_ug": 86,
+          "lipid_ug": 1510,
+          "mobile_protein_ug": 400,
+          "crop_ug": [
+            0,
+            85,
+            0,
+            0
+          ]
+        }
+      },
+      "runner_wall_s": 4.427739,
+      "worker_exit_code": 0,
+      "worker_stdout_sha256": "e4a6d124546964fe232e84af6ff242b86499f728548511cd0588bc754013c16f",
+      "status": "COMPLETED",
+      "result": {
+        "contract": 3,
+        "world": "00000000-0000-028d-0000-023b0000264a",
+        "worker": 20,
+        "start_ms": 19440000000,
+        "start_fact": 8892380,
+        "end_ms": 19450800000,
+        "echo_exact": true,
+        "echo": {
+          "state": "0f938101eb354f8e",
+          "trace": "017460b0858e1150",
+          "end_fact": 8897983,
+          "alive": true,
+          "energy_nj": 1994474718,
+          "hydration_ug": 2000,
+          "direct_water_ug": 147,
+          "absorbed_water_ug": 86,
+          "cargo_water_ug": 0,
+          "positive_gifts": 8,
+          "paid_brood": 0,
+          "deaths": 0,
+          "candidate_reviews": 0,
+          "sites": [
+            0,
+            0,
+            0
+          ],
+          "offered": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "selected": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "drink_share": 0,
+          "drink_brood": 0,
+          "rejections": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "care": [
+            [
+              0,
+              5,
+              5,
+              5,
+              0
+            ],
+            [
+              0,
+              21,
+              21,
+              21,
+              0
+            ],
+            [
+              0,
+              8,
+              8,
+              8,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "cycles_by_water_path": [
+            4,
+            0
+          ],
+          "cycle_examples": [
+            {
+              "debit_fact": 8892612,
+              "wick": true,
+              "facts": [
+                8892612,
+                8892657,
+                8892729
+              ],
+              "times_ms": [
+                19440875433,
+                19441418402,
+                19441420795
+              ],
+              "water_source": 3,
+              "recipient": 2,
+              "water_uptake_ug": 25,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "debit_fact": 8892827,
+              "wick": true,
+              "facts": [
+                8892827,
+                8893386,
+                8893897
+              ],
+              "times_ms": [
+                19442210026,
+                19443026196,
+                19443944712
+              ],
+              "water_source": 3,
+              "recipient": 2,
+              "water_uptake_ug": 25,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                8,
+                0,
+                12,
+                0
+              ]
+            },
+            {
+              "debit_fact": 8894031,
+              "wick": true,
+              "facts": [
+                8894031,
+                8894494,
+                8894563
+              ],
+              "times_ms": [
+                19445014743,
+                19445644802,
+                19445647160
+              ],
+              "water_source": 3,
+              "recipient": 2,
+              "water_uptake_ug": 1,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                6,
+                0,
+                12,
+                0
+              ]
+            }
+          ],
+          "decisions": [],
+          "event_samples": [
+            {
+              "fact": 8892601,
+              "ms": 19440875259,
+              "source": 2523281,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.00025,
+                -0.004,
+                0.00125
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 1
+            },
+            {
+              "fact": 8892604,
+              "ms": 19440875260,
+              "source": 2523371,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.00025,
+                -0.004,
+                0.00125
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 2
+            },
+            {
+              "fact": 8892609,
+              "ms": 19440875433,
+              "source": 2523373,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.000125,
+                -0.004,
+                0.00125
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 3
+            },
+            {
+              "fact": 8892612,
+              "ms": 19440875433,
+              "source": 2523373,
+              "kind": 59,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 3,
+              "position_m": [
+                0.000125,
+                -0.004,
+                0.00125
+              ],
+              "mass_ug": [
+                0,
+                0,
+                25,
+                0
+              ]
+            },
+            {
+              "fact": 8892657,
+              "ms": 19441418402,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.000125,
+                -0.004,
+                0.00125
+              ],
+              "mass_ug": [
+                0,
+                0,
+                25,
+                0
+              ]
+            },
+            {
+              "fact": 8892662,
+              "ms": 19441418402,
+              "source": 2523390,
+              "kind": 59,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 3,
+              "position_m": [
+                0.000125,
+                -0.004,
+                0.00125
+              ],
+              "mass_ug": [
+                0,
+                0,
+                25,
+                0
+              ]
+            },
+            {
+              "fact": 8892665,
+              "ms": 19441418403,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.000125,
+                -0.004,
+                0.00125
+              ],
+              "mass_ug": [
+                0,
+                0,
+                1,
+                0
+              ]
+            },
+            {
+              "fact": 8892668,
+              "ms": 19441418577,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.000125,
+                -0.004,
+                0.00125
+              ],
+              "mass_ug": [
+                0,
+                0,
+                17,
+                0
+              ]
+            },
+            {
+              "fact": 8892729,
+              "ms": 19441420795,
+              "source": 2523403,
+              "kind": 21,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                0.0001875,
+                -0.004,
+                0.0010625
+              ],
+              "mass_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 8892736,
+              "ms": 19441422795,
+              "source": 2523405,
+              "kind": 21,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                0.0001875,
+                -0.004,
+                0.0010625
+              ],
+              "mass_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 8892743,
+              "ms": 19441424795,
+              "source": 2523406,
+              "kind": 21,
+              "outcome": 1,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                0.0001875,
+                -0.004,
+                0.0010625
+              ],
+              "mass_ug": [
+                80,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 8892827,
+              "ms": 19442210026,
+              "source": 2523431,
+              "kind": 59,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 3,
+              "position_m": [
+                0.000125,
+                -0.004,
+                0.001
+              ],
+              "mass_ug": [
+                0,
+                0,
+                25,
+                0
+              ]
+            }
+          ]
+        },
+        "native": {
+          "state": "0f938101eb354f8e",
+          "trace": "017460b0858e1150",
+          "end_fact": 8897983,
+          "alive": true,
+          "energy_nj": 1994474718,
+          "hydration_ug": 2000,
+          "direct_water_ug": 147,
+          "absorbed_water_ug": 86,
+          "cargo_water_ug": 0,
+          "positive_gifts": 8,
+          "paid_brood": 0,
+          "deaths": 0,
+          "candidate_reviews": 0,
+          "sites": [
+            0,
+            0,
+            0
+          ],
+          "offered": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "selected": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "drink_share": 0,
+          "drink_brood": 0,
+          "rejections": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "care": [
+            [
+              0,
+              5,
+              5,
+              5,
+              0
+            ],
+            [
+              0,
+              21,
+              21,
+              21,
+              0
+            ],
+            [
+              0,
+              8,
+              8,
+              8,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "cycles_by_water_path": [
+            4,
+            0
+          ],
+          "cycle_examples": [
+            {
+              "debit_fact": 8892612,
+              "wick": true,
+              "facts": [
+                8892612,
+                8892657,
+                8892729
+              ],
+              "times_ms": [
+                19440875433,
+                19441418402,
+                19441420795
+              ],
+              "water_source": 3,
+              "recipient": 2,
+              "water_uptake_ug": 25,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "debit_fact": 8892827,
+              "wick": true,
+              "facts": [
+                8892827,
+                8893386,
+                8893897
+              ],
+              "times_ms": [
+                19442210026,
+                19443026196,
+                19443944712
+              ],
+              "water_source": 3,
+              "recipient": 2,
+              "water_uptake_ug": 25,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                8,
+                0,
+                12,
+                0
+              ]
+            },
+            {
+              "debit_fact": 8894031,
+              "wick": true,
+              "facts": [
+                8894031,
+                8894494,
+                8894563
+              ],
+              "times_ms": [
+                19445014743,
+                19445644802,
+                19445647160
+              ],
+              "water_source": 3,
+              "recipient": 2,
+              "water_uptake_ug": 1,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                6,
+                0,
+                12,
+                0
+              ]
+            }
+          ],
+          "decisions": [],
+          "event_samples": [
+            {
+              "fact": 8892601,
+              "ms": 19440875259,
+              "source": 2523281,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.00025,
+                -0.004,
+                0.00125
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 1
+            },
+            {
+              "fact": 8892604,
+              "ms": 19440875260,
+              "source": 2523371,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.00025,
+                -0.004,
+                0.00125
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 2
+            },
+            {
+              "fact": 8892609,
+              "ms": 19440875433,
+              "source": 2523373,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.000125,
+                -0.004,
+                0.00125
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 3
+            },
+            {
+              "fact": 8892612,
+              "ms": 19440875433,
+              "source": 2523373,
+              "kind": 59,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 3,
+              "position_m": [
+                0.000125,
+                -0.004,
+                0.00125
+              ],
+              "mass_ug": [
+                0,
+                0,
+                25,
+                0
+              ]
+            },
+            {
+              "fact": 8892657,
+              "ms": 19441418402,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.000125,
+                -0.004,
+                0.00125
+              ],
+              "mass_ug": [
+                0,
+                0,
+                25,
+                0
+              ]
+            },
+            {
+              "fact": 8892662,
+              "ms": 19441418402,
+              "source": 2523390,
+              "kind": 59,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 3,
+              "position_m": [
+                0.000125,
+                -0.004,
+                0.00125
+              ],
+              "mass_ug": [
+                0,
+                0,
+                25,
+                0
+              ]
+            },
+            {
+              "fact": 8892665,
+              "ms": 19441418403,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.000125,
+                -0.004,
+                0.00125
+              ],
+              "mass_ug": [
+                0,
+                0,
+                1,
+                0
+              ]
+            },
+            {
+              "fact": 8892668,
+              "ms": 19441418577,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.000125,
+                -0.004,
+                0.00125
+              ],
+              "mass_ug": [
+                0,
+                0,
+                17,
+                0
+              ]
+            },
+            {
+              "fact": 8892729,
+              "ms": 19441420795,
+              "source": 2523403,
+              "kind": 21,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                0.0001875,
+                -0.004,
+                0.0010625
+              ],
+              "mass_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 8892736,
+              "ms": 19441422795,
+              "source": 2523405,
+              "kind": 21,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                0.0001875,
+                -0.004,
+                0.0010625
+              ],
+              "mass_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 8892743,
+              "ms": 19441424795,
+              "source": 2523406,
+              "kind": 21,
+              "outcome": 1,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                0.0001875,
+                -0.004,
+                0.0010625
+              ],
+              "mass_ug": [
+                80,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 8892827,
+              "ms": 19442210026,
+              "source": 2523431,
+              "kind": 59,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 3,
+              "position_m": [
+                0.000125,
+                -0.004,
+                0.001
+              ],
+              "mass_ug": [
+                0,
+                0,
+                25,
+                0
+              ]
+            }
+          ]
+        },
+        "rule": {
+          "state": "0f938101eb354f8e",
+          "trace": "017460b0858e1150",
+          "end_fact": 8897983,
+          "alive": true,
+          "energy_nj": 1994474718,
+          "hydration_ug": 2000,
+          "direct_water_ug": 147,
+          "absorbed_water_ug": 86,
+          "cargo_water_ug": 0,
+          "positive_gifts": 8,
+          "paid_brood": 0,
+          "deaths": 0,
+          "candidate_reviews": 0,
+          "sites": [
+            0,
+            0,
+            0
+          ],
+          "offered": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "selected": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "drink_share": 0,
+          "drink_brood": 0,
+          "rejections": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "care": [
+            [
+              0,
+              5,
+              5,
+              5,
+              0
+            ],
+            [
+              0,
+              21,
+              21,
+              21,
+              0
+            ],
+            [
+              0,
+              8,
+              8,
+              8,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "cycles_by_water_path": [
+            4,
+            0
+          ],
+          "cycle_examples": [
+            {
+              "debit_fact": 8892612,
+              "wick": true,
+              "facts": [
+                8892612,
+                8892657,
+                8892729
+              ],
+              "times_ms": [
+                19440875433,
+                19441418402,
+                19441420795
+              ],
+              "water_source": 3,
+              "recipient": 2,
+              "water_uptake_ug": 25,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "debit_fact": 8892827,
+              "wick": true,
+              "facts": [
+                8892827,
+                8893386,
+                8893897
+              ],
+              "times_ms": [
+                19442210026,
+                19443026196,
+                19443944712
+              ],
+              "water_source": 3,
+              "recipient": 2,
+              "water_uptake_ug": 25,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                8,
+                0,
+                12,
+                0
+              ]
+            },
+            {
+              "debit_fact": 8894031,
+              "wick": true,
+              "facts": [
+                8894031,
+                8894494,
+                8894563
+              ],
+              "times_ms": [
+                19445014743,
+                19445644802,
+                19445647160
+              ],
+              "water_source": 3,
+              "recipient": 2,
+              "water_uptake_ug": 1,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                6,
+                0,
+                12,
+                0
+              ]
+            }
+          ],
+          "decisions": [],
+          "event_samples": [
+            {
+              "fact": 8892601,
+              "ms": 19440875259,
+              "source": 2523281,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.00025,
+                -0.004,
+                0.00125
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 1
+            },
+            {
+              "fact": 8892604,
+              "ms": 19440875260,
+              "source": 2523371,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.00025,
+                -0.004,
+                0.00125
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 2
+            },
+            {
+              "fact": 8892609,
+              "ms": 19440875433,
+              "source": 2523373,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.000125,
+                -0.004,
+                0.00125
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 3
+            },
+            {
+              "fact": 8892612,
+              "ms": 19440875433,
+              "source": 2523373,
+              "kind": 59,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 3,
+              "position_m": [
+                0.000125,
+                -0.004,
+                0.00125
+              ],
+              "mass_ug": [
+                0,
+                0,
+                25,
+                0
+              ]
+            },
+            {
+              "fact": 8892657,
+              "ms": 19441418402,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.000125,
+                -0.004,
+                0.00125
+              ],
+              "mass_ug": [
+                0,
+                0,
+                25,
+                0
+              ]
+            },
+            {
+              "fact": 8892662,
+              "ms": 19441418402,
+              "source": 2523390,
+              "kind": 59,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 3,
+              "position_m": [
+                0.000125,
+                -0.004,
+                0.00125
+              ],
+              "mass_ug": [
+                0,
+                0,
+                25,
+                0
+              ]
+            },
+            {
+              "fact": 8892665,
+              "ms": 19441418403,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.000125,
+                -0.004,
+                0.00125
+              ],
+              "mass_ug": [
+                0,
+                0,
+                1,
+                0
+              ]
+            },
+            {
+              "fact": 8892668,
+              "ms": 19441418577,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.000125,
+                -0.004,
+                0.00125
+              ],
+              "mass_ug": [
+                0,
+                0,
+                17,
+                0
+              ]
+            },
+            {
+              "fact": 8892729,
+              "ms": 19441420795,
+              "source": 2523403,
+              "kind": 21,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                0.0001875,
+                -0.004,
+                0.0010625
+              ],
+              "mass_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 8892736,
+              "ms": 19441422795,
+              "source": 2523405,
+              "kind": 21,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                0.0001875,
+                -0.004,
+                0.0010625
+              ],
+              "mass_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 8892743,
+              "ms": 19441424795,
+              "source": 2523406,
+              "kind": 21,
+              "outcome": 1,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                0.0001875,
+                -0.004,
+                0.0010625
+              ],
+              "mass_ug": [
+                80,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 8892827,
+              "ms": 19442210026,
+              "source": 2523431,
+              "kind": 59,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 3,
+              "position_m": [
+                0.000125,
+                -0.004,
+                0.001
+              ],
+              "mass_ug": [
+                0,
+                0,
+                25,
+                0
+              ]
+            }
+          ]
+        },
+        "ledgers_checked": true
+      }
+    },
+    {
+      "case": "nearby-1",
+      "assessment": "FROZEN_DEVELOPMENT",
+      "ancestry": "fresh_natural_eclosion",
+      "seed": 1,
+      "supply": "nearby",
+      "horizon_ms": 345600000,
+      "founding_command": "NEW_PROVISIONED_NEST 2503965943369 1 250 80 plugged 1955 reachable nearby sheltered mineral blocked-departure-drink wet-wick",
+      "world": "00000000-0000-028d-0000-024700002649",
+      "physics": 157,
+      "initial_frame_sha256": "906452a25e388cafff0428be89d3f9cdb53b5eef5cffb40cb5058bc7ce67fba5",
+      "queen_id": "2",
+      "worker_id": "8",
+      "birth": {
+        "id": "172",
+        "time_ms": 337996800,
+        "kind": "AntBorn",
+        "actor": "8",
+        "related": "2",
+        "source": "3",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "11965",
+        "time_ms": 3914956800,
+        "kind": "StageChanged",
+        "actor": "8",
+        "related": null,
+        "source": "5380",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 11965,
+      "cut_time_ms": 3914956800,
+      "cut_frame_sha256": "9a8581144eb03f61e83009fdbb5264a89ec383392c5ad29afd88d3de984e1770",
+      "snapshot_bytes": 351375,
+      "snapshot_sha256": "b13ef8dd12d4b4590966802cdc69efc0731ed40a696e47469c30f2f085945ef1",
+      "initial_balances": {
+        "worker": {
+          "time_ms": 3914956800,
+          "body_energy_nj": 50000000,
+          "body_water_ug": 507,
+          "lipid_ug": 29,
+          "mobile_protein_ug": 0,
+          "crop_ug": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "foundress": {
+          "time_ms": 3914956800,
+          "body_energy_nj": 1085193396,
+          "body_water_ug": 742,
+          "lipid_ug": 1920,
+          "mobile_protein_ug": 570,
+          "crop_ug": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "runner_wall_s": 46.9412,
+      "worker_exit_code": 0,
+      "worker_stdout_sha256": "1de4e790f59bced55cb3abe6fc465ae357c47c3312d8268da23c1fa78e531f59",
+      "status": "COMPLETED",
+      "result": {
+        "contract": 3,
+        "world": "00000000-0000-028d-0000-024700002649",
+        "worker": 8,
+        "start_ms": 3914956800,
+        "start_fact": 11965,
+        "end_ms": 4260556800,
+        "echo_exact": true,
+        "echo": {
+          "state": "ea5ce60f2fd34a30",
+          "trace": "652a60c3ecd74781",
+          "end_fact": 77123,
+          "alive": true,
+          "energy_nj": 1998787572,
+          "hydration_ug": 2000,
+          "direct_water_ug": 0,
+          "absorbed_water_ug": 3871,
+          "cargo_water_ug": 4188,
+          "positive_gifts": 71,
+          "paid_brood": 0,
+          "deaths": 0,
+          "candidate_reviews": 60,
+          "sites": [
+            3,
+            0,
+            57
+          ],
+          "offered": [
+            3,
+            19,
+            42,
+            0,
+            39,
+            0,
+            18
+          ],
+          "selected": [
+            1,
+            7,
+            42,
+            0,
+            8,
+            0,
+            2
+          ],
+          "drink_share": 0,
+          "drink_brood": 0,
+          "rejections": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "care": [
+            [
+              0,
+              115,
+              115,
+              115,
+              0
+            ],
+            [
+              0,
+              171,
+              171,
+              171,
+              0
+            ],
+            [
+              0,
+              70,
+              69,
+              69,
+              1
+            ],
+            [
+              0,
+              8,
+              8,
+              8,
+              0
+            ]
+          ],
+          "cycles_by_water_path": [
+            0,
+            27
+          ],
+          "cycle_examples": [
+            {
+              "debit_fact": 12303,
+              "wick": false,
+              "facts": [
+                12310,
+                12316,
+                12613
+              ],
+              "times_ms": [
+                3919316137,
+                3919346138,
+                3920458980
+              ],
+              "water_source": 4,
+              "recipient": 2,
+              "water_uptake_ug": 60,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "debit_fact": 13184,
+              "wick": false,
+              "facts": [
+                13191,
+                13197,
+                13766
+              ],
+              "times_ms": [
+                3922442846,
+                3922445007,
+                3923587546
+              ],
+              "water_source": 7,
+              "recipient": 2,
+              "water_uptake_ug": 100,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "debit_fact": 14687,
+              "wick": false,
+              "facts": [
+                14694,
+                14700,
+                15019
+              ],
+              "times_ms": [
+                3936138456,
+                3936168457,
+                3938097509
+              ],
+              "water_source": 4,
+              "recipient": 2,
+              "water_uptake_ug": 60,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                13,
+                0,
+                0,
+                0
+              ]
+            }
+          ],
+          "decisions": [
+            {
+              "ms": 3923585083,
+              "source": 5902,
+              "site": 2,
+              "legal": 6,
+              "contact_ready": 0,
+              "native": 2,
+              "selected": 2,
+              "own_fractions": [
+                0.999332785606,
+                0.902499973774,
+                0.398999989033,
+                0,
+                0,
+                0.000667214393616,
+                0
+              ]
+            },
+            {
+              "ms": 3943241976,
+              "source": 6610,
+              "site": 2,
+              "legal": 6,
+              "contact_ready": 0,
+              "native": 2,
+              "selected": 2,
+              "own_fractions": [
+                0.997245311737,
+                1,
+                0.578999996185,
+                0,
+                0.082999996841,
+                0.00275468826294,
+                0
+              ]
+            },
+            {
+              "ms": 3950265066,
+              "source": 7520,
+              "site": 0,
+              "legal": 17,
+              "contact_ready": 0,
+              "native": 0,
+              "selected": 0,
+              "own_fractions": [
+                0.997557222843,
+                1,
+                0.713999986649,
+                0,
+                0.0989999994636,
+                0.00244277715683,
+                0
+              ]
+            },
+            {
+              "ms": 3953991830,
+              "source": 7712,
+              "site": 0,
+              "legal": 17,
+              "contact_ready": 0,
+              "native": 4,
+              "selected": 4,
+              "own_fractions": [
+                0.999691963196,
+                1,
+                0.712999999523,
+                0,
+                0.097999997437,
+                0.000308036804199,
+                0
+              ]
+            },
+            {
+              "ms": 4009937681,
+              "source": 11145,
+              "site": 2,
+              "legal": 20,
+              "contact_ready": 4,
+              "native": 2,
+              "selected": 2,
+              "own_fractions": [
+                0.999378859997,
+                1,
+                0.885999977589,
+                0,
+                0.0869999974966,
+                0.000621140003204,
+                0
+              ]
+            },
+            {
+              "ms": 4020758808,
+              "source": 11369,
+              "site": 2,
+              "legal": 20,
+              "contact_ready": 0,
+              "native": 2,
+              "selected": 2,
+              "own_fractions": [
+                0.997963607311,
+                0.999000012875,
+                0.873000025749,
+                0,
+                0,
+                0.00203639268875,
+                0
+              ]
+            },
+            {
+              "ms": 4028651808,
+              "source": 11541,
+              "site": 2,
+              "legal": 20,
+              "contact_ready": 0,
+              "native": 2,
+              "selected": 2,
+              "own_fractions": [
+                0.998016238213,
+                0.998000025749,
+                0.871999979019,
+                0,
+                0,
+                0.00198376178741,
+                0
+              ]
+            },
+            {
+              "ms": 4028652567,
+              "source": 11556,
+              "site": 2,
+              "legal": 20,
+              "contact_ready": 0,
+              "native": 2,
+              "selected": 2,
+              "own_fractions": [
+                0.998015522957,
+                0.998000025749,
+                0.871999979019,
+                0,
+                0,
+                0.00198447704315,
+                0
+              ]
+            },
+            {
+              "ms": 4028653101,
+              "source": 11566,
+              "site": 2,
+              "legal": 20,
+              "contact_ready": 0,
+              "native": 2,
+              "selected": 2,
+              "own_fractions": [
+                0.99801504612,
+                0.998000025749,
+                0.871999979019,
+                0,
+                0,
+                0.00198495388031,
+                0
+              ]
+            },
+            {
+              "ms": 4030546712,
+              "source": 11579,
+              "site": 2,
+              "legal": 18,
+              "contact_ready": 0,
+              "native": 1,
+              "selected": 1,
+              "own_fractions": [
+                0.997067213058,
+                0.997500002384,
+                0.855000019073,
+                0,
+                0,
+                0.00293278694153,
+                0
+              ]
+            },
+            {
+              "ms": 4031354965,
+              "source": 11593,
+              "site": 2,
+              "legal": 18,
+              "contact_ready": 0,
+              "native": 1,
+              "selected": 1,
+              "own_fractions": [
+                0.996663033962,
+                0.997500002384,
+                0.855000019073,
+                0,
+                0,
+                0.00333696603775,
+                0
+              ]
+            },
+            {
+              "ms": 4032211818,
+              "source": 11606,
+              "site": 2,
+              "legal": 18,
+              "contact_ready": 0,
+              "native": 1,
+              "selected": 1,
+              "own_fractions": [
+                0.996234536171,
+                0.997500002384,
+                0.855000019073,
+                0,
+                0,
+                0.00376546382904,
+                0
+              ]
+            },
+            {
+              "ms": 4032211871,
+              "source": 11620,
+              "site": 2,
+              "legal": 20,
+              "contact_ready": 4,
+              "native": 2,
+              "selected": 2,
+              "own_fractions": [
+                0.996234476566,
+                0.997500002384,
+                0.855000019073,
+                0,
+                0,
+                0.00376552343369,
+                0
+              ]
+            },
+            {
+              "ms": 4034731871,
+              "source": 11635,
+              "site": 2,
+              "legal": 18,
+              "contact_ready": 0,
+              "native": 1,
+              "selected": 1,
+              "own_fractions": [
+                0.998973488808,
+                0.996999979019,
+                0.842000007629,
+                0,
+                0,
+                0.00102651119232,
+                0
+              ]
+            },
+            {
+              "ms": 4035652624,
+              "source": 11646,
+              "site": 2,
+              "legal": 18,
+              "contact_ready": 0,
+              "native": 1,
+              "selected": 1,
+              "own_fractions": [
+                0.998513102531,
+                0.996999979019,
+                0.842000007629,
+                0,
+                0,
+                0.00148689746857,
+                0
+              ]
+            },
+            {
+              "ms": 4035652677,
+              "source": 11658,
+              "site": 2,
+              "legal": 20,
+              "contact_ready": 4,
+              "native": 2,
+              "selected": 2,
+              "own_fractions": [
+                0.998513042927,
+                0.996999979019,
+                0.842000007629,
+                0,
+                0,
+                0.00148695707321,
+                0
+              ]
+            },
+            {
+              "ms": 4037455377,
+              "source": 11668,
+              "site": 2,
+              "legal": 18,
+              "contact_ready": 0,
+              "native": 1,
+              "selected": 1,
+              "own_fractions": [
+                0.997610628605,
+                0.996500015259,
+                0.829999983311,
+                0,
+                0,
+                0.00238937139511,
+                0
+              ]
+            },
+            {
+              "ms": 4037455430,
+              "source": 11680,
+              "site": 0,
+              "legal": 17,
+              "contact_ready": 0,
+              "native": 4,
+              "selected": 4,
+              "own_fractions": [
+                0.997610569,
+                0.996500015259,
+                0.829999983311,
+                0,
+                0,
+                0.00238943099976,
+                0
+              ]
+            },
+            {
+              "ms": 4040122390,
+              "source": 11715,
+              "site": 2,
+              "legal": 20,
+              "contact_ready": 0,
+              "native": 2,
+              "selected": 2,
+              "own_fractions": [
+                0.99627661705,
+                0.996500015259,
+                0.829999983311,
+                0,
+                0,
+                0.00372338294983,
+                0
+              ]
+            },
+            {
+              "ms": 4040122717,
+              "source": 11726,
+              "site": 2,
+              "legal": 20,
+              "contact_ready": 0,
+              "native": 2,
+              "selected": 2,
+              "own_fractions": [
+                0.996276259422,
+                0.996500015259,
+                0.829999983311,
+                0,
+                0,
+                0.0037237405777,
+                0
+              ]
+            }
+          ],
+          "event_samples": [
+            {
+              "fact": 12310,
+              "ms": 3919316137,
+              "source": 5500,
+              "kind": 19,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12316,
+              "ms": 3919346138,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                14,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12318,
+              "ms": 3919346138,
+              "source": 5502,
+              "kind": 19,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12324,
+              "ms": 3919376139,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12326,
+              "ms": 3919376139,
+              "source": 5504,
+              "kind": 19,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12332,
+              "ms": 3919406140,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12585,
+              "ms": 3920456869,
+              "source": 5569,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 21,
+              "phase": 1
+            },
+            {
+              "fact": 12588,
+              "ms": 3920456870,
+              "source": 5575,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 21,
+              "phase": 2
+            },
+            {
+              "fact": 12593,
+              "ms": 3920456970,
+              "source": 5577,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                -0.00175,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 21,
+              "phase": 3
+            },
+            {
+              "fact": 12613,
+              "ms": 3920458980,
+              "source": 5581,
+              "kind": 21,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                -0.0018125,
+                -0.004,
+                0.0019375
+              ],
+              "mass_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 12620,
+              "ms": 3920460980,
+              "source": 5583,
+              "kind": 21,
+              "outcome": 1,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                -0.0018125,
+                -0.004,
+                0.0019375
+              ],
+              "mass_ug": [
+                56,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 13766,
+              "ms": 3923587546,
+              "source": 5913,
+              "kind": 21,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                0.0019375,
+                -0.004,
+                0.0019375
+              ],
+              "mass_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 15929,
+              "ms": 3941846408,
+              "source": 6430,
+              "kind": 6,
+              "outcome": 8,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.0004375,
+                -0.0045,
+                -6.25e-05
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "native": {
+          "state": "ea5ce60f2fd34a30",
+          "trace": "652a60c3ecd74781",
+          "end_fact": 77123,
+          "alive": true,
+          "energy_nj": 1998787572,
+          "hydration_ug": 2000,
+          "direct_water_ug": 0,
+          "absorbed_water_ug": 3871,
+          "cargo_water_ug": 4188,
+          "positive_gifts": 71,
+          "paid_brood": 0,
+          "deaths": 0,
+          "candidate_reviews": 0,
+          "sites": [
+            0,
+            0,
+            0
+          ],
+          "offered": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "selected": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "drink_share": 0,
+          "drink_brood": 0,
+          "rejections": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "care": [
+            [
+              0,
+              115,
+              115,
+              115,
+              0
+            ],
+            [
+              0,
+              171,
+              171,
+              171,
+              0
+            ],
+            [
+              0,
+              70,
+              69,
+              69,
+              1
+            ],
+            [
+              0,
+              8,
+              8,
+              8,
+              0
+            ]
+          ],
+          "cycles_by_water_path": [
+            0,
+            27
+          ],
+          "cycle_examples": [
+            {
+              "debit_fact": 12303,
+              "wick": false,
+              "facts": [
+                12310,
+                12316,
+                12613
+              ],
+              "times_ms": [
+                3919316137,
+                3919346138,
+                3920458980
+              ],
+              "water_source": 4,
+              "recipient": 2,
+              "water_uptake_ug": 60,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "debit_fact": 13184,
+              "wick": false,
+              "facts": [
+                13191,
+                13197,
+                13766
+              ],
+              "times_ms": [
+                3922442846,
+                3922445007,
+                3923587546
+              ],
+              "water_source": 7,
+              "recipient": 2,
+              "water_uptake_ug": 100,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "debit_fact": 14687,
+              "wick": false,
+              "facts": [
+                14694,
+                14700,
+                15019
+              ],
+              "times_ms": [
+                3936138456,
+                3936168457,
+                3938097509
+              ],
+              "water_source": 4,
+              "recipient": 2,
+              "water_uptake_ug": 60,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                13,
+                0,
+                0,
+                0
+              ]
+            }
+          ],
+          "decisions": [],
+          "event_samples": [
+            {
+              "fact": 12310,
+              "ms": 3919316137,
+              "source": 5500,
+              "kind": 19,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12316,
+              "ms": 3919346138,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                14,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12318,
+              "ms": 3919346138,
+              "source": 5502,
+              "kind": 19,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12324,
+              "ms": 3919376139,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12326,
+              "ms": 3919376139,
+              "source": 5504,
+              "kind": 19,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12332,
+              "ms": 3919406140,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12585,
+              "ms": 3920456869,
+              "source": 5569,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 21,
+              "phase": 1
+            },
+            {
+              "fact": 12588,
+              "ms": 3920456870,
+              "source": 5575,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 21,
+              "phase": 2
+            },
+            {
+              "fact": 12593,
+              "ms": 3920456970,
+              "source": 5577,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                -0.00175,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 21,
+              "phase": 3
+            },
+            {
+              "fact": 12613,
+              "ms": 3920458980,
+              "source": 5581,
+              "kind": 21,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                -0.0018125,
+                -0.004,
+                0.0019375
+              ],
+              "mass_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 12620,
+              "ms": 3920460980,
+              "source": 5583,
+              "kind": 21,
+              "outcome": 1,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                -0.0018125,
+                -0.004,
+                0.0019375
+              ],
+              "mass_ug": [
+                56,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 13766,
+              "ms": 3923587546,
+              "source": 5913,
+              "kind": 21,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                0.0019375,
+                -0.004,
+                0.0019375
+              ],
+              "mass_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 15929,
+              "ms": 3941846408,
+              "source": 6430,
+              "kind": 6,
+              "outcome": 8,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.0004375,
+                -0.0045,
+                -6.25e-05
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "rule": {
+          "state": "d0ecabf6a5e7b87f",
+          "trace": "c54b5a5ef8f37757",
+          "end_fact": 63619,
+          "alive": true,
+          "energy_nj": 1992782369,
+          "hydration_ug": 2000,
+          "direct_water_ug": 0,
+          "absorbed_water_ug": 3884,
+          "cargo_water_ug": 4194,
+          "positive_gifts": 58,
+          "paid_brood": 0,
+          "deaths": 0,
+          "candidate_reviews": 32,
+          "sites": [
+            2,
+            0,
+            30
+          ],
+          "offered": [
+            2,
+            10,
+            17,
+            0,
+            22,
+            0,
+            20
+          ],
+          "selected": [
+            0,
+            0,
+            10,
+            0,
+            2,
+            0,
+            20
+          ],
+          "drink_share": 0,
+          "drink_brood": 0,
+          "rejections": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "care": [
+            [
+              0,
+              108,
+              108,
+              108,
+              0
+            ],
+            [
+              0,
+              202,
+              198,
+              198,
+              4
+            ],
+            [
+              0,
+              59,
+              58,
+              58,
+              1
+            ],
+            [
+              0,
+              5,
+              5,
+              5,
+              0
+            ]
+          ],
+          "cycles_by_water_path": [
+            0,
+            10
+          ],
+          "cycle_examples": [
+            {
+              "debit_fact": 12303,
+              "wick": false,
+              "facts": [
+                12310,
+                12316,
+                12613
+              ],
+              "times_ms": [
+                3919316137,
+                3919346138,
+                3920458980
+              ],
+              "water_source": 4,
+              "recipient": 2,
+              "water_uptake_ug": 60,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "debit_fact": 13184,
+              "wick": false,
+              "facts": [
+                13191,
+                13197,
+                13766
+              ],
+              "times_ms": [
+                3922442846,
+                3922445007,
+                3923587546
+              ],
+              "water_source": 7,
+              "recipient": 2,
+              "water_uptake_ug": 100,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "debit_fact": 14687,
+              "wick": false,
+              "facts": [
+                14694,
+                14700,
+                15019
+              ],
+              "times_ms": [
+                3936138456,
+                3936168457,
+                3938097509
+              ],
+              "water_source": 4,
+              "recipient": 2,
+              "water_uptake_ug": 60,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                13,
+                0,
+                0,
+                0
+              ]
+            }
+          ],
+          "decisions": [
+            {
+              "ms": 3923585083,
+              "source": 5902,
+              "site": 2,
+              "legal": 6,
+              "contact_ready": 0,
+              "native": 2,
+              "selected": 2,
+              "own_fractions": [
+                0.999332785606,
+                0.902499973774,
+                0.398999989033,
+                0,
+                0,
+                0.000667214393616,
+                0
+              ]
+            },
+            {
+              "ms": 3943241976,
+              "source": 6610,
+              "site": 2,
+              "legal": 6,
+              "contact_ready": 0,
+              "native": 2,
+              "selected": 2,
+              "own_fractions": [
+                0.997245311737,
+                1,
+                0.578999996185,
+                0,
+                0.082999996841,
+                0.00275468826294,
+                0
+              ]
+            },
+            {
+              "ms": 3950265066,
+              "source": 7520,
+              "site": 0,
+              "legal": 17,
+              "contact_ready": 0,
+              "native": 0,
+              "selected": 4,
+              "own_fractions": [
+                0.997557222843,
+                1,
+                0.713999986649,
+                0,
+                0.0989999994636,
+                0.00244277715683,
+                0
+              ]
+            },
+            {
+              "ms": 4129905411,
+              "source": 11193,
+              "site": 0,
+              "legal": 17,
+              "contact_ready": 0,
+              "native": 4,
+              "selected": 4,
+              "own_fractions": [
+                0.999243438244,
+                1,
+                0.730000019073,
+                0,
+                0.0930000022054,
+                0.000756561756134,
+                0
+              ]
+            },
+            {
+              "ms": 4198322724,
+              "source": 16407,
+              "site": 2,
+              "legal": 84,
+              "contact_ready": 4,
+              "native": 2,
+              "selected": 6,
+              "own_fractions": [
+                0.999892652035,
+                1,
+                0.847000002861,
+                0,
+                0.10000000149,
+                0.00010734796524,
+                0
+              ]
+            },
+            {
+              "ms": 4199341524,
+              "source": 16409,
+              "site": 2,
+              "legal": 6,
+              "contact_ready": 0,
+              "native": 2,
+              "selected": 2,
+              "own_fractions": [
+                0.999383091927,
+                1,
+                0.847000002861,
+                0,
+                0.0989999994636,
+                0.000616908073425,
+                0
+              ]
+            },
+            {
+              "ms": 4200129335,
+              "source": 16424,
+              "site": 2,
+              "legal": 80,
+              "contact_ready": 0,
+              "native": 4,
+              "selected": 6,
+              "own_fractions": [
+                0.998988091946,
+                1,
+                0.830999970436,
+                0,
+                0.0989999994636,
+                0.00101190805435,
+                0
+              ]
+            },
+            {
+              "ms": 4202802577,
+              "source": 16570,
+              "site": 2,
+              "legal": 84,
+              "contact_ready": 0,
+              "native": 2,
+              "selected": 6,
+              "own_fractions": [
+                0.99761736393,
+                1,
+                0.85900002718,
+                0,
+                0.0989999994636,
+                0.00238263607025,
+                0
+              ]
+            },
+            {
+              "ms": 4202893410,
+              "source": 16594,
+              "site": 2,
+              "legal": 6,
+              "contact_ready": 0,
+              "native": 2,
+              "selected": 2,
+              "own_fractions": [
+                0.997571766376,
+                1,
+                0.85900002718,
+                0,
+                0.0989999994636,
+                0.0024282336235,
+                0
+              ]
+            },
+            {
+              "ms": 4203799026,
+              "source": 16601,
+              "site": 2,
+              "legal": 80,
+              "contact_ready": 0,
+              "native": 4,
+              "selected": 6,
+              "own_fractions": [
+                0.997117877007,
+                1,
+                0.847000002861,
+                0,
+                0.0989999994636,
+                0.00288212299347,
+                0
+              ]
+            },
+            {
+              "ms": 4205355560,
+              "source": 17211,
+              "site": 2,
+              "legal": 80,
+              "contact_ready": 0,
+              "native": 4,
+              "selected": 6,
+              "own_fractions": [
+                0.996339380741,
+                1,
+                0.847000002861,
+                0,
+                0.0989999994636,
+                0.00366061925888,
+                0
+              ]
+            },
+            {
+              "ms": 4206788611,
+              "source": 17327,
+              "site": 2,
+              "legal": 84,
+              "contact_ready": 0,
+              "native": 2,
+              "selected": 6,
+              "own_fractions": [
+                0.999622523785,
+                1,
+                0.846000015736,
+                0,
+                0.097999997437,
+                0.000377476215363,
+                0
+              ]
+            },
+            {
+              "ms": 4208468362,
+              "source": 17421,
+              "site": 2,
+              "legal": 80,
+              "contact_ready": 0,
+              "native": 4,
+              "selected": 6,
+              "own_fractions": [
+                0.998781323433,
+                1,
+                0.829999983311,
+                0,
+                0.097999997437,
+                0.00121867656708,
+                0
+              ]
+            },
+            {
+              "ms": 4209991942,
+              "source": 17646,
+              "site": 2,
+              "legal": 80,
+              "contact_ready": 0,
+              "native": 4,
+              "selected": 6,
+              "own_fractions": [
+                0.998019278049,
+                1,
+                0.829999983311,
+                0,
+                0.097000002861,
+                0.00198072195053,
+                0
+              ]
+            },
+            {
+              "ms": 4211275833,
+              "source": 17831,
+              "site": 2,
+              "legal": 84,
+              "contact_ready": 0,
+              "native": 2,
+              "selected": 6,
+              "own_fractions": [
+                0.997377038002,
+                1,
+                0.829999983311,
+                0,
+                0.097000002861,
+                0.00262296199799,
+                0
+              ]
+            },
+            {
+              "ms": 4212161659,
+              "source": 17848,
+              "site": 2,
+              "legal": 84,
+              "contact_ready": 4,
+              "native": 2,
+              "selected": 6,
+              "own_fractions": [
+                0.996933996677,
+                1,
+                0.829999983311,
+                0,
+                0.097000002861,
+                0.0030660033226,
+                0
+              ]
+            },
+            {
+              "ms": 4212172233,
+              "source": 17856,
+              "site": 2,
+              "legal": 6,
+              "contact_ready": 0,
+              "native": 2,
+              "selected": 2,
+              "own_fractions": [
+                0.99692851305,
+                1,
+                0.829999983311,
+                0,
+                0.097000002861,
+                0.00307148694992,
+                0
+              ]
+            },
+            {
+              "ms": 4212172622,
+              "source": 17865,
+              "site": 2,
+              "legal": 84,
+              "contact_ready": 4,
+              "native": 2,
+              "selected": 6,
+              "own_fractions": [
+                0.996928274632,
+                1,
+                0.829999983311,
+                0,
+                0.097000002861,
+                0.0030717253685,
+                0
+              ]
+            },
+            {
+              "ms": 4213184222,
+              "source": 17867,
+              "site": 2,
+              "legal": 6,
+              "contact_ready": 0,
+              "native": 2,
+              "selected": 2,
+              "own_fractions": [
+                0.996422350407,
+                1,
+                0.829999983311,
+                0,
+                0.097000002861,
+                0.00357764959335,
+                0
+              ]
+            },
+            {
+              "ms": 4214146498,
+              "source": 18017,
+              "site": 2,
+              "legal": 80,
+              "contact_ready": 0,
+              "native": 4,
+              "selected": 6,
+              "own_fractions": [
+                0.999940097332,
+                1,
+                0.810000002384,
+                0,
+                0.0960000008345,
+                5.99026679993e-05,
+                0
+              ]
+            }
+          ],
+          "event_samples": [
+            {
+              "fact": 12310,
+              "ms": 3919316137,
+              "source": 5500,
+              "kind": 19,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12316,
+              "ms": 3919346138,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                14,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12318,
+              "ms": 3919346138,
+              "source": 5502,
+              "kind": 19,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12324,
+              "ms": 3919376139,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12326,
+              "ms": 3919376139,
+              "source": 5504,
+              "kind": 19,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12332,
+              "ms": 3919406140,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12585,
+              "ms": 3920456869,
+              "source": 5569,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 21,
+              "phase": 1
+            },
+            {
+              "fact": 12588,
+              "ms": 3920456870,
+              "source": 5575,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 21,
+              "phase": 2
+            },
+            {
+              "fact": 12593,
+              "ms": 3920456970,
+              "source": 5577,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                -0.00175,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 21,
+              "phase": 3
+            },
+            {
+              "fact": 12613,
+              "ms": 3920458980,
+              "source": 5581,
+              "kind": 21,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                -0.0018125,
+                -0.004,
+                0.0019375
+              ],
+              "mass_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 12620,
+              "ms": 3920460980,
+              "source": 5583,
+              "kind": 21,
+              "outcome": 1,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                -0.0018125,
+                -0.004,
+                0.0019375
+              ],
+              "mass_ug": [
+                56,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 13766,
+              "ms": 3923587546,
+              "source": 5913,
+              "kind": 21,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                0.0019375,
+                -0.004,
+                0.0019375
+              ],
+              "mass_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 15929,
+              "ms": 3941846408,
+              "source": 6430,
+              "kind": 6,
+              "outcome": 8,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.0004375,
+                -0.0045,
+                -6.25e-05
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "ledgers_checked": true
+      }
+    },
+    {
+      "case": "nearby-2",
+      "assessment": "FROZEN_DEVELOPMENT",
+      "ancestry": "fresh_natural_eclosion",
+      "seed": 2,
+      "supply": "nearby",
+      "horizon_ms": 345600000,
+      "founding_command": "NEW_PROVISIONED_NEST 2503965943370 2 250 80 plugged 1955 reachable nearby sheltered mineral blocked-departure-drink wet-wick",
+      "world": "00000000-0000-028d-0000-02470000264a",
+      "physics": 157,
+      "initial_frame_sha256": "da4805b27780862badaff64693de9323ee746b4b477b22260ea66eaec39ec6b0",
+      "queen_id": "2",
+      "worker_id": "9",
+      "birth": {
+        "id": "205",
+        "time_ms": 350748100,
+        "kind": "AntBorn",
+        "actor": "9",
+        "related": "2",
+        "source": "148",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.00075
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "12517",
+        "time_ms": 3927708100,
+        "kind": "StageChanged",
+        "actor": "9",
+        "related": null,
+        "source": "5576",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.00075
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 12517,
+      "cut_time_ms": 3927708100,
+      "cut_frame_sha256": "2e43135b30f306adbc7f2d2b3d13dc6628ddfca8d2ef717bfd3cba6380233ba3",
+      "snapshot_bytes": 353944,
+      "snapshot_sha256": "1e387755030105da9cca9238b30fcfdace4f58c48f378368c69afdf4fd5a2595",
+      "initial_balances": {
+        "worker": {
+          "time_ms": 3927708100,
+          "body_energy_nj": 50000000,
+          "body_water_ug": 447,
+          "lipid_ug": 29,
+          "mobile_protein_ug": 0,
+          "crop_ug": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "foundress": {
+          "time_ms": 3927708100,
+          "body_energy_nj": 763831810,
+          "body_water_ug": 988,
+          "lipid_ug": 1909,
+          "mobile_protein_ug": 550,
+          "crop_ug": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "runner_wall_s": 64.415752,
+      "worker_exit_code": 0,
+      "worker_stdout_sha256": "370d308481c6e92ed8d155580e147d61e36b02acff3d83da8dcaf8ab5152042e",
+      "status": "COMPLETED",
+      "result": {
+        "contract": 3,
+        "world": "00000000-0000-028d-0000-02470000264a",
+        "worker": 9,
+        "start_ms": 3927708100,
+        "start_fact": 12517,
+        "end_ms": 4273308100,
+        "echo_exact": true,
+        "echo": {
+          "state": "2fdaafa1c63b96e8",
+          "trace": "bc33b3c15c1e87a9",
+          "end_fact": 129300,
+          "alive": true,
+          "energy_nj": 1992319910,
+          "hydration_ug": 2000,
+          "direct_water_ug": 0,
+          "absorbed_water_ug": 2577,
+          "cargo_water_ug": 2750,
+          "positive_gifts": 11,
+          "paid_brood": 0,
+          "deaths": 0,
+          "candidate_reviews": 12,
+          "sites": [
+            2,
+            0,
+            10
+          ],
+          "offered": [
+            2,
+            4,
+            2,
+            0,
+            12,
+            0,
+            4
+          ],
+          "selected": [
+            0,
+            4,
+            2,
+            0,
+            5,
+            0,
+            1
+          ],
+          "drink_share": 0,
+          "drink_brood": 0,
+          "rejections": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2136,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "care": [
+            [
+              0,
+              211,
+              211,
+              211,
+              0
+            ],
+            [
+              0,
+              69,
+              69,
+              68,
+              1
+            ],
+            [
+              0,
+              9,
+              9,
+              9,
+              0
+            ],
+            [
+              0,
+              4,
+              4,
+              4,
+              0
+            ]
+          ],
+          "cycles_by_water_path": [
+            0,
+            4
+          ],
+          "cycle_examples": [
+            {
+              "debit_fact": 12867,
+              "wick": false,
+              "facts": [
+                12874,
+                12880,
+                14922
+              ],
+              "times_ms": [
+                3932400496,
+                3932430497,
+                3940276782
+              ],
+              "water_source": 4,
+              "recipient": 2,
+              "water_uptake_ug": 60,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "debit_fact": 15120,
+              "wick": false,
+              "facts": [
+                15127,
+                15133,
+                15801
+              ],
+              "times_ms": [
+                3941322059,
+                3941324220,
+                3946004541
+              ],
+              "water_source": 6,
+              "recipient": 2,
+              "water_uptake_ug": 100,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "debit_fact": 20463,
+              "wick": false,
+              "facts": [
+                20470,
+                20476,
+                21397
+              ],
+              "times_ms": [
+                3962499452,
+                3962529453,
+                3969606809
+              ],
+              "water_source": 4,
+              "recipient": 2,
+              "water_uptake_ug": 60,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                13,
+                0,
+                0,
+                0
+              ]
+            }
+          ],
+          "decisions": [
+            {
+              "ms": 3951849563,
+              "source": 6748,
+              "site": 2,
+              "legal": 80,
+              "contact_ready": 0,
+              "native": 4,
+              "selected": 4,
+              "own_fractions": [
+                0.999434649944,
+                0.870500028133,
+                0.187999993563,
+                0,
+                0,
+                0.000565350055695,
+                0
+              ]
+            },
+            {
+              "ms": 3952680263,
+              "source": 6789,
+              "site": 2,
+              "legal": 80,
+              "contact_ready": 0,
+              "native": 4,
+              "selected": 4,
+              "own_fractions": [
+                0.999017715454,
+                0.870000004768,
+                0.187999993563,
+                0,
+                0,
+                0.000982284545898,
+                0
+              ]
+            },
+            {
+              "ms": 3953565290,
+              "source": 6917,
+              "site": 2,
+              "legal": 20,
+              "contact_ready": 0,
+              "native": 2,
+              "selected": 2,
+              "own_fractions": [
+                0.998572230339,
+                0.870000004768,
+                0.187999993563,
+                0,
+                0,
+                0.00142776966095,
+                0
+              ]
+            },
+            {
+              "ms": 3960593333,
+              "source": 7809,
+              "site": 2,
+              "legal": 18,
+              "contact_ready": 0,
+              "native": 1,
+              "selected": 1,
+              "own_fractions": [
+                0.999052762985,
+                0.869000017643,
+                0.0480000004172,
+                0,
+                0,
+                0.000947237014771,
+                0
+              ]
+            },
+            {
+              "ms": 3960593699,
+              "source": 7820,
+              "site": 2,
+              "legal": 18,
+              "contact_ready": 0,
+              "native": 1,
+              "selected": 1,
+              "own_fractions": [
+                0.999052345753,
+                0.869000017643,
+                0.0480000004172,
+                0,
+                0,
+                0.000947654247284,
+                0
+              ]
+            },
+            {
+              "ms": 3961470542,
+              "source": 7826,
+              "site": 2,
+              "legal": 18,
+              "contact_ready": 0,
+              "native": 1,
+              "selected": 1,
+              "own_fractions": [
+                0.998613715172,
+                0.869000017643,
+                0.0480000004172,
+                0,
+                0,
+                0.00138628482819,
+                0
+              ]
+            },
+            {
+              "ms": 3962435704,
+              "source": 7838,
+              "site": 2,
+              "legal": 18,
+              "contact_ready": 0,
+              "native": 1,
+              "selected": 1,
+              "own_fractions": [
+                0.99813079834,
+                0.869000017643,
+                0.0480000004172,
+                0,
+                0,
+                0.00186920166016,
+                0
+              ]
+            },
+            {
+              "ms": 3989471421,
+              "source": 9121,
+              "site": 0,
+              "legal": 17,
+              "contact_ready": 0,
+              "native": 4,
+              "selected": 4,
+              "own_fractions": [
+                0.996434211731,
+                1,
+                0.400999993086,
+                0,
+                0.0920000001788,
+                0.00356578826904,
+                0
+              ]
+            },
+            {
+              "ms": 3997341561,
+              "source": 10413,
+              "site": 2,
+              "legal": 80,
+              "contact_ready": 0,
+              "native": 4,
+              "selected": 4,
+              "own_fractions": [
+                0.996134400368,
+                1,
+                0.885999977589,
+                0,
+                0.0989999994636,
+                0.00386559963226,
+                0
+              ]
+            },
+            {
+              "ms": 3998168869,
+              "source": 10818,
+              "site": 2,
+              "legal": 20,
+              "contact_ready": 0,
+              "native": 2,
+              "selected": 2,
+              "own_fractions": [
+                0.999717891216,
+                1,
+                0.884999990463,
+                0,
+                0.0010000000475,
+                0.000282108783722,
+                0
+              ]
+            },
+            {
+              "ms": 4012751786,
+              "source": 12283,
+              "site": 2,
+              "legal": 80,
+              "contact_ready": 0,
+              "native": 6,
+              "selected": 6,
+              "own_fractions": [
+                0.996421933174,
+                0.99849998951,
+                0.866999983788,
+                0,
+                0,
+                0.00357806682587,
+                0
+              ]
+            },
+            {
+              "ms": 4165867836,
+              "source": 29754,
+              "site": 0,
+              "legal": 17,
+              "contact_ready": 0,
+              "native": 4,
+              "selected": 4,
+              "own_fractions": [
+                0.998306870461,
+                1,
+                0.902999997139,
+                0,
+                0.0890000015497,
+                0.00169312953949,
+                0
+              ]
+            }
+          ],
+          "event_samples": [
+            {
+              "fact": 12520,
+              "ms": 3927708101,
+              "source": 5589,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.004625,
+                -0.0045,
+                0.00075
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 1
+            },
+            {
+              "fact": 12523,
+              "ms": 3927708102,
+              "source": 5591,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.004625,
+                -0.0045,
+                0.00075
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 2
+            },
+            {
+              "fact": 12528,
+              "ms": 3927708584,
+              "source": 5593,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 3
+            },
+            {
+              "fact": 12874,
+              "ms": 3932400496,
+              "source": 5700,
+              "kind": 19,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12880,
+              "ms": 3932430497,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                14,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12882,
+              "ms": 3932430497,
+              "source": 5702,
+              "kind": 19,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12888,
+              "ms": 3932460498,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12890,
+              "ms": 3932460498,
+              "source": 5704,
+              "kind": 19,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12896,
+              "ms": 3932490499,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 14922,
+              "ms": 3940276782,
+              "source": 6283,
+              "kind": 21,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                0.0014375,
+                -0.004,
+                0.0010625
+              ],
+              "mass_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 14930,
+              "ms": 3940278782,
+              "source": 6285,
+              "kind": 21,
+              "outcome": 1,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                0.0014375,
+                -0.004,
+                0.0010625
+              ],
+              "mass_ug": [
+                55,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 15801,
+              "ms": 3946004541,
+              "source": 6533,
+              "kind": 21,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                -0.003,
+                -0.004,
+                -0.004375
+              ],
+              "mass_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 37590,
+              "ms": 4013885699,
+              "source": 12760,
+              "kind": 6,
+              "outcome": 10,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 37596,
+              "ms": 4013915700,
+              "source": 12762,
+              "kind": 6,
+              "outcome": 10,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 37602,
+              "ms": 4013945701,
+              "source": 12764,
+              "kind": 6,
+              "outcome": 10,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "native": {
+          "state": "2fdaafa1c63b96e8",
+          "trace": "bc33b3c15c1e87a9",
+          "end_fact": 129300,
+          "alive": true,
+          "energy_nj": 1992319910,
+          "hydration_ug": 2000,
+          "direct_water_ug": 0,
+          "absorbed_water_ug": 2577,
+          "cargo_water_ug": 2750,
+          "positive_gifts": 11,
+          "paid_brood": 0,
+          "deaths": 0,
+          "candidate_reviews": 0,
+          "sites": [
+            0,
+            0,
+            0
+          ],
+          "offered": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "selected": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "drink_share": 0,
+          "drink_brood": 0,
+          "rejections": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2136,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "care": [
+            [
+              0,
+              211,
+              211,
+              211,
+              0
+            ],
+            [
+              0,
+              69,
+              69,
+              68,
+              1
+            ],
+            [
+              0,
+              9,
+              9,
+              9,
+              0
+            ],
+            [
+              0,
+              4,
+              4,
+              4,
+              0
+            ]
+          ],
+          "cycles_by_water_path": [
+            0,
+            4
+          ],
+          "cycle_examples": [
+            {
+              "debit_fact": 12867,
+              "wick": false,
+              "facts": [
+                12874,
+                12880,
+                14922
+              ],
+              "times_ms": [
+                3932400496,
+                3932430497,
+                3940276782
+              ],
+              "water_source": 4,
+              "recipient": 2,
+              "water_uptake_ug": 60,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "debit_fact": 15120,
+              "wick": false,
+              "facts": [
+                15127,
+                15133,
+                15801
+              ],
+              "times_ms": [
+                3941322059,
+                3941324220,
+                3946004541
+              ],
+              "water_source": 6,
+              "recipient": 2,
+              "water_uptake_ug": 100,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "debit_fact": 20463,
+              "wick": false,
+              "facts": [
+                20470,
+                20476,
+                21397
+              ],
+              "times_ms": [
+                3962499452,
+                3962529453,
+                3969606809
+              ],
+              "water_source": 4,
+              "recipient": 2,
+              "water_uptake_ug": 60,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                13,
+                0,
+                0,
+                0
+              ]
+            }
+          ],
+          "decisions": [],
+          "event_samples": [
+            {
+              "fact": 12520,
+              "ms": 3927708101,
+              "source": 5589,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.004625,
+                -0.0045,
+                0.00075
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 1
+            },
+            {
+              "fact": 12523,
+              "ms": 3927708102,
+              "source": 5591,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.004625,
+                -0.0045,
+                0.00075
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 2
+            },
+            {
+              "fact": 12528,
+              "ms": 3927708584,
+              "source": 5593,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 3
+            },
+            {
+              "fact": 12874,
+              "ms": 3932400496,
+              "source": 5700,
+              "kind": 19,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12880,
+              "ms": 3932430497,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                14,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12882,
+              "ms": 3932430497,
+              "source": 5702,
+              "kind": 19,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12888,
+              "ms": 3932460498,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12890,
+              "ms": 3932460498,
+              "source": 5704,
+              "kind": 19,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12896,
+              "ms": 3932490499,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 14922,
+              "ms": 3940276782,
+              "source": 6283,
+              "kind": 21,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                0.0014375,
+                -0.004,
+                0.0010625
+              ],
+              "mass_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 14930,
+              "ms": 3940278782,
+              "source": 6285,
+              "kind": 21,
+              "outcome": 1,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                0.0014375,
+                -0.004,
+                0.0010625
+              ],
+              "mass_ug": [
+                55,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 15801,
+              "ms": 3946004541,
+              "source": 6533,
+              "kind": 21,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                -0.003,
+                -0.004,
+                -0.004375
+              ],
+              "mass_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 37590,
+              "ms": 4013885699,
+              "source": 12760,
+              "kind": 6,
+              "outcome": 10,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 37596,
+              "ms": 4013915700,
+              "source": 12762,
+              "kind": 6,
+              "outcome": 10,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 37602,
+              "ms": 4013945701,
+              "source": 12764,
+              "kind": 6,
+              "outcome": 10,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "rule": {
+          "state": "85fa0e685b867885",
+          "trace": "aaff423f14e3b2ae",
+          "end_fact": 115788,
+          "alive": true,
+          "energy_nj": 1999071488,
+          "hydration_ug": 2000,
+          "direct_water_ug": 0,
+          "absorbed_water_ug": 2494,
+          "cargo_water_ug": 2595,
+          "positive_gifts": 20,
+          "paid_brood": 0,
+          "deaths": 0,
+          "candidate_reviews": 155,
+          "sites": [
+            0,
+            0,
+            155
+          ],
+          "offered": [
+            0,
+            132,
+            14,
+            0,
+            155,
+            0,
+            153
+          ],
+          "selected": [
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            153
+          ],
+          "drink_share": 0,
+          "drink_brood": 0,
+          "rejections": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            199,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "care": [
+            [
+              0,
+              119,
+              119,
+              119,
+              0
+            ],
+            [
+              0,
+              76,
+              76,
+              75,
+              1
+            ],
+            [
+              0,
+              18,
+              18,
+              18,
+              0
+            ],
+            [
+              0,
+              5,
+              5,
+              5,
+              0
+            ]
+          ],
+          "cycles_by_water_path": [
+            0,
+            4
+          ],
+          "cycle_examples": [
+            {
+              "debit_fact": 12867,
+              "wick": false,
+              "facts": [
+                12874,
+                12880,
+                14922
+              ],
+              "times_ms": [
+                3932400496,
+                3932430497,
+                3940276782
+              ],
+              "water_source": 4,
+              "recipient": 2,
+              "water_uptake_ug": 60,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "debit_fact": 15120,
+              "wick": false,
+              "facts": [
+                15127,
+                15133,
+                15801
+              ],
+              "times_ms": [
+                3941322059,
+                3941324220,
+                3946004541
+              ],
+              "water_source": 6,
+              "recipient": 2,
+              "water_uptake_ug": 100,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "debit_fact": 25758,
+              "wick": false,
+              "facts": [
+                25765,
+                25771,
+                34209
+              ],
+              "times_ms": [
+                3978267141,
+                3978297142,
+                4035895115
+              ],
+              "water_source": 4,
+              "recipient": 17,
+              "water_uptake_ug": 60,
+              "ration_lipid_ug": 0,
+              "gift_ug": [
+                0,
+                16,
+                50,
+                0
+              ]
+            }
+          ],
+          "decisions": [
+            {
+              "ms": 3951849563,
+              "source": 6748,
+              "site": 2,
+              "legal": 80,
+              "contact_ready": 0,
+              "native": 4,
+              "selected": 6,
+              "own_fractions": [
+                0.999434649944,
+                0.870500028133,
+                0.187999993563,
+                0,
+                0,
+                0.000565350055695,
+                0
+              ]
+            },
+            {
+              "ms": 3966755042,
+              "source": 9035,
+              "site": 2,
+              "legal": 80,
+              "contact_ready": 0,
+              "native": 4,
+              "selected": 6,
+              "own_fractions": [
+                0.999974727631,
+                0.868499994278,
+                0.186000004411,
+                0,
+                0,
+                2.52723693848e-05,
+                0
+              ]
+            },
+            {
+              "ms": 3990296708,
+              "source": 11035,
+              "site": 2,
+              "legal": 84,
+              "contact_ready": 0,
+              "native": 2,
+              "selected": 6,
+              "own_fractions": [
+                0.999663054943,
+                1,
+                0.722999989986,
+                0.0450000017881,
+                0.0989999994636,
+                0.000336945056915,
+                0
+              ]
+            },
+            {
+              "ms": 3991067108,
+              "source": 11038,
+              "site": 2,
+              "legal": 80,
+              "contact_ready": 64,
+              "native": 4,
+              "selected": 6,
+              "own_fractions": [
+                0.999277770519,
+                1,
+                0.722999989986,
+                0.0450000017881,
+                0.0989999994636,
+                0.000722229480743,
+                0
+              ]
+            },
+            {
+              "ms": 3991826708,
+              "source": 11047,
+              "site": 2,
+              "legal": 80,
+              "contact_ready": 64,
+              "native": 4,
+              "selected": 6,
+              "own_fractions": [
+                0.998897969723,
+                1,
+                0.722999989986,
+                0.0450000017881,
+                0.0989999994636,
+                0.00110203027725,
+                0
+              ]
+            },
+            {
+              "ms": 3992604308,
+              "source": 11069,
+              "site": 2,
+              "legal": 80,
+              "contact_ready": 64,
+              "native": 4,
+              "selected": 6,
+              "own_fractions": [
+                0.998509168625,
+                1,
+                0.722999989986,
+                0.0450000017881,
+                0.097999997437,
+                0.00149083137512,
+                0
+              ]
+            },
+            {
+              "ms": 3993477308,
+              "source": 11075,
+              "site": 2,
+              "legal": 80,
+              "contact_ready": 64,
+              "native": 4,
+              "selected": 6,
+              "own_fractions": [
+                0.998072624207,
+                1,
+                0.722999989986,
+                0.0450000017881,
+                0.097999997437,
+                0.00192737579346,
+                0
+              ]
+            },
+            {
+              "ms": 3994273808,
+              "source": 11083,
+              "site": 2,
+              "legal": 82,
+              "contact_ready": 64,
+              "native": 4,
+              "selected": 6,
+              "own_fractions": [
+                0.997674405575,
+                1,
+                0.722999989986,
+                0.0450000017881,
+                0.097999997437,
+                0.0023255944252,
+                0
+              ]
+            },
+            {
+              "ms": 3995192708,
+              "source": 11127,
+              "site": 2,
+              "legal": 82,
+              "contact_ready": 64,
+              "native": 4,
+              "selected": 6,
+              "own_fractions": [
+                0.997214972973,
+                1,
+                0.722999989986,
+                0.0450000017881,
+                0.097999997437,
+                0.00278502702713,
+                0
+              ]
+            },
+            {
+              "ms": 3996160208,
+              "source": 11141,
+              "site": 2,
+              "legal": 82,
+              "contact_ready": 64,
+              "native": 1,
+              "selected": 6,
+              "own_fractions": [
+                0.996731221676,
+                1,
+                0.722999989986,
+                0.0450000017881,
+                0.097000002861,
+                0.00326877832413,
+                0
+              ]
+            },
+            {
+              "ms": 3997134008,
+              "source": 11186,
+              "site": 2,
+              "legal": 82,
+              "contact_ready": 64,
+              "native": 4,
+              "selected": 6,
+              "own_fractions": [
+                0.996244311333,
+                1,
+                0.722999989986,
+                0.0450000017881,
+                0.097000002861,
+                0.0037556886673,
+                0
+              ]
+            },
+            {
+              "ms": 3997998908,
+              "source": 11229,
+              "site": 2,
+              "legal": 82,
+              "contact_ready": 64,
+              "native": 4,
+              "selected": 6,
+              "own_fractions": [
+                0.999811828136,
+                1,
+                0.722000002861,
+                0.0450000017881,
+                0.097000002861,
+                0.000188171863556,
+                0
+              ]
+            },
+            {
+              "ms": 3998942108,
+              "source": 11272,
+              "site": 2,
+              "legal": 82,
+              "contact_ready": 64,
+              "native": 4,
+              "selected": 6,
+              "own_fractions": [
+                0.999340295792,
+                1,
+                0.722000002861,
+                0.0450000017881,
+                0.097000002861,
+                0.000659704208374,
+                0
+              ]
+            },
+            {
+              "ms": 3999721508,
+              "source": 11285,
+              "site": 2,
+              "legal": 82,
+              "contact_ready": 64,
+              "native": 1,
+              "selected": 6,
+              "own_fractions": [
+                0.998950600624,
+                1,
+                0.722000002861,
+                0.0450000017881,
+                0.0960000008345,
+                0.00104939937592,
+                0
+              ]
+            },
+            {
+              "ms": 4000678208,
+              "source": 11292,
+              "site": 2,
+              "legal": 82,
+              "contact_ready": 64,
+              "native": 4,
+              "selected": 6,
+              "own_fractions": [
+                0.998472213745,
+                1,
+                0.722000002861,
+                0.0450000017881,
+                0.0960000008345,
+                0.00152778625488,
+                0
+              ]
+            },
+            {
+              "ms": 4001657408,
+              "source": 11299,
+              "site": 2,
+              "legal": 82,
+              "contact_ready": 64,
+              "native": 4,
+              "selected": 6,
+              "own_fractions": [
+                0.997982621193,
+                1,
+                0.722000002861,
+                0.0450000017881,
+                0.0960000008345,
+                0.00201737880707,
+                0
+              ]
+            },
+            {
+              "ms": 4002669908,
+              "source": 11310,
+              "site": 2,
+              "legal": 80,
+              "contact_ready": 64,
+              "native": 4,
+              "selected": 6,
+              "own_fractions": [
+                0.99747633934,
+                1,
+                0.722000002861,
+                0.0450000017881,
+                0.0960000008345,
+                0.00252366065979,
+                0
+              ]
+            },
+            {
+              "ms": 4003460108,
+              "source": 11319,
+              "site": 2,
+              "legal": 82,
+              "contact_ready": 64,
+              "native": 1,
+              "selected": 6,
+              "own_fractions": [
+                0.997081279755,
+                1,
+                0.722000002861,
+                0.0450000017881,
+                0.0949999988079,
+                0.00291872024536,
+                0
+              ]
+            },
+            {
+              "ms": 4004272808,
+              "source": 11344,
+              "site": 2,
+              "legal": 82,
+              "contact_ready": 64,
+              "native": 4,
+              "selected": 6,
+              "own_fractions": [
+                0.996674954891,
+                1,
+                0.722000002861,
+                0.0450000017881,
+                0.0949999988079,
+                0.0033250451088,
+                0
+              ]
+            },
+            {
+              "ms": 4005092708,
+              "source": 11350,
+              "site": 2,
+              "legal": 82,
+              "contact_ready": 64,
+              "native": 4,
+              "selected": 6,
+              "own_fractions": [
+                0.99626493454,
+                1,
+                0.722000002861,
+                0.0450000017881,
+                0.0949999988079,
+                0.00373506546021,
+                0
+              ]
+            }
+          ],
+          "event_samples": [
+            {
+              "fact": 12520,
+              "ms": 3927708101,
+              "source": 5589,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.004625,
+                -0.0045,
+                0.00075
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 1
+            },
+            {
+              "fact": 12523,
+              "ms": 3927708102,
+              "source": 5591,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.004625,
+                -0.0045,
+                0.00075
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 2
+            },
+            {
+              "fact": 12528,
+              "ms": 3927708584,
+              "source": 5593,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 3
+            },
+            {
+              "fact": 12874,
+              "ms": 3932400496,
+              "source": 5700,
+              "kind": 19,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12880,
+              "ms": 3932430497,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                14,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12882,
+              "ms": 3932430497,
+              "source": 5702,
+              "kind": 19,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12888,
+              "ms": 3932460498,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12890,
+              "ms": 3932460498,
+              "source": 5704,
+              "kind": 19,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 12896,
+              "ms": 3932490499,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "fact": 14922,
+              "ms": 3940276782,
+              "source": 6283,
+              "kind": 21,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                0.0014375,
+                -0.004,
+                0.0010625
+              ],
+              "mass_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 14930,
+              "ms": 3940278782,
+              "source": 6285,
+              "kind": 21,
+              "outcome": 1,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                0.0014375,
+                -0.004,
+                0.0010625
+              ],
+              "mass_ug": [
+                55,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 15801,
+              "ms": 3946004541,
+              "source": 6533,
+              "kind": 21,
+              "outcome": 0,
+              "recipient": 2,
+              "resource": 0,
+              "position_m": [
+                -0.003,
+                -0.004,
+                -0.004375
+              ],
+              "mass_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 48332,
+              "ms": 4049854728,
+              "source": 16020,
+              "kind": 6,
+              "outcome": 10,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 48338,
+              "ms": 4049884729,
+              "source": 16022,
+              "kind": 6,
+              "outcome": 10,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 48344,
+              "ms": 4049914730,
+              "source": 16024,
+              "kind": 6,
+              "outcome": 10,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "ledgers_checked": true
+      }
+    },
+    {
+      "case": "absent-1",
+      "assessment": "FROZEN_DEVELOPMENT",
+      "ancestry": "fresh_natural_eclosion",
+      "seed": 1,
+      "supply": "absent",
+      "horizon_ms": 172800000,
+      "founding_command": "NEW_PROVISIONED_NEST 2499670976073 1 250 80 plugged 1955 reachable absent sheltered mineral blocked-departure-drink wet-wick",
+      "world": "00000000-0000-028d-0000-024600002649",
+      "physics": 157,
+      "initial_frame_sha256": "336812485ea24c2785b88d405b4802df24c3527e91d677ab80e34ce4f2cce692",
+      "queen_id": "2",
+      "worker_id": "4",
+      "birth": {
+        "id": "152",
+        "time_ms": 337996800,
+        "kind": "AntBorn",
+        "actor": "4",
+        "related": "2",
+        "source": "3",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "11777",
+        "time_ms": 3914956800,
+        "kind": "StageChanged",
+        "actor": "4",
+        "related": null,
+        "source": "5196",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 11777,
+      "cut_time_ms": 3914956800,
+      "cut_frame_sha256": "50c5cc8b5e6df128edcd9ecb3e534a034721c8045ff38a0eef50dd3784043098",
+      "snapshot_bytes": 350757,
+      "snapshot_sha256": "70b6617b16e5fcf74c4dcc679e4c2ce317cfe0250aaa8583f0743e85e91e8702",
+      "initial_balances": {
+        "worker": {
+          "time_ms": 3914956800,
+          "body_energy_nj": 50000000,
+          "body_water_ug": 507,
+          "lipid_ug": 29,
+          "mobile_protein_ug": 0,
+          "crop_ug": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "foundress": {
+          "time_ms": 3914956800,
+          "body_energy_nj": 1085193396,
+          "body_water_ug": 742,
+          "lipid_ug": 1920,
+          "mobile_protein_ug": 570,
+          "crop_ug": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "runner_wall_s": 6.093432,
+      "worker_exit_code": 0,
+      "worker_stdout_sha256": "99a8f1070db8104180ce0a4de6a57b04d292ef2326158237bcfca89796e3ef7a",
+      "status": "COMPLETED",
+      "result": {
+        "contract": 3,
+        "world": "00000000-0000-028d-0000-024600002649",
+        "worker": 4,
+        "start_ms": 3914956800,
+        "start_fact": 11777,
+        "end_ms": 4087756800,
+        "echo_exact": true,
+        "echo": {
+          "state": "ce96cdcac2a301a6",
+          "trace": "04659446eaa96999",
+          "end_fact": 631643,
+          "alive": true,
+          "energy_nj": 108621369,
+          "hydration_ug": 459,
+          "direct_water_ug": 0,
+          "absorbed_water_ug": 0,
+          "cargo_water_ug": 0,
+          "positive_gifts": 0,
+          "paid_brood": 0,
+          "deaths": 0,
+          "candidate_reviews": 1,
+          "sites": [
+            1,
+            0,
+            0
+          ],
+          "offered": [
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0
+          ],
+          "selected": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "drink_share": 0,
+          "drink_brood": 0,
+          "rejections": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "care": [
+            [
+              0,
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "cycles_by_water_path": [
+            0,
+            0
+          ],
+          "cycle_examples": [],
+          "decisions": [
+            {
+              "ms": 3974108654,
+              "source": 43238,
+              "site": 0,
+              "legal": 25,
+              "contact_ready": 0,
+              "native": 4,
+              "selected": 4,
+              "own_fractions": [
+                0.052837729454,
+                0.245499998331,
+                0,
+                0,
+                0,
+                0.947162270546,
+                0
+              ]
+            }
+          ],
+          "event_samples": [
+            {
+              "fact": 144159,
+              "ms": 3974108477,
+              "source": 42462,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00175,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 1
+            },
+            {
+              "fact": 144162,
+              "ms": 3974108478,
+              "source": 43235,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00175,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 2
+            },
+            {
+              "fact": 144167,
+              "ms": 3974108653,
+              "source": 43237,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 3
+            },
+            {
+              "fact": 322778,
+              "ms": 4015410524,
+              "source": 94509,
+              "kind": 6,
+              "outcome": 14,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0,
+                0.001,
+                -0.04
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 348047,
+              "ms": 4021285853,
+              "source": 101765,
+              "kind": 6,
+              "outcome": 14,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.02,
+                0.001,
+                0.02
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 349148,
+              "ms": 4021474356,
+              "source": 102083,
+              "kind": 6,
+              "outcome": 14,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.05,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "native": {
+          "state": "ce96cdcac2a301a6",
+          "trace": "04659446eaa96999",
+          "end_fact": 631643,
+          "alive": true,
+          "energy_nj": 108621369,
+          "hydration_ug": 459,
+          "direct_water_ug": 0,
+          "absorbed_water_ug": 0,
+          "cargo_water_ug": 0,
+          "positive_gifts": 0,
+          "paid_brood": 0,
+          "deaths": 0,
+          "candidate_reviews": 0,
+          "sites": [
+            0,
+            0,
+            0
+          ],
+          "offered": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "selected": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "drink_share": 0,
+          "drink_brood": 0,
+          "rejections": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "care": [
+            [
+              0,
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "cycles_by_water_path": [
+            0,
+            0
+          ],
+          "cycle_examples": [],
+          "decisions": [],
+          "event_samples": [
+            {
+              "fact": 144159,
+              "ms": 3974108477,
+              "source": 42462,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00175,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 1
+            },
+            {
+              "fact": 144162,
+              "ms": 3974108478,
+              "source": 43235,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00175,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 2
+            },
+            {
+              "fact": 144167,
+              "ms": 3974108653,
+              "source": 43237,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 3
+            },
+            {
+              "fact": 322778,
+              "ms": 4015410524,
+              "source": 94509,
+              "kind": 6,
+              "outcome": 14,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0,
+                0.001,
+                -0.04
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 348047,
+              "ms": 4021285853,
+              "source": 101765,
+              "kind": 6,
+              "outcome": 14,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.02,
+                0.001,
+                0.02
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 349148,
+              "ms": 4021474356,
+              "source": 102083,
+              "kind": 6,
+              "outcome": 14,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.05,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "rule": {
+          "state": "ce96cdcac2a301a6",
+          "trace": "04659446eaa96999",
+          "end_fact": 631643,
+          "alive": true,
+          "energy_nj": 108621369,
+          "hydration_ug": 459,
+          "direct_water_ug": 0,
+          "absorbed_water_ug": 0,
+          "cargo_water_ug": 0,
+          "positive_gifts": 0,
+          "paid_brood": 0,
+          "deaths": 0,
+          "candidate_reviews": 1,
+          "sites": [
+            1,
+            0,
+            0
+          ],
+          "offered": [
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0
+          ],
+          "selected": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "drink_share": 0,
+          "drink_brood": 0,
+          "rejections": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "care": [
+            [
+              0,
+              2,
+              2,
+              2,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "cycles_by_water_path": [
+            0,
+            0
+          ],
+          "cycle_examples": [],
+          "decisions": [
+            {
+              "ms": 3974108654,
+              "source": 43238,
+              "site": 0,
+              "legal": 25,
+              "contact_ready": 0,
+              "native": 4,
+              "selected": 4,
+              "own_fractions": [
+                0.052837729454,
+                0.245499998331,
+                0,
+                0,
+                0,
+                0.947162270546,
+                0
+              ]
+            }
+          ],
+          "event_samples": [
+            {
+              "fact": 144159,
+              "ms": 3974108477,
+              "source": 42462,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00175,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 1
+            },
+            {
+              "fact": 144162,
+              "ms": 3974108478,
+              "source": 43235,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00175,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 2
+            },
+            {
+              "fact": 144167,
+              "ms": 3974108653,
+              "source": 43237,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 3
+            },
+            {
+              "fact": 322778,
+              "ms": 4015410524,
+              "source": 94509,
+              "kind": 6,
+              "outcome": 14,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0,
+                0.001,
+                -0.04
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 348047,
+              "ms": 4021285853,
+              "source": 101765,
+              "kind": 6,
+              "outcome": 14,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.02,
+                0.001,
+                0.02
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 349148,
+              "ms": 4021474356,
+              "source": 102083,
+              "kind": 6,
+              "outcome": 14,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.05,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "ledgers_checked": true
+      }
+    },
+    {
+      "case": "absent-2",
+      "assessment": "FROZEN_DEVELOPMENT",
+      "ancestry": "fresh_natural_eclosion",
+      "seed": 2,
+      "supply": "absent",
+      "horizon_ms": 172800000,
+      "founding_command": "NEW_PROVISIONED_NEST 2499670976074 2 250 80 plugged 1955 reachable absent sheltered mineral blocked-departure-drink wet-wick",
+      "world": "00000000-0000-028d-0000-02460000264a",
+      "physics": 157,
+      "initial_frame_sha256": "6fba85a5817cfa4f09e64d296681093252f738aa415526d5e5cf246b0c25aec6",
+      "queen_id": "2",
+      "worker_id": "5",
+      "birth": {
+        "id": "181",
+        "time_ms": 350748100,
+        "kind": "AntBorn",
+        "actor": "5",
+        "related": "2",
+        "source": "132",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.00075
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "12329",
+        "time_ms": 3927708100,
+        "kind": "StageChanged",
+        "actor": "5",
+        "related": null,
+        "source": "5392",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.00075
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 12329,
+      "cut_time_ms": 3927708100,
+      "cut_frame_sha256": "17f3119eb546365a690acaab26ff6e0e4f687454a25de413a2b40167cf1e419c",
+      "snapshot_bytes": 353377,
+      "snapshot_sha256": "20f60b523f9208d667c2f291b473605c4bb24a4c9ac443c8e3b69c1f34fefc11",
+      "initial_balances": {
+        "worker": {
+          "time_ms": 3927708100,
+          "body_energy_nj": 50000000,
+          "body_water_ug": 447,
+          "lipid_ug": 29,
+          "mobile_protein_ug": 0,
+          "crop_ug": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "foundress": {
+          "time_ms": 3927708100,
+          "body_energy_nj": 763831810,
+          "body_water_ug": 988,
+          "lipid_ug": 1909,
+          "mobile_protein_ug": 550,
+          "crop_ug": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "runner_wall_s": 1.634493,
+      "worker_exit_code": 0,
+      "worker_stdout_sha256": "f04c3d7656facbbb018e79ab0ad68a2a760632a3cd2711a482867037fb66c48a",
+      "status": "COMPLETED",
+      "result": {
+        "contract": 3,
+        "world": "00000000-0000-028d-0000-02460000264a",
+        "worker": 5,
+        "start_ms": 3927708100,
+        "start_fact": 12329,
+        "end_ms": 4100508100,
+        "echo_exact": true,
+        "echo": {
+          "state": "9675493c2d570c0f",
+          "trace": "eb43c2a9582b14fb",
+          "end_fact": 165489,
+          "alive": true,
+          "energy_nj": 115223337,
+          "hydration_ug": 399,
+          "direct_water_ug": 0,
+          "absorbed_water_ug": 0,
+          "cargo_water_ug": 0,
+          "positive_gifts": 0,
+          "paid_brood": 0,
+          "deaths": 0,
+          "candidate_reviews": 0,
+          "sites": [
+            0,
+            0,
+            0
+          ],
+          "offered": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "selected": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "drink_share": 0,
+          "drink_brood": 0,
+          "rejections": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "care": [
+            [
+              0,
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "cycles_by_water_path": [
+            0,
+            0
+          ],
+          "cycle_examples": [],
+          "decisions": [],
+          "event_samples": [
+            {
+              "fact": 12332,
+              "ms": 3927708101,
+              "source": 5405,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.004625,
+                -0.0045,
+                0.00075
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 1
+            },
+            {
+              "fact": 12335,
+              "ms": 3927708102,
+              "source": 5407,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.004625,
+                -0.0045,
+                0.00075
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 2
+            },
+            {
+              "fact": 12340,
+              "ms": 3927708584,
+              "source": 5409,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 3
+            }
+          ]
+        },
+        "native": {
+          "state": "9675493c2d570c0f",
+          "trace": "eb43c2a9582b14fb",
+          "end_fact": 165489,
+          "alive": true,
+          "energy_nj": 115223337,
+          "hydration_ug": 399,
+          "direct_water_ug": 0,
+          "absorbed_water_ug": 0,
+          "cargo_water_ug": 0,
+          "positive_gifts": 0,
+          "paid_brood": 0,
+          "deaths": 0,
+          "candidate_reviews": 0,
+          "sites": [
+            0,
+            0,
+            0
+          ],
+          "offered": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "selected": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "drink_share": 0,
+          "drink_brood": 0,
+          "rejections": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "care": [
+            [
+              0,
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "cycles_by_water_path": [
+            0,
+            0
+          ],
+          "cycle_examples": [],
+          "decisions": [],
+          "event_samples": [
+            {
+              "fact": 12332,
+              "ms": 3927708101,
+              "source": 5405,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.004625,
+                -0.0045,
+                0.00075
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 1
+            },
+            {
+              "fact": 12335,
+              "ms": 3927708102,
+              "source": 5407,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.004625,
+                -0.0045,
+                0.00075
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 2
+            },
+            {
+              "fact": 12340,
+              "ms": 3927708584,
+              "source": 5409,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 3
+            }
+          ]
+        },
+        "rule": {
+          "state": "9675493c2d570c0f",
+          "trace": "eb43c2a9582b14fb",
+          "end_fact": 165489,
+          "alive": true,
+          "energy_nj": 115223337,
+          "hydration_ug": 399,
+          "direct_water_ug": 0,
+          "absorbed_water_ug": 0,
+          "cargo_water_ug": 0,
+          "positive_gifts": 0,
+          "paid_brood": 0,
+          "deaths": 0,
+          "candidate_reviews": 0,
+          "sites": [
+            0,
+            0,
+            0
+          ],
+          "offered": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "selected": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "drink_share": 0,
+          "drink_brood": 0,
+          "rejections": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "care": [
+            [
+              0,
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "cycles_by_water_path": [
+            0,
+            0
+          ],
+          "cycle_examples": [],
+          "decisions": [],
+          "event_samples": [
+            {
+              "fact": 12332,
+              "ms": 3927708101,
+              "source": 5405,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.004625,
+                -0.0045,
+                0.00075
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 1
+            },
+            {
+              "fact": 12335,
+              "ms": 3927708102,
+              "source": 5407,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.004625,
+                -0.0045,
+                0.00075
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 2
+            },
+            {
+              "fact": 12340,
+              "ms": 3927708584,
+              "source": 5409,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 3
+            }
+          ]
+        },
+        "ledgers_checked": true
+      }
+    }
+  ]
+}

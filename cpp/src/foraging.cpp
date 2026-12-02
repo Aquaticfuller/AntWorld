@@ -1,4 +1,5 @@
 #include "state.hpp"
+#include "antworld/core/native_worker.hpp"
 #include "antworld/core/worker_pilot.hpp"
 #include "anatomy.hpp"
 #include "behavior_rng.hpp"
@@ -423,7 +424,36 @@ void WorldRuntime::resolve_wakes(Transaction& tx, const std::vector<ScheduledEve
                 if (routes.last_collected.value && pure_water(routes.last_collected)) routes.memory_size=0;
                 return decide(routes,cues);
             };
-            r.decision=pick_surface_action();
+            const auto pick_payable_surface_action=[&] {
+                const auto selected=pick_surface_action();
+                if (selected.action!=ActionKind::CollectFood || loaded || !crop_exchange(s)) return selected;
+                const auto* policy=NativeWorkerSession::active_for(*this,ant.id);
+                if (!policy || !policy->capacity_guard_) return selected;
+                const auto body=query_physiology({s.world,ant.id});
+                if (!body || body->crop.total_ug()!=body->config.crop_capacity_ug) return selected;
+                const auto& source=s.foods.rows[s.foods.index.at(selected.resource)];
+                if (!liquid_food_source(s,source.initial)) return selected;
+                if (!private_sampling_trip(s,ant)) {
+                    const auto soil=carried_soil_ug(ant.id);
+                    const auto room=soil<ant.carrying_capacity_ug ? ant.carrying_capacity_ug-soil : 0U;
+                    const auto sample=portion(source.remaining,std::min(room,source.remaining.total_ug()));
+                    // The ordinary collector may still pay for the dry part of a mixed source.
+                    if (sample.protein_ug || sample.other_ug) return selected;
+                }
+                // This intake is already capacity-blocked. Keep the loaded
+                // crop and use the worker's own return trace. With no local
+                // return segment, an ordinary rest preserves the next review.
+                if (r.local.current==f.path[0]) {
+                    if (!link) return BehaviorDecision{};
+                    r.decision={};
+                    connector(true);
+                    return r.decision;
+                }
+                auto returning=f;
+                returning.mode=BehaviorMode::Return;
+                return choose_behavior(s.seed,e.actor,false,returning,r.local,config,s.ecological.has_value());
+            };
+            r.decision=pick_payable_surface_action();
             const auto half=body_half(ant.id);
             const auto alternate_landing=[&](Cell cell,PositionM direct,double stride) -> std::optional<PositionM> {
                 for (std::uint8_t direction=1;direction<=8;++direction) {
@@ -459,7 +489,7 @@ void WorldRuntime::resolve_wakes(Transaction& tx, const std::vector<ScheduledEve
                                 return step.direction==food.first_step;
                             });
                         })-local.food.begin());
-                        r.decision=pick_surface_action();
+                        r.decision=pick_payable_surface_action();
                     }
                 }
             }
@@ -632,7 +662,22 @@ void WorldRuntime::resolve_wakes(Transaction& tx, const std::vector<ScheduledEve
                 founding_gift_supply(s.founding->profile,*query_physiology({s.world,ant.id})).total_ug() &&
                 (query_chamber_floor_step({s.world,ant.id}) ||
                  (floor_berth_delivery(s) && ant.position.y==depot.y && local_food_offer(ant,true)));
-            if (chamber_berth || (floor_berth && spatially_clear(ant.position,depot) && local_food_offer(ant,true))) {
+            const bool guarded_berth=[&] {
+                if (ant.position.y!=depot.y) return false;
+                const auto* policy=NativeWorkerSession::active_for(*this,ant.id);
+                if (!policy || !policy->capacity_guard_ || !experienced_liquid_collector(s,ant.id) ||
+                    !within_distance(ant.position,depot,2*s.config.contact_distance_m,true) ||
+                    !spatially_clear(ant.position,depot)) return false;
+                const AntRef ref{s.world,ant.id};
+                const auto pose=query_body(ref);
+                return pose && support_normal(geometry_view(s,limits_),ant.position,pose->forward,.00125)==floor_normal &&
+                    clear_worker_traffic(ant,ant.position,body_half(ant.id)) &&
+                    founding_gift_supply(s.founding->profile,*query_physiology(ref)).total_ug()!=0;
+            }();
+            // A valid chamber berth can finish a blocked crop return even
+            // when no local ant needs the food. Intake still needs a later
+            // payable contact and goes through the ordinary native path.
+            if (chamber_berth || (floor_berth && spatially_clear(ant.position,depot) && local_food_offer(ant,true)) || guarded_berth) {
                 r.decision.action=ActionKind::Rest;
                 r.decision.mode=BehaviorMode::Rest;
                 r.decision.reason=DecisionReason::NestContact;
@@ -856,8 +901,20 @@ void WorldRuntime::after_action(Transaction& tx, const ScheduledEvent& e, WorldE
             tx.connectors.set(ant.id,link);
         }
     } else if (fact.kind == FactKind::ActionRejected) bump(s.m.foraging.failed_actions);
+    auto wake_delay=p.decision_delay;
+    if (fact.kind==FactKind::Rested && f.mode==BehaviorMode::Rest && connector!=s.connectors.end() &&
+        connector->second.size>1 && !connector->second.cursor && !connector->second.returning &&
+        ant.position==connector->second.points[0] && !ant.carried_food.total_ug() && !s.carriers.contains(ant.id) &&
+        s.long_term && sustained_supply(s) && s.autonomy.contains(ant.id) && s.autonomy.at(ant.id).enabled) {
+        const auto* policy=NativeWorkerSession::active_for(*this,ant.id);
+        if (policy && policy->capacity_guard_ && at_foraging_home(ant) && experienced_liquid_collector(s,ant.id)) {
+            // Keep the +1 ms local return review ahead of any new movement.
+            const auto body=query_physiology({s.world,ant.id});
+            if (body && body->crop.total_ug()) wake_delay=std::max(wake_delay,SimTime{2});
+        }
+    }
     ScheduledEvent wake; wake.kind = ScheduledEvent::Kind::Wake; wake.actor = ant.id; wake.issued_at = s.m.now;
-    wake.key = {later(s.m.now, p.decision_delay), Phase::Perception, 0, 0, 0};
+    wake.key = {later(s.m.now, wake_delay), Phase::Perception, 0, 0, 0};
     f.wake = tx.insert(wake); tx.foragers.set(ant.id, f);
 }
 void WorldRuntime::stop_dead_forager(Transaction& tx, EntityId actor) {

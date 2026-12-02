@@ -16,7 +16,8 @@ bool closer_to_refill_berth(PositionM from,PositionM to,PositionM berth) {
   const auto gap=[&](PositionM site) { return std::llround(portable_care_distance(site,berth)*1e6); };
   return gap(to)<gap(from);
 }
-NativeWorkerObservation native_worker_body(const PhysiologyState& body) {
+NativeWorkerObservation native_worker_body(const PhysiologyState& body,const FoundingProfile& profile,
+                                           const FoundingReserve& reserve) {
   const auto fraction=[](std::uint64_t value,std::uint64_t capacity) {
     return capacity ? static_cast<float>(std::min(value,capacity))/static_cast<float>(capacity) : 0.0F;
   };
@@ -26,6 +27,8 @@ NativeWorkerObservation native_worker_body(const PhysiologyState& body) {
   local.crop_carbs=fraction(body.crop.carbs_ug,body.config.crop_capacity_ug);
   local.crop_protein=fraction(body.crop.protein_ug,body.config.crop_capacity_ug);
   local.crop_water=fraction(body.crop.water_ug,body.config.crop_capacity_ug);
+  local.local_water_deficit=fraction(wick_shortfall(profile,body,false),body.config.hydration_capacity_ug);
+  local.own_hunger=founding_resupply_shortfall(profile,body,reserve,false,body.config.absorption_period).carbs_ug!=0;
   return local;
 }
 }
@@ -349,6 +352,10 @@ void WorldRuntime::resolve_autonomy_wakes(
     Choice choice{};
     choice.event = wake;
     choice.behavior = p.behavior;
+    auto* native_policy=NativeWorkerSession::active_for(*this,ant.id);
+    const bool expanded_policy=native_policy && native_policy->expanded_;
+    bool offered_policy=false;
+    std::optional<NativeWorkerIntent> native_local_plan;
     if (pilot_controls(ant.id)) {
       if (p.behavior!=IndividualBehavior::Forage && pilot_depart(wake,ant))
         choice.behavior=IndividualBehavior::Forage;
@@ -805,13 +812,24 @@ void WorldRuntime::resolve_autonomy_wakes(
         }
       }
     }
-    const auto plan_food_offer=[&](const std::pair<PositionM,EntityId>& offer) {
-      choice.contact_target=offer.second;
-      if (offer.first==ant.position) choice.behavior=IndividualBehavior::Nurse;
+    const auto plan_food_offer=[&](Choice& plan,const std::pair<PositionM,EntityId>& offer) {
+      plan.contact_target=offer.second;
+      if (offer.first==ant.position) plan.behavior=IndividualBehavior::Nurse;
       else {
-        choice.resting_site=offer.first;
-        choice.transit=CareAct::ApproachNestmate;
-        if (crop_exchange(s)) choice.meal_steps=s.care_profile->motion->search_steps;
+        plan.resting_site=offer.first;
+        plan.transit=CareAct::ApproachNestmate;
+        if (crop_exchange(s)) plan.meal_steps=s.care_profile->motion->search_steps;
+      }
+    };
+    const auto plan_refill=[&](Choice& plan) {
+      if (refill_trip) plan.behavior=IndividualBehavior::Forage;
+      else {
+        plan.resting_site=refill_approach;
+        // A depot approach may enter its feeding stance. Ordinary roaming cannot.
+        plan.transit=familiar_site_detour(s) && *refill_approach==colony.nest_position ?
+            CareAct::DepotApproach : CareAct::NestReposition;
+        if (stimulus_refill_intent(s) && plan.transit==CareAct::NestReposition)
+          plan.meal_steps=1;
       }
     };
     if (integrated_care(s) && care_owned(s,ant.id)) {
@@ -823,6 +841,7 @@ void WorldRuntime::resolve_autonomy_wakes(
       choice.resting_site=wick_step;
       choice.transit=CareAct::DepotApproach;
       if (!turn_to_wick) choice.meal_steps=s.care_profile->motion->search_steps;
+      native_local_plan=NativeWorkerIntent::Drink;
       inspect_decision(wake,{},1,static_cast<std::uint64_t>(choice.behavior));
     } else if (solicitation) {
       if (solicitation->first==ant.position) choice.solicitation=solicitation->second;
@@ -844,33 +863,27 @@ void WorldRuntime::resolve_autonomy_wakes(
       inspect_decision(wake,{},1,static_cast<std::uint64_t>(choice.behavior));
     } else if ((refill_trip || refill_approach) && !(rate_limited_uptake(s) && (at_meal || meal_step))) {
       auto selected=NativeWorkerIntent::Forage;
-      if (food_offer && !urgent) {
-        if (auto* pilot=NativeWorkerSession::active_for(*this,ant.id)) {
-          auto local=native_worker_body(p);
-          local.local_exchange=true;
-          local.legal=(1U<<static_cast<unsigned>(NativeWorkerIntent::Forage)) |
-                      (1U<<static_cast<unsigned>(NativeWorkerIntent::Exchange));
-          selected=pilot->choose({s.m.now,wake.id,NativeWorkerSite::RefillOrShare,local,selected});
-        }
+      if (food_offer && !urgent && native_policy) {
+        auto local=native_worker_body(p,s.founding->profile,s.founding_reserves.at(ant.id));
+        local.local_exchange=true;
+        local.legal=(1U<<static_cast<unsigned>(NativeWorkerIntent::Forage)) |
+                    (1U<<static_cast<unsigned>(NativeWorkerIntent::Exchange));
+        selected=native_policy->choose({s.m.now,wake.id,NativeWorkerSite::RefillOrShare,local,selected});
+        offered_policy=true;
       }
-      if (selected==NativeWorkerIntent::Exchange) plan_food_offer(*food_offer);
-      else if (refill_trip) choice.behavior=IndividualBehavior::Forage;
-      else {
-        choice.resting_site=refill_approach;
-        // A visit to the depot is validated as a depot approach. The
-        // ordinary resting-site action explicitly excludes this position.
-        choice.transit=familiar_site_detour(s) && *refill_approach==colony.nest_position ?
-            CareAct::DepotApproach : CareAct::NestReposition;
-        if (stimulus_refill_intent(s) && choice.transit==CareAct::NestReposition)
-          choice.meal_steps=1; // Carry one refill continuation through this local leg.
-      }
+      native_local_plan=selected;
+      if (selected==NativeWorkerIntent::Exchange) plan_food_offer(choice,*food_offer);
+      else plan_refill(choice);
       inspect_decision(wake,{},1,static_cast<std::uint64_t>(choice.behavior));
     } else if (body_orientation) {
       choice.resting_site=body_orientation;
       choice.transit=CareAct::NestReposition;
       inspect_decision(wake,{},1,static_cast<std::uint64_t>(choice.behavior));
     } else if (review_exit && (resupply || roof_stance || resupply_step) && !food_offer && !urgent) {
-      if (resupply) choice.behavior=IndividualBehavior::Forage;
+      if (resupply) {
+        choice.behavior=IndividualBehavior::Forage;
+        native_local_plan=NativeWorkerIntent::Forage;
+      }
       else if (roof_stance && *roof_stance==ant.position) choice.behavior=IndividualBehavior::Excavate;
       else {
         choice.resting_site=roof_stance ? roof_stance : resupply_step;
@@ -879,11 +892,13 @@ void WorldRuntime::resolve_autonomy_wakes(
       }
       inspect_decision(wake,{},1,static_cast<std::uint64_t>(choice.behavior));
     } else if (food_offer) {
-      plan_food_offer(*food_offer);
+      plan_food_offer(choice,*food_offer);
+      native_local_plan=NativeWorkerIntent::Exchange;
       inspect_decision(wake,{},1,static_cast<std::uint64_t>(choice.behavior));
     } else if (can_feed_brood) {
       choice.care=true;
       choice.behavior=IndividualBehavior::Nurse;
+      native_local_plan=NativeWorkerIntent::BroodCare;
       inspect_decision(wake,{},1,static_cast<std::uint64_t>(choice.behavior));
     } else if (chamber_step) {
       choice.resting_site=chamber_step;
@@ -891,6 +906,7 @@ void WorldRuntime::resolve_autonomy_wakes(
           CareAct::DepotApproach : CareAct::NestReposition;
       inspect_decision(wake,{},1,static_cast<std::uint64_t>(choice.behavior));
     } else if (at_meal || meal_step) {
+      native_local_plan=NativeWorkerIntent::Eat;
       if (at_meal) {
         if (ant.caste==Caste::Worker) {
           choice.behavior=IndividualBehavior::Rest;
@@ -937,6 +953,7 @@ void WorldRuntime::resolve_autonomy_wakes(
       inspect_decision(wake,{},1,static_cast<std::uint64_t>(choice.behavior));
     } else if (resupply || resupply_step) {
       if (resupply) choice.behavior=IndividualBehavior::Forage;
+      native_local_plan=NativeWorkerIntent::Forage;
       choice.resting_site=resupply_step;
       choice.transit=revisiting_exit && !(familiar_site_detour(s) && resupply_step==colony.nest_position) ?
           CareAct::NestReposition : CareAct::DepotApproach;
@@ -1107,21 +1124,22 @@ void WorldRuntime::resolve_autonomy_wakes(
           }
           draw -= weight;
         }
-        if (auto* pilot=NativeWorkerSession::active_for(*this,ant.id)) {
-          static_assert(options.size()==native_worker_intent_count);
+        if (native_policy) {
+          static_assert(options.size()==static_cast<std::size_t>(NativeWorkerIntent::Drink));
           std::uint8_t legal=0;
           for (std::size_t i=0;i<options.size();++i)
             if (options[i].second) legal=static_cast<std::uint8_t>(legal | (1U<<i));
           if (std::popcount(legal)>1) {
-            auto local=native_worker_body(p);
+            auto local=native_worker_body(p,s.founding->profile,s.founding_reserves.at(ant.id));
             local.local_contacts=sample.ants.size();
             local.depot_contact=nest_contact;
             local.low_local_pantry=low_pantry;
             local.local_exchange=need;
             local.local_shortfall=unmet;
             local.legal=legal;
-            const auto selected=static_cast<std::size_t>(pilot->choose(
+            const auto selected=static_cast<std::size_t>(native_policy->choose(
                 {s.m.now,wake.id,NativeWorkerSite::GeneralWork,local,static_cast<NativeWorkerIntent>(native_selection)}));
+            offered_policy=true;
             choice.behavior=options[selected].first;
             choice.care=selected==options.size()-1;
           }
@@ -1296,6 +1314,101 @@ void WorldRuntime::resolve_autonomy_wakes(
           choice.resting_site=step;
           choice.transit=CareAct::DepotApproach;
         }
+      }
+    }
+    if (expanded_policy && !offered_policy && native_local_plan && (stationary || returned) && can_switch &&
+        !urgent && free_for_traffic && !giving_way && !retreat && !intake_yield &&
+        !choice.recruited && !choice.solicitation.value &&
+        !((choice.drink || choice.worker_meal) && choice.contact_target.value)) {
+      // Freeze the chosen native plan and the other locally admissible plans
+      // at the same wake. Existing motion, custody and traffic retain priority.
+      const auto intent_bit=[](NativeWorkerIntent intent) {
+        return static_cast<std::uint8_t>(1U<<static_cast<unsigned>(intent));
+      };
+      std::array<std::optional<Choice>,native_worker_intent_count> plans{};
+      const auto native=*native_local_plan;
+      auto local=native_worker_body(p,s.founding->profile,s.founding_reserves.at(ant.id));
+      local.legal=intent_bit(native);
+      if (choice.drink || choice.worker_meal ||
+          (native==NativeWorkerIntent::Exchange && food_offer && food_offer->first==ant.position))
+        local.contact_ready=intent_bit(native);
+      const auto offer=[&](NativeWorkerIntent intent) -> Choice& {
+        auto& plan=plans[static_cast<std::size_t>(intent)].emplace();
+        plan.event=wake;
+        plan.behavior=p.behavior;
+        plan.sample=choice.sample;
+        plan.scout=choice.scout;
+        plan.cue=choice.cue;
+        local.legal=static_cast<std::uint8_t>(local.legal | intent_bit(intent));
+        return plan;
+      };
+      if (native!=NativeWorkerIntent::Drink && (at_wick || wick_step)) {
+        auto& plan=offer(NativeWorkerIntent::Drink);
+        plan.behavior=IndividualBehavior::Rest;
+        plan.drink=at_wick;
+        plan.resting_site=wick_step;
+        plan.transit=CareAct::DepotApproach;
+        if (!turn_to_wick) plan.meal_steps=s.care_profile->motion->search_steps;
+        if (at_wick) local.contact_ready=static_cast<std::uint8_t>(local.contact_ready | intent_bit(NativeWorkerIntent::Drink));
+      }
+      if (local_founding_feeding(s) && local_founding_provisioning(s,ant.id) && p.crop.total_ug()) {
+        if (native!=NativeWorkerIntent::Exchange) {
+          auto exchange=food_offer;
+          if (!exchange && !can_provision) exchange=local_food_offer(ant,true);
+          if (!exchange && !checked_local_offers) exchange=local_food_offer(ant);
+          if (exchange) {
+            plan_food_offer(offer(NativeWorkerIntent::Exchange),*exchange);
+            if (exchange->first==ant.position)
+              local.contact_ready=static_cast<std::uint8_t>(local.contact_ready | intent_bit(NativeWorkerIntent::Exchange));
+          }
+        }
+        if (native!=NativeWorkerIntent::BroodCare && integrated_care(s)) {
+          const auto ref=AntRef{s.world,ant.id};
+          const auto brood_nearby=query_neighborhood(ref,s.care_profile->perception_radius_m).ants;
+          const bool payable_larva=std::any_of(brood_nearby.begin(),brood_nearby.end(),[&](AntRef target) {
+            const auto larva=*query_ant(target);
+            return larva.stage==LifeStage::Larva && larva.colony==ant.colony && !s.care_locks.contains(larva.id) &&
+                surface_care_clear(s,ant.position,larva.position) && spatially_clear(ant.position,larva.position) &&
+                can_feed_founding(ant.id,larva.id);
+          });
+          if (payable_larva && local_care_available(ref)) {
+            auto& plan=offer(NativeWorkerIntent::BroodCare);
+            plan.care=true;
+            plan.behavior=IndividualBehavior::Nurse;
+          }
+        }
+      }
+      if (native!=NativeWorkerIntent::Eat && local_needs(s) && seeks_nest_meal(ant,p)) {
+        const auto patch=depot_mouth_target(ant,colony.nest_position);
+        const auto mouth=query_body({s.world,ant.id})->mouth_m;
+        local.depot_contact=mouth_at_supply(ant,patch);
+        if (local.depot_contact || (within_distance(mouth,patch,s.care_profile->perception_radius_m,true) &&
+                                    spatially_clear(mouth,patch))) {
+          const auto step=local.depot_contact ? ant.position : nest_meal_step(ant,colony.nest_position);
+          if (local.depot_contact || step!=ant.position) {
+            auto& plan=offer(NativeWorkerIntent::Eat);
+            if (local.depot_contact) {
+              plan.behavior=IndividualBehavior::Rest;
+              plan.worker_meal=true;
+              local.contact_ready=static_cast<std::uint8_t>(local.contact_ready | intent_bit(NativeWorkerIntent::Eat));
+            } else {
+              plan.resting_site=step;
+              plan.transit=CareAct::DepotApproach;
+              plan.meal_steps=s.care_profile->motion->search_steps;
+            }
+          }
+        }
+      }
+      if (native!=NativeWorkerIntent::Forage && !at_wick && !wick_step && !at_meal && !meal_step &&
+          config.forage_weight && (ready || cue_review)) {
+        if (refill_trip || refill_approach) plan_refill(offer(NativeWorkerIntent::Forage));
+        else if (foraging_home && can_forage(ant)) offer(NativeWorkerIntent::Forage).behavior=IndividualBehavior::Forage;
+      }
+      if (std::popcount(local.legal)>1) {
+        local.local_exchange=local.allows(NativeWorkerIntent::Exchange);
+        local.local_shortfall=local.allows(NativeWorkerIntent::BroodCare);
+        const auto selected=native_policy->choose({s.m.now,wake.id,NativeWorkerSite::LocalNeeds,local,native});
+        if (selected!=native) choice=*plans[static_cast<std::size_t>(selected)];
       }
     }
     choices.push_back(std::move(choice));

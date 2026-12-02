@@ -24,8 +24,9 @@ struct NativeWorkerSession::AdvanceScope {
     AdvanceScope& operator=(const AdvanceScope&)=delete;
 };
 
-NativeWorkerSession::NativeWorkerSession(WorldRuntime&& world, AntRef worker)
-    : world_(std::move(world)), worker_(worker) {
+NativeWorkerSession::NativeWorkerSession(WorldRuntime&& world, AntRef worker, NativeWorkerMode mode)
+    : world_(std::move(world)), worker_(worker), expanded_(mode==NativeWorkerMode::LocalNeeds),
+      capacity_guard_(mode==NativeWorkerMode::CapacityGuard) {
     const auto ant=world_.query_ant(worker_);
     const auto body=world_.query_physiology(worker_);
     const auto autonomy=world_.query_autonomy(worker_);
@@ -33,7 +34,7 @@ NativeWorkerSession::NativeWorkerSession(WorldRuntime&& world, AntRef worker)
     if (!ant || ant->caste!=Caste::Worker || !body || !mother ||
         mother->caste!=Caste::Queen || mother->colony!=ant->colony ||
         (ant->stage!=LifeStage::Adult && ant->stage!=LifeStage::Dead) ||
-        (ant->alive() && (!autonomy || !autonomy->enabled)) || !world_.founding_profile() ||
+        (ant->alive() && (!autonomy || !autonomy->enabled)) || !world_.founding_profile() || !world_.query_founding(worker_) ||
         !world_.geometry_snapshot().configured)
         throw std::invalid_argument("native worker requires a founding-born worker in a 3D nest");
 }

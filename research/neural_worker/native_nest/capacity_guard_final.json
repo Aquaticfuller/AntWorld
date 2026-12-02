@@ -1,0 +1,824 @@
+{
+  "schema": "antworld.native-worker-coupled.run.v1",
+  "live_core_sha256": "10e8f295690bc564d8c76f3cbcfe815e14b7503797b434767ab804bd4ca533db",
+  "worker_runner_sha256": "b31980586f0d30b49426217c8b560bcad16d4f4bb58ec4ad47871ad229ddad9c",
+  "mode": "capacity",
+  "cases": [
+    {
+      "case": "nearby-2",
+      "assessment": "FROZEN_DEVELOPMENT",
+      "ancestry": "fresh_natural_eclosion",
+      "seed": 2,
+      "supply": "nearby",
+      "horizon_ms": 3600000,
+      "capacity_intervention_ms": 4013855698,
+      "founding_command": "NEW_PROVISIONED_NEST 2503965943370 2 250 80 plugged 1955 reachable nearby sheltered mineral blocked-departure-drink wet-wick",
+      "world": "00000000-0000-028d-0000-02470000264a",
+      "physics": 157,
+      "initial_frame_sha256": "da4805b27780862badaff64693de9323ee746b4b477b22260ea66eaec39ec6b0",
+      "queen_id": "2",
+      "worker_id": "9",
+      "birth": {
+        "id": "205",
+        "time_ms": 350748100,
+        "kind": "AntBorn",
+        "actor": "9",
+        "related": "2",
+        "source": "148",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.00075
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "12517",
+        "time_ms": 3927708100,
+        "kind": "StageChanged",
+        "actor": "9",
+        "related": null,
+        "source": "5576",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.00075
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 12517,
+      "cut_time_ms": 3927708100,
+      "cut_frame_sha256": "2e43135b30f306adbc7f2d2b3d13dc6628ddfca8d2ef717bfd3cba6380233ba3",
+      "snapshot_bytes": 353944,
+      "snapshot_sha256": "1e387755030105da9cca9238b30fcfdace4f58c48f378368c69afdf4fd5a2595",
+      "initial_balances": {
+        "worker": {
+          "time_ms": 3927708100,
+          "body_energy_nj": 50000000,
+          "body_water_ug": 447,
+          "lipid_ug": 29,
+          "mobile_protein_ug": 0,
+          "crop_ug": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "foundress": {
+          "time_ms": 3927708100,
+          "body_energy_nj": 763831810,
+          "body_water_ug": 988,
+          "lipid_ug": 1909,
+          "mobile_protein_ug": 550,
+          "crop_ug": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "runner_wall_s": 5.228026,
+      "worker_exit_code": 0,
+      "worker_stdout_sha256": "6af0b279a8babbc9f9d5179584384cdbed5261d5e13282802e888ccdd7fd6898",
+      "status": "COMPLETED",
+      "result": {
+        "contract": "capacity-guard-v1",
+        "worker": 9,
+        "world": "00000000-0000-028d-0000-02470000264a",
+        "start_ms": 4013855698,
+        "end_ms": 4017455698,
+        "start_fact": 37585,
+        "start_position_m": [
+          -0.005,
+          0.001,
+          0
+        ],
+        "start_crop_ug": [
+          922,
+          0,
+          78,
+          0
+        ],
+        "native": {
+          "state": "a8287ada0f4c88d3",
+          "trace": "3cef9e96bc85d61c",
+          "end_fact": 38680,
+          "alive": true,
+          "energy_nj": 1992431006,
+          "hydration_ug": 2000,
+          "direct_water_ug": 0,
+          "absorbed_water_ug": 1,
+          "cargo_water_ug": 1,
+          "positive_gifts": 0,
+          "paid_brood": 0,
+          "deaths": 0,
+          "moves": 35,
+          "underground_moves": 30,
+          "first_underground_move": 38403,
+          "world_food_collection_delivery_facts": 1,
+          "candidate_reviews": 0,
+          "sites": [
+            0,
+            0,
+            0
+          ],
+          "offered": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "selected": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "drink_share": 0,
+          "drink_brood": 0,
+          "rejections": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            116,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "care": [
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "cycles_by_water_path": [
+            0,
+            0
+          ],
+          "cycle_examples": [],
+          "decisions": [],
+          "event_samples": [
+            {
+              "fact": 37590,
+              "ms": 4013885699,
+              "source": 12760,
+              "kind": 6,
+              "outcome": 10,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 37596,
+              "ms": 4013915700,
+              "source": 12762,
+              "kind": 6,
+              "outcome": 10,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 37602,
+              "ms": 4013945701,
+              "source": 12764,
+              "kind": 6,
+              "outcome": 10,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 38352,
+              "ms": 4017365815,
+              "source": 0,
+              "kind": 16,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                0,
+                0,
+                1,
+                0
+              ]
+            },
+            {
+              "fact": 38361,
+              "ms": 4017395816,
+              "source": 13017,
+              "kind": 19,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                0,
+                0,
+                1,
+                0
+              ]
+            },
+            {
+              "fact": 38368,
+              "ms": 4017397180,
+              "source": 13019,
+              "kind": 4,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.00075,
+                0.001,
+                0.00175
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 38375,
+              "ms": 4017397311,
+              "source": 13021,
+              "kind": 4,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.00075,
+                0.00075,
+                0.00175
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 38382,
+              "ms": 4017397362,
+              "source": 13023,
+              "kind": 4,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.00075,
+                0.0005,
+                0.00175
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ],
+          "path": {
+            "immediate_reversals": 0,
+            "surface_entries": 0,
+            "nest_entries": 1,
+            "unique_edges": 35,
+            "untracked_edges": 0,
+            "end_position_m": [
+              0.00125,
+              -0.004,
+              -6.25e-05
+            ],
+            "end_crop_ug": [
+              922,
+              0,
+              78,
+              0
+            ],
+            "most_visited_edge": {
+              "traversals": 1,
+              "a_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "b_m": [
+                0.00075,
+                0.001,
+                0.00175
+              ]
+            },
+            "offered_carbs_ug": 922,
+            "requested_carbs_ug": 0,
+            "queen_visible": true,
+            "at_mouth": false,
+            "worker_can_approach": true,
+            "last_foraging_requests": [
+              [
+                38561,
+                4017398722,
+                4,
+                5,
+                1118
+              ],
+              [
+                38568,
+                4017398933,
+                4,
+                5,
+                1119
+              ],
+              [
+                38575,
+                4017399064,
+                4,
+                5,
+                1120
+              ],
+              [
+                38582,
+                4017399115,
+                4,
+                5,
+                1121
+              ],
+              [
+                38589,
+                4017399246,
+                4,
+                5,
+                1122
+              ],
+              [
+                38596,
+                4017399377,
+                4,
+                5,
+                1123
+              ],
+              [
+                38603,
+                4017399428,
+                4,
+                5,
+                1124
+              ],
+              [
+                38610,
+                4017399442,
+                0,
+                1,
+                1125
+              ]
+            ],
+            "excursion_min_y_m": [],
+            "reversal_samples": []
+          }
+        },
+        "guarded": {
+          "state": "8573d59f2b7b2a28",
+          "trace": "fb2821685758ae1d",
+          "end_fact": 37959,
+          "alive": true,
+          "energy_nj": 1995970421,
+          "hydration_ug": 2000,
+          "direct_water_ug": 0,
+          "absorbed_water_ug": 0,
+          "cargo_water_ug": 0,
+          "positive_gifts": 0,
+          "paid_brood": 0,
+          "deaths": 0,
+          "moves": 34,
+          "underground_moves": 29,
+          "first_underground_move": 37625,
+          "world_food_collection_delivery_facts": 0,
+          "candidate_reviews": 0,
+          "sites": [
+            0,
+            0,
+            0
+          ],
+          "offered": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "selected": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "drink_share": 0,
+          "drink_brood": 0,
+          "rejections": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "care": [
+            [
+              0,
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "cycles_by_water_path": [
+            0,
+            0
+          ],
+          "cycle_examples": [],
+          "decisions": [],
+          "event_samples": [
+            {
+              "fact": 37590,
+              "ms": 4013857062,
+              "source": 12760,
+              "kind": 4,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.00075,
+                0.001,
+                0.00175
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 37597,
+              "ms": 4013857193,
+              "source": 12762,
+              "kind": 4,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.00075,
+                0.00075,
+                0.00175
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 37604,
+              "ms": 4013857244,
+              "source": 12764,
+              "kind": 4,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                0.00075,
+                0.0005,
+                0.00175
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "fact": 37861,
+              "ms": 4015476205,
+              "source": 12830,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.0016875,
+                -0.004,
+                -0.0004375
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 1
+            },
+            {
+              "fact": 37864,
+              "ms": 4015476206,
+              "source": 12837,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.0016875,
+                -0.004,
+                -0.0004375
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 2
+            },
+            {
+              "fact": 37869,
+              "ms": 4015476386,
+              "source": 12839,
+              "kind": 42,
+              "outcome": 0,
+              "recipient": 0,
+              "resource": 0,
+              "position_m": [
+                -0.0015,
+                -0.004,
+                -0.0005
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "act": 20,
+              "phase": 3
+            }
+          ],
+          "path": {
+            "immediate_reversals": 0,
+            "surface_entries": 0,
+            "nest_entries": 1,
+            "unique_edges": 34,
+            "untracked_edges": 0,
+            "end_position_m": [
+              -0.003875,
+              -0.004,
+              -0.001125
+            ],
+            "end_crop_ug": [
+              922,
+              0,
+              77,
+              0
+            ],
+            "most_visited_edge": {
+              "traversals": 1,
+              "a_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "b_m": [
+                0.00075,
+                0.001,
+                0.00175
+              ]
+            },
+            "offered_carbs_ug": 922,
+            "requested_carbs_ug": 0,
+            "queen_visible": false,
+            "at_mouth": false,
+            "worker_can_approach": false,
+            "last_foraging_requests": [
+              [
+                37734,
+                4013858245,
+                4,
+                5,
+                993
+              ],
+              [
+                37741,
+                4013858297,
+                4,
+                5,
+                994
+              ],
+              [
+                37748,
+                4013858348,
+                4,
+                5,
+                995
+              ],
+              [
+                37755,
+                4013858399,
+                4,
+                5,
+                996
+              ],
+              [
+                37762,
+                4013858451,
+                4,
+                5,
+                997
+              ],
+              [
+                37769,
+                4013858502,
+                4,
+                5,
+                998
+              ],
+              [
+                37776,
+                4013858553,
+                4,
+                5,
+                999
+              ],
+              [
+                37783,
+                4013858604,
+                6,
+                6,
+                1000
+              ]
+            ],
+            "excursion_min_y_m": [],
+            "reversal_samples": []
+          }
+        },
+        "ledgers_checked": true,
+        "returned_with_fewer_rejections": true,
+        "resumed_provision": false
+      }
+    }
+  ]
+}

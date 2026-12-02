@@ -55,6 +55,10 @@ jobs:
               Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
           if (-not $core) { throw 'Missing live MicroWorld executable' }
           python -B -m tools.run_native_worker_nest --core $core --seed 1 --supply nearby --require-exercise
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B -m tools.run_native_worker_coupled --core $core --case nearby-1 --discovery-hours 4 --require-microscopy
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B -m tools.run_native_worker_coupled --core $core --capacity --require-capacity
       - name: Exercise the native live clock, save and restore
         if: matrix.configuration == 'Release'
         shell: pwsh

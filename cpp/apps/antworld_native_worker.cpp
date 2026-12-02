@@ -1,4 +1,5 @@
 #include "antworld/core/native_worker.hpp"
+#include "native_worker_study.hpp"
 #include "wp6b_fixture.hpp"
 
 #include <algorithm>
@@ -16,7 +17,7 @@ using namespace antworld;
 using antworld::wp6b::require;
 
 constexpr std::size_t retained_facts=2048;
-constexpr std::int64_t max_horizon=172800000;
+constexpr std::int64_t max_qualification_horizon=172800000;
 constexpr std::int64_t reference_slice=600000;
 constexpr std::size_t max_trial_facts=1000000;
 constexpr std::array kinds{FactKind::AutonomyDecision,FactKind::ForagingStarted,FactKind::FoodCollected,
@@ -66,9 +67,10 @@ void advance(WorldRuntime& world, SimTime end) {
 }
 
 struct Stats {
+    static constexpr auto original_intents=static_cast<std::size_t>(NativeWorkerIntent::Drink);
     std::uint64_t offers{}, alternatives{};
-    std::array<std::uint64_t,1U<<native_worker_intent_count> masks{};
-    std::array<std::uint64_t,native_worker_intent_count> chosen{};
+    std::array<std::uint64_t,1U<<original_intents> masks{};
+    std::array<std::uint64_t,original_intents> chosen{};
     std::array<std::uint64_t,2> sites{};
     bool invalid_atomic{};
     std::optional<NativeWorkerRequest> first;
@@ -293,11 +295,23 @@ int qualify(const Input& input, std::int64_t span) {
 
 int main(int argc, char** argv) {
     try {
-        require(argc==5 || (argc==6 && std::string_view(argv[5])=="qualify"),
-            "usage: antworld_native_worker COMPACT_SNAPSHOT WORLD_ID WORKER_ID HORIZON_MS [qualify]");
+        const bool coupled=argc==6 && std::string_view(argv[5])=="coupled";
+        const bool capacity=argc==6 && std::string_view(argv[5])=="capacity";
+        require(argc==5 || (argc==6 && (std::string_view(argv[5])=="qualify" || coupled || capacity)),
+            "usage: antworld_native_worker COMPACT_SNAPSHOT WORLD_ID WORKER_ID HORIZON_MS [qualify|coupled]; "
+            "use ABSOLUTE_CUT_MS capacity for the one-hour capacity assay");
         const auto horizon=number(argv[4]);
-        require(horizon && horizon<=static_cast<std::uint64_t>(max_horizon),"invalid qualification horizon");
-        return qualify(read(argv[1],{WorldId::parse(argv[2]),{number(argv[3])}}),static_cast<std::int64_t>(horizon));
+        const auto limit=capacity ? INT64_MAX : coupled ? native_study::max_span_ms : max_qualification_horizon;
+        require(horizon && horizon<=static_cast<std::uint64_t>(limit),
+            "invalid qualification horizon");
+        const auto input=read(argv[1],{WorldId::parse(argv[2]),{number(argv[3])}});
+        if (capacity) {
+            native_study::evaluate_capacity(input.bytes,input.worker,{static_cast<std::int64_t>(horizon)},std::cout);
+            return 0;
+        }
+        if (!coupled) return qualify(input,static_cast<std::int64_t>(horizon));
+        native_study::evaluate(input.bytes,input.worker,{static_cast<std::int64_t>(horizon)},std::cout);
+        return 0;
     } catch (const std::exception& failure) {
         std::cerr << failure.what() << '\n';
         return 1;
