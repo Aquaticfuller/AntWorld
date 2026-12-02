@@ -1,5 +1,7 @@
 "use strict";
 
+import { lowerIndex, positionAt, recordedWalk } from "./recorded-motion.mjs";
+
 const node = (id) => document.getElementById(id);
 const DAY_MS = 86400000;
 const MAX_TRACE_BYTES = 16 * 1024 * 1024;
@@ -12,13 +14,19 @@ const english = {
   unavailable: "No recording is available here. Open a trace JSON file, or start the local server from the repository.",
   invalid: "This file is not a supported native renewal replay.", projection: "View", section: "Depth view",
   plan: "Top view", worker: "Worker", queen: "Queen", brood: "Brood", dead: "Dead", water: "Water source", food: "Nutrient source",
-  play: "Play", pause: "Pause", previous: "Previous event", next: "Next event", speed: "Speed", begin: "Recording starts",
-  playMove: "Play recorded move", movement: "Recorded movement",
+  play: "Play timeline", pause: "Pause", previous: "Jump to previous event", next: "Jump to next event", speed: "Speed", begin: "Recording starts",
+  movement: "Recorded movement", following: "Followed ant", ant: "Ant",
+  watchWalk: "Watch the worker walk", replayWalk: "Replay the walk", pauseWalk: "Pause the walk", resumeWalk: "Resume the walk",
+  returnEvent: "Return to selected event", walkHelp: "The outlined ant is the one you are following. Watch a recorded walk with the camera held still.",
+  noWalk: "This ant has no timed walk in this recording.",
+  segments: "recorded segments", beforeSelected: "before the selected event", capturedDuration: "recorded time",
+  walkReady: "Ready at the recorded start", separateWalk: "Separate from the selected event",
+  walking: "Playing", walkStopped: "Paused", walkComplete: "At the recorded endpoint", slowMotion: "slow motion",
   scale: "Scale", focusView: "Follow ant", fullView: "Full map", highlight: "Jump to",
   firstFeed: "First larval meal", firstWick: "First wick payment", firstOwnWick: "First own-thirst intake", firstUptake: "First body uptake",
   cycle: "Hydration and care", cycleFirst: "First recovery uptake", cycleFeed: "Feeding after recovery", cycleSecond: "Second recovery uptake",
-  events: "Events", eventTip: "Select an event to jump to its exact simulation time.", filter: "Filter", noEvents: "No recorded events match this filter.",
-  more: "Show more", spatialNote: "Positions come from Core frames. Interpolation is limited to committed moves with recorded endpoints and times. Individual markers are schematic.",
+  events: "Events", eventTip: "Event buttons jump to recorded times. Use Watch the worker walk to see movement unfold.", filter: "Filter", noEvents: "No recorded events match this filter.",
+  more: "Show more", spatialNote: "The map is a 2D projection. Ant symbols are schematic. It shows the last known position between observations and animates only timed movements recorded by the Core.",
   report: "Study report and receipts", bodyWater: "Body water", cropWater: "Crop water", recoveries: "Water intakes", broodPayments: "Larval transfers",
   native: "Native", rule: "Same-interface Rule", east: "East shaft", north: "North shaft", all: "All events", intake: "Water intake", ownIntake: "Intake during own thirst", mixedIntake: "Water in food intake", uptake: "Body uptake",
   transfer: "Nutrition transfer", larvalMeal: "Larval feeding", failure: "Failures", life: "Life stages", other: "Other events", surface: "Surface", slice: "Measured voids",
@@ -41,7 +49,8 @@ let mapScale = "focus";
 let visibleEvents = [];
 let activeEvent = null;
 let displayed = PAGE_SIZE;
-let stopAt = null;
+let walk = null;
+let watchedArm = null;
 
 function t(key) { return labels[key] || english[key] || key; }
 function timeCode(ms, precise = false) {
@@ -52,16 +61,6 @@ function timeCode(ms, precise = false) {
   const seconds = Math.floor(clock / 1000) % 60;
   const pad = (value) => String(value).padStart(2, "0");
   return `${days}d ${pad(hours)}:${pad(minutes)}:${pad(seconds)}${precise ? `.${String(clock % 1000).padStart(3, "0")}` : ""}`;
-}
-function lowerIndex(values, clock, field = "time_ms") {
-  let lo = 0;
-  let hi = values.length;
-  while (lo < hi) {
-    const middle = (lo + hi) >>> 1;
-    if (values[middle][field] <= clock) lo = middle + 1;
-    else hi = middle;
-  }
-  return lo - 1;
 }
 function point(positionM) {
   if (!Array.isArray(positionM) || positionM.length !== 3 || !positionM.every((part) => Number.isFinite(part) && Math.abs(part) <= 10000)) return null;
@@ -85,21 +84,20 @@ function normalized(value, name) {
     const events = arm.events.slice();
     const eventIds = new Set(events.map((event) => String(event.id)));
     const motionByActor = new Map();
-    const motionByFact = new Map();
     for (const motion of arm.motions || []) {
       if (motion.fact_id == null || !Number.isSafeInteger(motion.start_ms) || !Number.isSafeInteger(motion.end_ms) ||
-          motion.start_ms >= motion.end_ms || !point(motion.from_m) || !point(motion.to_m)) continue;
+          motion.start_ms < value.begin_ms || motion.end_ms > value.end_ms || motion.start_ms > motion.end_ms ||
+          !point(motion.from_m) || !point(motion.to_m)) continue;
       const id = String(motion.actor);
       if (!motionByActor.has(id)) motionByActor.set(id, []);
       motionByActor.get(id).push(motion);
-      motionByFact.set(String(motion.fact_id), motion);
       if (motion.end_ms >= value.begin_ms && motion.end_ms <= value.end_ms && !eventIds.has(String(motion.fact_id))) {
         events.push({id: motion.fact_id, actor: motion.actor, kind: "Moved", time_ms: motion.end_ms, position_m: motion.to_m});
       }
     }
     for (const motions of motionByActor.values()) motions.sort((a, b) => a.start_ms - b.start_ms);
     const indexedEvents = ordered(events).map((item) => ({...item, arm: key, uid: eventCount++}));
-    return {key, label: arm.label || key, frames, events: indexedEvents, motionByActor, motionByFact, omitted: arm.omitted_events};
+    return {key, label: arm.label || key, frames, events: indexedEvents, motionByActor, omitted: arm.omitted_events};
   });
   return {...value, name, studyArms, events: ordered(studyArms.flatMap((arm) => arm.events))};
 }
@@ -125,6 +123,14 @@ function eventLabel(event) {
 function isLarvalTransfer(event) {
   return ["LarvalTransfer", "BroodFed"].includes(event.kind) ||
     (kind(event) === "transfer" && String(event.related_stage).toLowerCase() === "larva");
+}
+function eventDose(event) {
+  const group = kind(event);
+  const amount = ["intake", "uptake"].includes(group) ? event.mass_ug?.[2] ?? event.dose_ug : event.dose_ug;
+  const parts = group === "transfer" && Array.isArray(event.mass_ug)
+    ? ["carbs", "protein", "waterMass", "otherMass"].flatMap((name, index) =>
+      event.mass_ug[index] > 0 ? [`${event.mass_ug[index]} µg ${t(name)}`] : []) : [];
+  return parts.length ? parts.join(" + ") : Number.isFinite(amount) && amount > 0 ? `${amount} µg` : "";
 }
 function armLabel(arm) { return english[arm.key] ? t(arm.key) : arm.label; }
 function applyLanguage(selected) {
@@ -184,6 +190,8 @@ function describe() {
 function open(data) {
   pause();
   replay = data;
+  walk = null;
+  watchedArm = data.studyArms[0].key;
   position = replay.begin_ms;
   activeEvent = null;
   displayed = PAGE_SIZE;
@@ -208,7 +216,12 @@ function open(data) {
       const bounds = entry.map.getBoundingClientRect();
       const ranked = entry.hits.map((hit) => ({...hit, distance: Math.hypot(hit.x - event.clientX + bounds.left, hit.y - event.clientY + bounds.top)}));
       ranked.sort((a, b) => a.distance - b.distance);
-      if (ranked[0]?.distance < 14) entry.selected = ranked[0].id;
+      if (ranked[0]?.distance < 14) {
+        pause();
+        walk = null;
+        watchedArm = entry.data.key;
+        entry.selected = ranked[0].id;
+      }
       paint(true);
     });
     node("arms").append(card);
@@ -269,12 +282,8 @@ function renderEvents() {
     arm.textContent = armLabel(replay.studyArms.find((candidate) => candidate.key === event.arm));
     const meta = document.createElement("span");
     meta.className = "event-meta";
-    const amount = ["intake", "uptake"].includes(kind(event)) ? event.mass_ug?.[2] ?? event.dose_ug : event.dose_ug;
-    const parts = kind(event) === "transfer" && Array.isArray(event.mass_ug)
-      ? ["carbs", "protein", "waterMass", "otherMass"].flatMap((name, index) =>
-        event.mass_ug[index] > 0 ? [`${event.mass_ug[index]} µg ${t(name)}`] : []) : [];
-    const dose = parts.length ? ` · ${parts.join(" + ")}` : Number.isFinite(amount) && amount > 0 ? ` · ${amount} µg` : "";
-    meta.textContent = `${event.actor == null ? "" : `#${event.actor}`}${event.related ? ` → #${event.related}` : ""}${dose} · ${event.id == null ? "" : `#${event.id}`}`;
+    const participants = `${event.actor == null ? "" : `#${event.actor}`}${event.related ? ` → #${event.related}` : ""}`;
+    meta.textContent = [participants, eventDose(event), event.id == null ? "" : `#${event.id}`].filter(Boolean).join(" · ");
     button.append(time, arm, text, meta);
     button.addEventListener("click", () => jump(event));
     li.append(button);
@@ -286,11 +295,13 @@ function renderEvents() {
 }
 function jump(event) {
   pause();
+  walk = null;
   activeEvent = event.uid;
   position = event.time_ms;
   const entry = arms.find((candidate) => candidate.data.key === event.arm);
   if (event.actor && frameAt(entry.data, position)?.ants.some((ant) => String(ant.id) === String(event.actor))) {
     entry.selected = String(event.actor);
+    watchedArm = entry.data.key;
   }
   if (visibleEvents.indexOf(event) >= displayed) {
     displayed = visibleEvents.indexOf(event) + 1;
@@ -307,7 +318,7 @@ function jump(event) {
   paint(true);
 }
 function moveEvent(direction) {
-  const current = visibleEvents.findIndex((item) => item.uid === activeEvent);
+  const current = visibleEvents.findIndex((item) => item.uid === activeEvent && item.time_ms === position);
   if (current >= 0) {
     const event = visibleEvents[current + direction];
     if (event) jump(event);
@@ -318,24 +329,95 @@ function moveEvent(direction) {
   if (next) jump(next);
 }
 function frameAt(arm, clock) { return arm.frames[lowerIndex(arm.frames, clock)]; }
-function currentMotion() {
-  if (activeEvent == null) return null;
-  const event = replay.events.find((item) => item.uid === activeEvent);
-  return replay.studyArms.find((arm) => arm.key === event?.arm)?.motionByFact.get(String(event.id));
-}
 function stageOf(ant) { return String(ant.stage || "").toLowerCase(); }
-function armPosition(arm, ant, clock) {
-  const recorded = point(ant.position_m);
-  const motions = arm.motionByActor.get(String(ant.id));
-  if (!recorded || !motions || stageOf(ant) === "dead") return recorded;
-  const motion = motions[lowerIndex(motions, clock, "start_ms")];
-  if (!motion || clock > motion.end_ms) return recorded;
-  const share = (clock - motion.start_ms) / (motion.end_ms - motion.start_ms);
-  return motion.from_m.map((part, axis) => part + (motion.to_m[axis] - part) * share);
+function individualName(ant, id) {
+  const caste = String(ant?.caste || "").toLowerCase();
+  const stage = ant ? stageOf(ant) : "";
+  const role = ["egg", "larva", "pupa"].includes(stage) ? stage : ["worker", "queen"].includes(caste) ? caste : "ant";
+  return `${t(role)} #${id}`;
 }
-function coordinates(points, rect, axis, focus) {
+function armPosition(arm, ant, frameTime, clock) {
+  const recorded = point(ant.position_m);
+  return stageOf(ant) === "dead" ? recorded : positionAt(arm.motionByActor.get(String(ant.id)), recorded, frameTime, clock);
+}
+function drawAnt(g, x, y, ant, direction, axis, followed) {
+  const stage = stageOf(ant);
+  const queen = String(ant.caste || "").toLowerCase() === "queen";
+  const adult = stage === "adult";
+  const size = queen ? 1.33 : 1;
+  const radius = adult ? 9 * size : 3.2;
+  const color = stage === "dead" ? "#ad8884" : queen ? "#e7b5d9" : adult ? "#a8e9c3" : "#efd5a0";
+  g.save();
+  g.translate(x, y);
+  if (followed) {
+    g.fillStyle = "#12251ed4";
+    g.strokeStyle = "#f3fff3";
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.arc(0, 0, radius + 4, 0, 2 * Math.PI);
+    g.fill();
+    g.stroke();
+  }
+  g.fillStyle = color;
+  g.strokeStyle = color;
+  if (adult) {
+    const heading = point(direction) || point(ant.forward);
+    if (heading) g.rotate(Math.atan2(heading[axis] * (axis === 1 ? -1 : 1), heading[0]));
+    g.scale(size, size);
+    g.lineWidth = 1;
+    g.lineCap = "round";
+    g.beginPath();
+    for (const side of [-1, 1]) {
+      for (const [root, foot] of [[-2, -7], [0, -2], [2, 4]]) {
+        g.moveTo(root, 0);
+        g.lineTo(foot + 1, side * 3.0);
+        g.lineTo(foot, side * 5.4);
+      }
+      g.moveTo(5.7, side * .8);
+      g.lineTo(7.9, side * 3.4);
+      g.lineTo(10, side * 2.7);
+    }
+    g.stroke();
+    g.beginPath();
+    for (const [part, depth, width] of [[-5.9, 3.6, 2.8], [0, 2.35, 1.75], [4.2, 2.3, 2.1]]) {
+      g.moveTo(part + depth, 0);
+      g.ellipse(part, 0, depth, width, 0, 0, 2 * Math.PI);
+    }
+    g.fill();
+  } else if (stage === "dead") {
+    g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(-2.8, -2.8); g.lineTo(2.8, 2.8); g.moveTo(-2.8, 2.8); g.lineTo(2.8, -2.8); g.stroke();
+  } else {
+    g.beginPath(); g.ellipse(0, 0, radius, 1.8, -.32, 0, 2 * Math.PI); g.fill();
+  }
+  g.restore();
+  return radius;
+}
+function drawWalk(g, view, clip) {
+  g.save();
+  g.lineWidth = 2;
+  g.lineCap = "round";
+  for (const step of clip.steps) {
+    const from = view.map(step.from_m);
+    const to = view.map(step.to_m);
+    g.setLineDash([3, 4]);
+    g.strokeStyle = "#e9b96e";
+    g.beginPath(); g.moveTo(...from); g.lineTo(...to); g.stroke();
+    if (position <= step.start_ms) continue;
+    const progress = Math.min(1, (position - step.start_ms) / (step.end_ms - step.start_ms));
+    g.setLineDash([]);
+    g.strokeStyle = "#a1e5ba";
+    g.beginPath();
+    g.moveTo(...from);
+    g.lineTo(from[0] + (to[0] - from[0]) * progress, from[1] + (to[1] - from[1]) * progress);
+    g.stroke();
+  }
+  g.restore();
+}
+function coordinates(points, rect, axis, focus, extent) {
   if (focus) {
-    const scale = Math.min(Math.max(1, rect.width - 80) / .014, Math.max(1, rect.height - 50) / .010);
+    const scale = Math.min(Math.max(1, rect.width - 80) / Math.max(.014, (extent?.[0] ?? 0) + .004),
+      Math.max(1, rect.height - 50) / Math.max(.010, (extent?.[axis] ?? 0) + .004));
     return {scale, map: (pointM) => [rect.width / 2 + (pointM[0] - focus[0]) * scale,
       rect.height / 2 + (pointM[axis] - focus[axis]) * scale * (axis === 1 ? -1 : 1)]};
   }
@@ -384,9 +466,11 @@ function draw(entry, frame) {
   const selectedEvent = activeEvent == null ? null : replay.events.find((event) => event.uid === activeEvent);
   const liveEvent = selectedEvent?.arm === entry.data.key && selectedEvent.time_ms === position ? selectedEvent : null;
   const target = (frame?.ants || []).find((ant) => String(ant.id) === entry.selected);
+  const frameTime = frame?.time_ms ?? replay.begin_ms;
   const recordedEventLocation = target && String(liveEvent?.actor) === String(target.id) ? point(liveEvent.position_m) : null;
-  const focus = mapScale === "focus" && target ? recordedEventLocation || armPosition(entry.data, target, position) : null;
-  const view = coordinates(lastBounds.points, rect, axis, focus);
+  const focus = mapScale === "focus" ? walk?.center || recordedEventLocation ||
+    (target && armPosition(entry.data, target, frameTime, position)) : null;
+  const view = coordinates(lastBounds.points, rect, axis, focus, walk?.span);
   const [axisLeft, surface] = view.map([0, 0, 0]);
   g.fillStyle = "#172520";
   g.fillRect(0, 0, rect.width, rect.height);
@@ -425,41 +509,30 @@ function draw(entry, frame) {
     g.fillStyle = /water|wick/i.test(supply.kind || "") ? "#77c9f4" : "#f4b55c";
     g.beginPath(); g.moveTo(x, y - 5); g.lineTo(x + 5, y); g.lineTo(x, y + 5); g.lineTo(x - 5, y); g.closePath(); g.fill();
   }
-  const selected = entry.selected;
   const arm = entry.data;
-  const tint = arm.key === "rule" ? "#f4bf7e" : "#97e4b9";
-  const frameIndex = lowerIndex(arm.frames, position);
-  for (let i = Math.max(0, frameIndex - 24); i < frameIndex; i++) {
-    const earlier = arm.frames[i].ants.find((ant) => String(ant.id) === selected);
-    const where = point(earlier?.position_m);
-    if (!where) continue;
-    const [x, y] = view.map(where);
-    g.globalAlpha = .16 + .42 * (1 - (frameIndex - i) / 25);
-    g.fillStyle = tint;
-    g.beginPath(); g.arc(x, y, 1.8, 0, 2 * Math.PI); g.fill();
-  }
-  g.globalAlpha = 1;
+  if (walk?.arm === arm.key) drawWalk(g, view, walk);
   entry.hits = [];
+  let followed;
   for (const ant of frame?.ants || []) {
     const id = String(ant.id);
-    const focal = id === selected;
-    const where = (focal && recordedEventLocation) || armPosition(arm, ant, position);
+    const focal = id === entry.selected;
+    const where = (focal && recordedEventLocation) || armPosition(arm, ant, frameTime, position);
     if (!where) continue;
     const [x, y] = view.map(where);
-    const stage = stageOf(ant);
-    const queen = String(ant.caste || "").toLowerCase() === "queen";
-    const radius = queen ? 5.2 : stage === "adult" ? 4.1 : 2.5;
-    g.fillStyle = stage === "dead" ? "#8d7771" : queen ? "#dfacdf" : stage === "adult" ? tint : "#edd0a1";
-    g.beginPath(); g.arc(x, y, radius, 0, 2 * Math.PI); g.fill();
-    if (focal) {
-      g.strokeStyle = "#f3fff3";
-      g.lineWidth = 1.4;
-      g.beginPath(); g.arc(x, y, radius + 3.5, 0, 2 * Math.PI); g.stroke();
-      g.fillStyle = "#f3fff3";
-      g.font = "600 12px system-ui";
-      g.fillText(`#${id}`, x + radius + 8, y - 5);
-    }
+    if (focal) followed = {x, y, ant, id};
+    else drawAnt(g, x, y, ant, null, axis, false);
     entry.hits.push({x, y, id});
+  }
+  if (followed) {
+    const {x, y, ant, id} = followed;
+    const step = walk?.arm === arm.key && walk.actor === id ? walk.steps[lowerIndex(walk.steps, position, "start_ms")] : null;
+    const heading = step?.to_m.map((part, index) => part - step.from_m[index]);
+    const radius = drawAnt(g, x, y, ant, heading, axis, true);
+    const label = individualName(ant, id);
+    g.fillStyle = "#f3fff3";
+    g.font = "600 12px system-ui";
+    const labelWidth = g.measureText(label).width;
+    g.fillText(label, x + radius + 7 + labelWidth < rect.width - 8 ? x + radius + 7 : x - radius - 7 - labelWidth, y - 7);
   }
   const eventPoint = point(liveEvent?.position_m);
   if (eventPoint) {
@@ -487,21 +560,53 @@ function stepSize(scale) {
   return meters * scale;
 }
 function formatMass(value) { return Number.isFinite(value) ? `${value} µg` : "—"; }
+function watchTarget() { return arms.find((entry) => entry.data.key === watchedArm) || arms[0]; }
+function watchedEvent(entry) {
+  return activeEvent == null ? null : entry.data.events.find((item) =>
+    item.uid === activeEvent && item.time_ms === position && String(item.actor) === entry.selected);
+}
+function describeWalk() {
+  const entry = watchTarget();
+  const ant = frameAt(entry.data, position)?.ants.find((item) => String(item.id) === entry.selected);
+  const button = node("watch-walk");
+  const timed = entry.data.motionByActor.get(entry.selected)?.some((step) => step.end_ms > step.start_ms);
+  button.disabled = !timed;
+  button.textContent = t(!walk ? "watchWalk" : playing ? "pauseWalk" : position >= walk.end ? "replayWalk" : "resumeWalk");
+  node("return-event").hidden = !walk?.returnEvent;
+  let status = `${armLabel(entry.data)} · ${individualName(ant, entry.selected)}`;
+  if (!timed) status += ` · ${t("noWalk")}`;
+  const event = walk?.returnEvent || watchedEvent(entry);
+  if (event) {
+    const related = isLarvalTransfer(event) && event.related ? ` #${event.related}` : "";
+    const dose = eventDose(event);
+    status += ` · ${eventLabel(event)}${related}${dose ? ` · ${dose}` : ""}`;
+  }
+  if (walk) {
+    const phase = playing ? "walking" : position >= walk.end ? "walkComplete" : position === walk.start ? "walkReady" : "walkStopped";
+    status += ` · ${walk.steps.length} ${t("segments")} · ${(walk.distance * 1000).toFixed(2)} mm` +
+      ` · ${((walk.end - walk.start) / 1000).toFixed(3)} s ${t("capturedDuration")} · 1/${walk.slowdown}× ${t("slowMotion")} · ${t(phase)}`;
+    const lead = walk.returnEvent?.time_ms - walk.end;
+    if (lead > 0 && lead <= 5000) status += ` · ${(lead / 1000).toFixed(3)} s ${t("beforeSelected")}`;
+    else if (walk.returnEvent && lead !== 0) status += ` · ${t("separateWalk")}`;
+  }
+  const output = node("walk-status");
+  if (output.textContent !== status) output.textContent = status;
+}
 function paint(force = false) {
   if (!replay) return;
   const now = performance.now();
-  if (!force && now - lastPaint < 35) return;
+  if (!force && now - lastPaint < (walk ? 15 : 35)) return;
   lastPaint = now;
   const offset = Math.round(position - replay.begin_ms);
   node("time").value = offset;
-  node("clock").textContent = timeCode(offset);
-  node("play").textContent = t(playing ? "pause" : "play");
-  node("play").setAttribute("aria-pressed", String(playing));
-  node("play-move").hidden = !currentMotion();
+  node("clock").textContent = timeCode(offset, Boolean(walk));
+  node("play").textContent = t(playing && !walk ? "pause" : "play");
+  node("play").setAttribute("aria-pressed", String(playing && !walk));
+  describeWalk();
   for (const entry of arms) {
     const frame = frameAt(entry.data, position);
     const ant = frame?.ants.find((item) => String(item.id) === entry.selected);
-    entry.identity.textContent = `#${entry.selected}`;
+    entry.identity.textContent = individualName(ant, entry.selected);
     const omitted = entry.data.omitted > 0 ? ` · ${entry.data.omitted} ${t("omitted")}` : "";
     entry.sample.textContent = frame ? `${t("frame")} ${timeCode(frame.time_ms - replay.begin_ms)}${ant ? ` · ${t(stageOf(ant))}` : ""}${omitted}` : t("absent");
     const focal = entry.selected === String(replay.worker);
@@ -515,8 +620,9 @@ function paint(force = false) {
 }
 function loop(now) {
   if (!playing) return;
-  const limit = stopAt ?? replay.end_ms;
-  if (lastTime) position = Math.min(limit, position + (now - lastTime) * Number(node("speed").value));
+  const limit = walk?.end ?? replay.end_ms;
+  const rate = walk ? 1 / walk.slowdown : Number(node("speed").value);
+  if (lastTime) position = Math.min(limit, position + (now - lastTime) * rate);
   lastTime = now;
   if (position >= limit) { pause(); paint(true); return; }
   paint();
@@ -526,7 +632,6 @@ function pause() {
   playing = false;
   cancelAnimationFrame(animation);
   lastTime = 0;
-  stopAt = null;
 }
 
 node("scenario").addEventListener("change", (event) => open(recordings.get(event.target.value)));
@@ -555,25 +660,35 @@ document.querySelectorAll('[name="scale"]').forEach((input) => input.addEventLis
   paint(true);
 }));
 node("time").addEventListener("input", () => {
-  pause(); activeEvent = null; position = replay.begin_ms + Number(node("time").value);
+  pause(); walk = null; activeEvent = null; position = replay.begin_ms + Number(node("time").value);
   node("events").querySelector('[aria-current="true"]')?.removeAttribute("aria-current"); paint(true);
 });
 node("previous").addEventListener("click", () => moveEvent(-1));
 node("next").addEventListener("click", () => moveEvent(1));
-node("play-move").addEventListener("click", () => {
-  const motion = currentMotion();
-  if (!motion) return;
+node("watch-walk").addEventListener("click", () => {
+  if (walk && playing) { pause(); paint(true); return; }
   pause();
-  position = Math.max(replay.begin_ms, motion.start_ms);
-  stopAt = Math.min(replay.end_ms, motion.end_ms);
-  node("speed").value = "1";
+  if (!walk) {
+    const entry = watchTarget();
+    const event = watchedEvent(entry);
+    const clip = recordedWalk(entry.data.motionByActor.get(entry.selected), position,
+      event && kind(event) === "movement" ? event.id : null, Boolean(event));
+    if (!clip) return;
+    walk = {...clip, arm: entry.data.key, actor: entry.selected, returnEvent: event};
+    position = walk.start;
+  } else if (position >= walk.end) {
+    position = walk.start;
+  }
   playing = true;
   animation = requestAnimationFrame(loop);
   paint(true);
 });
+node("return-event").addEventListener("click", () => { if (walk?.returnEvent) jump(walk.returnEvent); });
 node("play").addEventListener("click", () => {
-  if (playing) pause();
+  if (playing && !walk) pause();
   else {
+    pause();
+    walk = null;
     if (position >= replay.end_ms) position = replay.begin_ms;
     activeEvent = null;
     node("events").querySelector('[aria-current="true"]')?.removeAttribute("aria-current");

@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <title>AntWorld · Nest Replay</title>
   <link rel="stylesheet" href="replay.css">
-  <script src="replay.js" defer></script>
+  <script src="replay.js" type="module"></script>
 </head>
 <body>
   <header class="site-header">
@@ -47,9 +47,20 @@
         </div>
       </div>
 
+      <section class="walk-review" aria-labelledby="walk-help">
+        <div class="walk-controls">
+          <button class="primary" id="watch-walk" type="button" data-text="watchWalk">Watch the worker walk</button>
+          <button id="return-event" type="button" data-text="returnEvent" hidden>Return to selected event</button>
+        </div>
+        <div>
+          <p id="walk-help" data-text="walkHelp">The outlined ant is the one you are following. Watch a recorded walk with the camera held still.</p>
+          <output id="walk-status" role="status"></output>
+        </div>
+      </section>
       <div id="arms" class="arms"></div>
       <div class="legend" aria-label="Map legend">
         <span><i class="dot worker"></i><span data-text="worker">Worker</span></span>
+        <span><i class="dot tracked"></i><span data-text="following">Followed ant</span></span>
         <span><i class="dot queen"></i><span data-text="queen">Queen</span></span>
         <span><i class="dot brood"></i><span data-text="brood">Brood</span></span>
         <span><i class="dot dead"></i><span data-text="dead">Dead</span></span>
@@ -59,10 +70,9 @@
 
       <section class="transport" aria-label="Replay time controls">
         <div class="transport-row">
-          <button class="primary" id="play" type="button">Play</button>
-          <button id="previous" type="button" data-text="previous">Previous event</button>
-          <button id="next" type="button" data-text="next">Next event</button>
-          <button id="play-move" type="button" data-text="playMove" hidden>Play recorded move</button>
+          <button class="primary" id="play" type="button">Play timeline</button>
+          <button id="previous" type="button" data-text="previous">Jump to previous event</button>
+          <button id="next" type="button" data-text="next">Jump to next event</button>
           <label class="speed"><span data-text="speed">Speed</span><select id="speed">
             <option value="1">1×</option><option value="30">30×</option><option value="600" selected>600×</option><option value="3600">3600×</option>
           </select></label>
