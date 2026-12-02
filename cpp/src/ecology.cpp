@@ -5,6 +5,9 @@
 #include "social_internal.hpp"
 #include "founding_internal.hpp"
 #include "worker_motion.hpp"
+#include "antworld/core/native_worker.hpp"
+
+#include <bit>
 
 namespace antworld {
 using namespace detail;
@@ -12,6 +15,18 @@ namespace {
 bool closer_to_refill_berth(PositionM from,PositionM to,PositionM berth) {
   const auto gap=[&](PositionM site) { return std::llround(portable_care_distance(site,berth)*1e6); };
   return gap(to)<gap(from);
+}
+NativeWorkerObservation native_worker_body(const PhysiologyState& body) {
+  const auto fraction=[](std::uint64_t value,std::uint64_t capacity) {
+    return capacity ? static_cast<float>(std::min(value,capacity))/static_cast<float>(capacity) : 0.0F;
+  };
+  NativeWorkerObservation local;
+  local.energy=fraction(body.body_energy_nj,body.config.energy_capacity_nj);
+  local.water=fraction(body.hydration_ug,body.config.hydration_capacity_ug);
+  local.crop_carbs=fraction(body.crop.carbs_ug,body.config.crop_capacity_ug);
+  local.crop_protein=fraction(body.crop.protein_ug,body.config.crop_capacity_ug);
+  local.crop_water=fraction(body.crop.water_ug,body.config.crop_capacity_ug);
+  return local;
 }
 }
 void WorldRuntime::set_autonomy(AntRef ref, bool enabled) {
@@ -790,6 +805,15 @@ void WorldRuntime::resolve_autonomy_wakes(
         }
       }
     }
+    const auto plan_food_offer=[&](const std::pair<PositionM,EntityId>& offer) {
+      choice.contact_target=offer.second;
+      if (offer.first==ant.position) choice.behavior=IndividualBehavior::Nurse;
+      else {
+        choice.resting_site=offer.first;
+        choice.transit=CareAct::ApproachNestmate;
+        if (crop_exchange(s)) choice.meal_steps=s.care_profile->motion->search_steps;
+      }
+    };
     if (integrated_care(s) && care_owned(s,ant.id)) {
       // The ordinary wake stays alive while the finite care lease owns motion.
       inspect_decision(wake,{},1,static_cast<std::uint64_t>(choice.behavior));
@@ -819,7 +843,18 @@ void WorldRuntime::resolve_autonomy_wakes(
       choice.transit=CareAct::DepotApproach;
       inspect_decision(wake,{},1,static_cast<std::uint64_t>(choice.behavior));
     } else if ((refill_trip || refill_approach) && !(rate_limited_uptake(s) && (at_meal || meal_step))) {
-      if (refill_trip) choice.behavior=IndividualBehavior::Forage;
+      auto selected=NativeWorkerIntent::Forage;
+      if (food_offer && !urgent) {
+        if (auto* pilot=NativeWorkerSession::active_for(*this,ant.id)) {
+          auto local=native_worker_body(p);
+          local.local_exchange=true;
+          local.legal=(1U<<static_cast<unsigned>(NativeWorkerIntent::Forage)) |
+                      (1U<<static_cast<unsigned>(NativeWorkerIntent::Exchange));
+          selected=pilot->choose({s.m.now,wake.id,NativeWorkerSite::RefillOrShare,local,selected});
+        }
+      }
+      if (selected==NativeWorkerIntent::Exchange) plan_food_offer(*food_offer);
+      else if (refill_trip) choice.behavior=IndividualBehavior::Forage;
       else {
         choice.resting_site=refill_approach;
         // A visit to the depot is validated as a depot approach. The
@@ -844,13 +879,7 @@ void WorldRuntime::resolve_autonomy_wakes(
       }
       inspect_decision(wake,{},1,static_cast<std::uint64_t>(choice.behavior));
     } else if (food_offer) {
-      choice.contact_target=food_offer->second;
-      if (food_offer->first==ant.position) choice.behavior=IndividualBehavior::Nurse;
-      else {
-        choice.resting_site=food_offer->first;
-        choice.transit=CareAct::ApproachNestmate;
-        if (crop_exchange(s)) choice.meal_steps=s.care_profile->motion->search_steps;
-      }
+      plan_food_offer(*food_offer);
       inspect_decision(wake,{},1,static_cast<std::uint64_t>(choice.behavior));
     } else if (can_feed_brood) {
       choice.care=true;
@@ -1067,14 +1096,35 @@ void WorldRuntime::resolve_autonomy_wakes(
         auto rng = individual_rng(s.seed ^ UINT64_C(0x533645434f4c4f47), ant.id,
                                   a.decisions);
         auto draw = bounded_draw(rng, total);
+        auto native_selection=options.size();
         for (std::size_t i=0;i<options.size();++i) {
           const auto [program,weight]=options[i];
           if (draw < weight) {
+            native_selection=i;
             choice.behavior = program;
             choice.care=i==options.size()-1;
             break;
           }
           draw -= weight;
+        }
+        if (auto* pilot=NativeWorkerSession::active_for(*this,ant.id)) {
+          static_assert(options.size()==native_worker_intent_count);
+          std::uint8_t legal=0;
+          for (std::size_t i=0;i<options.size();++i)
+            if (options[i].second) legal=static_cast<std::uint8_t>(legal | (1U<<i));
+          if (std::popcount(legal)>1) {
+            auto local=native_worker_body(p);
+            local.local_contacts=sample.ants.size();
+            local.depot_contact=nest_contact;
+            local.low_local_pantry=low_pantry;
+            local.local_exchange=need;
+            local.local_shortfall=unmet;
+            local.legal=legal;
+            const auto selected=static_cast<std::size_t>(pilot->choose(
+                {s.m.now,wake.id,NativeWorkerSite::GeneralWork,local,static_cast<NativeWorkerIntent>(native_selection)}));
+            choice.behavior=options[selected].first;
+            choice.care=selected==options.size()-1;
+          }
         }
         // A successful delivery can satisfy the ordinary refill threshold at
         // the instant it leaves a cue. A local responder can still work toward

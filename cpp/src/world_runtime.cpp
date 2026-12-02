@@ -1,4 +1,5 @@
 #include "state.hpp"
+#include "antworld/core/native_worker.hpp"
 #include "ecological_internal.hpp"
 #include "spatial_navigation.hpp"
 #include <tuple>
@@ -371,6 +372,7 @@ void WorldRuntime::advance_to(SimTime target) {
             if (!wakes.empty()) resolve_autonomy_wakes(tx,wakes);
         } else { const auto e = tx.remove(key); tx.executing(e); execute(tx, e); }
     }
+    NativeWorkerSession::verify_response(*this);
     tx.time(target); tx.commit();
 }
 std::optional<AntState> WorldRuntime::query_ant(AntRef ref) const {

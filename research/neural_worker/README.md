@@ -4,6 +4,8 @@ The [repeated hydration replay](http://127.0.0.1:8765/renewal/replay.html?study=
 
 The [local task choice replay](http://127.0.0.1:8765/tasks/replay.html) compares decisions between drinking, feeding and sharing in one native world. The [task protocol](tasks/PROTOCOL.md) defines the paired interventions and scored transfers.
 
+The [native single-nest study](native_nest/RESULTS.md) follows the first naturally emerged worker in Physics 157. Its [protocol](native_nest/PROTOCOL.md) and [frozen scenarios](native_nest/SCENARIOS.md) cover the decision bridge, native histories, compact recovery and the supply negative control.
+
 ## Watch the same world under two policies
 
 From the repository root with Python 3.11 or later, start the local read-only file server:

@@ -1,0 +1,4681 @@
+{
+  "schema": "antworld.native-worker-nest.run.v1",
+  "mode": "qualify",
+  "model": "blocked-departure-drink",
+  "live_core_sha256": "9722c80a9966c6494d1736454c7e03fda58ffc3bdb139f39daf2b5c6de075225",
+  "worker_runner_sha256": "f7fb804329c94c07e97b5479faa5aeebb04514359d5fc8ee9d7016aacfee557a",
+  "founding_limit_ms": 7776000000,
+  "continuation_ms": 172800000,
+  "cases": [
+    {
+      "seed": 1,
+      "supply": "nearby",
+      "founding_command": "NEW_PROVISIONED_NEST 2503965943369 1 250 80 plugged 1955 reachable nearby sheltered mineral blocked-departure-drink wet-wick",
+      "world": "00000000-0000-028d-0000-024700002649",
+      "physics": 157,
+      "initial_frame_sha256": "906452a25e388cafff0428be89d3f9cdb53b5eef5cffb40cb5058bc7ce67fba5",
+      "queen_id": "2",
+      "worker_id": "8",
+      "birth": {
+        "id": "172",
+        "time_ms": 337996800,
+        "kind": "AntBorn",
+        "actor": "8",
+        "related": "2",
+        "source": "3",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "11965",
+        "time_ms": 3914956800,
+        "kind": "StageChanged",
+        "actor": "8",
+        "related": null,
+        "source": "5380",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 11965,
+      "cut_time_ms": 3914956800,
+      "cut_frame_sha256": "9a8581144eb03f61e83009fdbb5264a89ec383392c5ad29afd88d3de984e1770",
+      "snapshot_bytes": 351375,
+      "snapshot_sha256": "b13ef8dd12d4b4590966802cdc69efc0731ed40a696e47469c30f2f085945ef1",
+      "runner_wall_s": 30.913858,
+      "worker_exit_code": 0,
+      "worker_stdout_sha256": "af968cee35fda4a36fa1184112d160451f26cbe954339ce5bc82d41bdcf5950a",
+      "status": "COMPLETED",
+      "result": {
+        "contract": 2,
+        "world": "00000000-0000-028d-0000-024700002649",
+        "worker": 8,
+        "start_ms": 3914956800,
+        "end_ms": 4087756800,
+        "start_fact": 11965,
+        "cut_state_hash": "8575b5a664fc8df8",
+        "cut_trace_hash": "9e02db2d25acd7ec",
+        "echo_matches": true,
+        "restore_matches": true,
+        "ledgers_checked": true,
+        "interface_exercised": true,
+        "alternate_changed_state": true,
+        "native": {
+          "state_hash": "4bec13ef32cd2a95",
+          "trace_hash": "eef80357c3f0b0b9",
+          "facts": 28042,
+          "worker_alive": true,
+          "worker_energy_nj": 1992495012,
+          "worker_water_ug": 2000,
+          "founder_alive": true,
+          "founder_energy_nj": 1995179244,
+          "founder_water_ug": 557,
+          "worker_started_collected_delivered_sequences": 5,
+          "world_food_collection_delivery_facts": 54,
+          "offers": 0,
+          "alternate_responses": 0,
+          "invalid_rejection_atomic": false,
+          "masks": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "responses": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "offers_by_site": [
+            0,
+            0
+          ],
+          "actor_facts": {
+            "autonomy": {
+              "count": 302,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "started": {
+              "count": 11,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "collected": {
+              "count": 19,
+              "mass_ug": [
+                1765,
+                1411,
+                2829,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "delivered": {
+              "count": 5,
+              "mass_ug": [
+                0,
+                1411,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "direct_water": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "cargo_ingested": {
+              "count": 54,
+              "mass_ug": [
+                1765,
+                0,
+                2829,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "transferred": {
+              "count": 29,
+              "mass_ug": [
+                662,
+                0,
+                117,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "founding_ration": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "physiology": {
+              "count": 108,
+              "mass_ug": [
+                265,
+                0,
+                2629,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "boundary_uptake": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "moved": {
+              "count": 1490,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "dug": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "dropped": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "died": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            }
+          },
+          "first_actor_facts": [
+            {
+              "kind": "autonomy",
+              "fact_id": 11969,
+              "time_ms": 3914956801,
+              "scheduled_id": 5396,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.004625,
+                -0.0045000000000000005,
+                0
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "moved",
+              "fact_id": 11975,
+              "time_ms": 3914957241,
+              "scheduled_id": 5400,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "dug",
+              "fact_id": 12045,
+              "time_ms": 3918151305,
+              "scheduled_id": 5420,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.002,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "dropped",
+              "fact_id": 12066,
+              "time_ms": 3918338465,
+              "scheduled_id": 5428,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0.00125,
+                0.001,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "started",
+              "fact_id": 12142,
+              "time_ms": 3919251601,
+              "scheduled_id": 0,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "collected",
+              "fact_id": 12303,
+              "time_ms": 3919286136,
+              "scheduled_id": 5498,
+              "related_ant": 0,
+              "resource": 4,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                400,
+                364,
+                600,
+                0
+              ]
+            },
+            {
+              "kind": "cargo_ingested",
+              "fact_id": 12310,
+              "time_ms": 3919316137,
+              "scheduled_id": 5500,
+              "related_ant": 0,
+              "resource": 4,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "kind": "physiology",
+              "fact_id": 12316,
+              "time_ms": 3919346138,
+              "scheduled_id": 0,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                14,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "kind": "delivered",
+              "fact_id": 12538,
+              "time_ms": 3919620768,
+              "scheduled_id": 5562,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                364,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "transferred",
+              "fact_id": 12613,
+              "time_ms": 3920458980,
+              "scheduled_id": 5581,
+              "related_ant": 2,
+              "resource": 0,
+              "position_m": [
+                -0.0018125,
+                -0.004,
+                0.0019375
+              ],
+              "mass_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "echo": {
+          "state_hash": "4bec13ef32cd2a95",
+          "trace_hash": "eef80357c3f0b0b9",
+          "facts": 28042,
+          "worker_alive": true,
+          "worker_energy_nj": 1992495012,
+          "worker_water_ug": 2000,
+          "founder_alive": true,
+          "founder_energy_nj": 1995179244,
+          "founder_water_ug": 557,
+          "worker_started_collected_delivered_sequences": 5,
+          "world_food_collection_delivery_facts": 54,
+          "offers": 3,
+          "alternate_responses": 0,
+          "invalid_rejection_atomic": true,
+          "masks": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "responses": [
+            1,
+            0,
+            0,
+            0,
+            2
+          ],
+          "offers_by_site": [
+            3,
+            0
+          ],
+          "first_request": {
+            "time_ms": 3950265066,
+            "scheduled_id": 7520,
+            "site": 0,
+            "mask": 17,
+            "native_response": 0
+          },
+          "actor_facts": {
+            "autonomy": {
+              "count": 302,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "started": {
+              "count": 11,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "collected": {
+              "count": 19,
+              "mass_ug": [
+                1765,
+                1411,
+                2829,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "delivered": {
+              "count": 5,
+              "mass_ug": [
+                0,
+                1411,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "direct_water": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "cargo_ingested": {
+              "count": 54,
+              "mass_ug": [
+                1765,
+                0,
+                2829,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "transferred": {
+              "count": 29,
+              "mass_ug": [
+                662,
+                0,
+                117,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "founding_ration": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "physiology": {
+              "count": 108,
+              "mass_ug": [
+                265,
+                0,
+                2629,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "boundary_uptake": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "moved": {
+              "count": 1490,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "dug": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "dropped": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "died": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            }
+          },
+          "first_actor_facts": [
+            {
+              "kind": "autonomy",
+              "fact_id": 11969,
+              "time_ms": 3914956801,
+              "scheduled_id": 5396,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.004625,
+                -0.0045000000000000005,
+                0
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "moved",
+              "fact_id": 11975,
+              "time_ms": 3914957241,
+              "scheduled_id": 5400,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "dug",
+              "fact_id": 12045,
+              "time_ms": 3918151305,
+              "scheduled_id": 5420,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.002,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "dropped",
+              "fact_id": 12066,
+              "time_ms": 3918338465,
+              "scheduled_id": 5428,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0.00125,
+                0.001,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "started",
+              "fact_id": 12142,
+              "time_ms": 3919251601,
+              "scheduled_id": 0,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "collected",
+              "fact_id": 12303,
+              "time_ms": 3919286136,
+              "scheduled_id": 5498,
+              "related_ant": 0,
+              "resource": 4,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                400,
+                364,
+                600,
+                0
+              ]
+            },
+            {
+              "kind": "cargo_ingested",
+              "fact_id": 12310,
+              "time_ms": 3919316137,
+              "scheduled_id": 5500,
+              "related_ant": 0,
+              "resource": 4,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "kind": "physiology",
+              "fact_id": 12316,
+              "time_ms": 3919346138,
+              "scheduled_id": 0,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                14,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "kind": "delivered",
+              "fact_id": 12538,
+              "time_ms": 3919620768,
+              "scheduled_id": 5562,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                364,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "transferred",
+              "fact_id": 12613,
+              "time_ms": 3920458980,
+              "scheduled_id": 5581,
+              "related_ant": 2,
+              "resource": 0,
+              "position_m": [
+                -0.0018125,
+                -0.004,
+                0.0019375
+              ],
+              "mass_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "one_alternate": {
+          "state_hash": "a98401f547433e8b",
+          "trace_hash": "624feb5980b0455b",
+          "facts": 16763,
+          "worker_alive": true,
+          "worker_energy_nj": 1993158321,
+          "worker_water_ug": 2000,
+          "founder_alive": true,
+          "founder_energy_nj": 1995179470,
+          "founder_water_ug": 557,
+          "worker_started_collected_delivered_sequences": 4,
+          "world_food_collection_delivery_facts": 23,
+          "offers": 1,
+          "alternate_responses": 1,
+          "invalid_rejection_atomic": true,
+          "masks": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "responses": [
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "offers_by_site": [
+            1,
+            0
+          ],
+          "first_request": {
+            "time_ms": 3950265066,
+            "scheduled_id": 7520,
+            "site": 0,
+            "mask": 17,
+            "native_response": 0
+          },
+          "actor_facts": {
+            "autonomy": {
+              "count": 314,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "started": {
+              "count": 11,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "collected": {
+              "count": 11,
+              "mass_ug": [
+                1606,
+                1101,
+                2606,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "delivered": {
+              "count": 4,
+              "mass_ug": [
+                0,
+                1101,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "direct_water": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "cargo_ingested": {
+              "count": 45,
+              "mass_ug": [
+                1606,
+                0,
+                2606,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "transferred": {
+              "count": 33,
+              "mass_ug": [
+                778,
+                0,
+                215,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "founding_ration": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "physiology": {
+              "count": 111,
+              "mass_ug": [
+                265,
+                0,
+                2326,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "boundary_uptake": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "moved": {
+              "count": 948,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "dug": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "dropped": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "died": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            }
+          },
+          "first_actor_facts": [
+            {
+              "kind": "autonomy",
+              "fact_id": 11969,
+              "time_ms": 3914956801,
+              "scheduled_id": 5396,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.004625,
+                -0.0045000000000000005,
+                0
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "moved",
+              "fact_id": 11975,
+              "time_ms": 3914957241,
+              "scheduled_id": 5400,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "dug",
+              "fact_id": 12045,
+              "time_ms": 3918151305,
+              "scheduled_id": 5420,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.002,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "dropped",
+              "fact_id": 12066,
+              "time_ms": 3918338465,
+              "scheduled_id": 5428,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0.00125,
+                0.001,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "started",
+              "fact_id": 12142,
+              "time_ms": 3919251601,
+              "scheduled_id": 0,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "collected",
+              "fact_id": 12303,
+              "time_ms": 3919286136,
+              "scheduled_id": 5498,
+              "related_ant": 0,
+              "resource": 4,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                400,
+                364,
+                600,
+                0
+              ]
+            },
+            {
+              "kind": "cargo_ingested",
+              "fact_id": 12310,
+              "time_ms": 3919316137,
+              "scheduled_id": 5500,
+              "related_ant": 0,
+              "resource": 4,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "kind": "physiology",
+              "fact_id": 12316,
+              "time_ms": 3919346138,
+              "scheduled_id": 0,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                14,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "kind": "delivered",
+              "fact_id": 12538,
+              "time_ms": 3919620768,
+              "scheduled_id": 5562,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                364,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "transferred",
+              "fact_id": 12613,
+              "time_ms": 3920458980,
+              "scheduled_id": 5581,
+              "related_ant": 2,
+              "resource": 0,
+              "position_m": [
+                -0.0018125,
+                -0.004,
+                0.0019375
+              ],
+              "mass_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "seed": 2,
+      "supply": "nearby",
+      "founding_command": "NEW_PROVISIONED_NEST 2503965943370 2 250 80 plugged 1955 reachable nearby sheltered mineral blocked-departure-drink wet-wick",
+      "world": "00000000-0000-028d-0000-02470000264a",
+      "physics": 157,
+      "initial_frame_sha256": "da4805b27780862badaff64693de9323ee746b4b477b22260ea66eaec39ec6b0",
+      "queen_id": "2",
+      "worker_id": "9",
+      "birth": {
+        "id": "205",
+        "time_ms": 350748100,
+        "kind": "AntBorn",
+        "actor": "9",
+        "related": "2",
+        "source": "148",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.00075
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "12517",
+        "time_ms": 3927708100,
+        "kind": "StageChanged",
+        "actor": "9",
+        "related": null,
+        "source": "5576",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.00075
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 12517,
+      "cut_time_ms": 3927708100,
+      "cut_frame_sha256": "2e43135b30f306adbc7f2d2b3d13dc6628ddfca8d2ef717bfd3cba6380233ba3",
+      "snapshot_bytes": 353944,
+      "snapshot_sha256": "1e387755030105da9cca9238b30fcfdace4f58c48f378368c69afdf4fd5a2595",
+      "runner_wall_s": 62.03289,
+      "worker_exit_code": 0,
+      "worker_stdout_sha256": "7cafd0f378b82368ed626c3e58f0fe9c959f24ca1ef25a299f8de535928ca536",
+      "status": "COMPLETED",
+      "result": {
+        "contract": 2,
+        "world": "00000000-0000-028d-0000-02470000264a",
+        "worker": 9,
+        "start_ms": 3927708100,
+        "end_ms": 4100508100,
+        "start_fact": 12517,
+        "cut_state_hash": "ef5a6ec07751e2fe",
+        "cut_trace_hash": "32bccc9fd411fde0",
+        "echo_matches": true,
+        "restore_matches": true,
+        "ledgers_checked": true,
+        "interface_exercised": true,
+        "alternate_changed_state": true,
+        "native": {
+          "state_hash": "89d9cfb88c5e6a76",
+          "trace_hash": "3cc8b594e5db4932",
+          "facts": 54205,
+          "worker_alive": true,
+          "worker_energy_nj": 1995416004,
+          "worker_water_ug": 2000,
+          "founder_alive": true,
+          "founder_energy_nj": 1995806891,
+          "founder_water_ug": 705,
+          "worker_started_collected_delivered_sequences": 2,
+          "world_food_collection_delivery_facts": 63,
+          "offers": 0,
+          "alternate_responses": 0,
+          "invalid_rejection_atomic": false,
+          "masks": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "responses": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "offers_by_site": [
+            0,
+            0
+          ],
+          "actor_facts": {
+            "autonomy": {
+              "count": 383,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "started": {
+              "count": 11,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "collected": {
+              "count": 31,
+              "mass_ug": [
+                1731,
+                737,
+                2711,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "delivered": {
+              "count": 3,
+              "mass_ug": [
+                0,
+                737,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "direct_water": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "cargo_ingested": {
+              "count": 67,
+              "mass_ug": [
+                1731,
+                0,
+                2711,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "transferred": {
+              "count": 12,
+              "mass_ug": [
+                546,
+                0,
+                98,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "founding_ration": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "physiology": {
+              "count": 114,
+              "mass_ug": [
+                268,
+                0,
+                2530,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "boundary_uptake": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "moved": {
+              "count": 3345,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "dug": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "dropped": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "died": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            }
+          },
+          "first_actor_facts": [
+            {
+              "kind": "autonomy",
+              "fact_id": 12521,
+              "time_ms": 3927708101,
+              "scheduled_id": 5589,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.004625,
+                -0.0045000000000000005,
+                0.00075
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "moved",
+              "fact_id": 12527,
+              "time_ms": 3927708584,
+              "scheduled_id": 5593,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "dug",
+              "fact_id": 12613,
+              "time_ms": 3930977789,
+              "scheduled_id": 5618,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0.00025,
+                -0.002,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "dropped",
+              "fact_id": 12634,
+              "time_ms": 3931164949,
+              "scheduled_id": 5628,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0.0022500000000000003,
+                0.001,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "started",
+              "fact_id": 12713,
+              "time_ms": 3932338185,
+              "scheduled_id": 0,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0.00025,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "collected",
+              "fact_id": 12867,
+              "time_ms": 3932370495,
+              "scheduled_id": 5698,
+              "related_ant": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                400,
+                364,
+                600,
+                0
+              ]
+            },
+            {
+              "kind": "cargo_ingested",
+              "fact_id": 12874,
+              "time_ms": 3932400496,
+              "scheduled_id": 5700,
+              "related_ant": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "kind": "physiology",
+              "fact_id": 12880,
+              "time_ms": 3932430497,
+              "scheduled_id": 0,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                14,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "kind": "delivered",
+              "fact_id": 13102,
+              "time_ms": 3932705099,
+              "scheduled_id": 5762,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0.00025,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                364,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "transferred",
+              "fact_id": 14922,
+              "time_ms": 3940276782,
+              "scheduled_id": 6283,
+              "related_ant": 2,
+              "resource": 0,
+              "position_m": [
+                0.0014375,
+                -0.004,
+                0.0010625
+              ],
+              "mass_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "echo": {
+          "state_hash": "89d9cfb88c5e6a76",
+          "trace_hash": "3cc8b594e5db4932",
+          "facts": 54205,
+          "worker_alive": true,
+          "worker_energy_nj": 1995416004,
+          "worker_water_ug": 2000,
+          "founder_alive": true,
+          "founder_energy_nj": 1995806891,
+          "founder_water_ug": 705,
+          "worker_started_collected_delivered_sequences": 2,
+          "world_food_collection_delivery_facts": 63,
+          "offers": 1,
+          "alternate_responses": 0,
+          "invalid_rejection_atomic": true,
+          "masks": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "responses": [
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "offers_by_site": [
+            1,
+            0
+          ],
+          "first_request": {
+            "time_ms": 3989471421,
+            "scheduled_id": 9121,
+            "site": 0,
+            "mask": 17,
+            "native_response": 4
+          },
+          "actor_facts": {
+            "autonomy": {
+              "count": 383,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "started": {
+              "count": 11,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "collected": {
+              "count": 31,
+              "mass_ug": [
+                1731,
+                737,
+                2711,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "delivered": {
+              "count": 3,
+              "mass_ug": [
+                0,
+                737,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "direct_water": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "cargo_ingested": {
+              "count": 67,
+              "mass_ug": [
+                1731,
+                0,
+                2711,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "transferred": {
+              "count": 12,
+              "mass_ug": [
+                546,
+                0,
+                98,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "founding_ration": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "physiology": {
+              "count": 114,
+              "mass_ug": [
+                268,
+                0,
+                2530,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "boundary_uptake": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "moved": {
+              "count": 3345,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "dug": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "dropped": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "died": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            }
+          },
+          "first_actor_facts": [
+            {
+              "kind": "autonomy",
+              "fact_id": 12521,
+              "time_ms": 3927708101,
+              "scheduled_id": 5589,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.004625,
+                -0.0045000000000000005,
+                0.00075
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "moved",
+              "fact_id": 12527,
+              "time_ms": 3927708584,
+              "scheduled_id": 5593,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "dug",
+              "fact_id": 12613,
+              "time_ms": 3930977789,
+              "scheduled_id": 5618,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0.00025,
+                -0.002,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "dropped",
+              "fact_id": 12634,
+              "time_ms": 3931164949,
+              "scheduled_id": 5628,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0.0022500000000000003,
+                0.001,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "started",
+              "fact_id": 12713,
+              "time_ms": 3932338185,
+              "scheduled_id": 0,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0.00025,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "collected",
+              "fact_id": 12867,
+              "time_ms": 3932370495,
+              "scheduled_id": 5698,
+              "related_ant": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                400,
+                364,
+                600,
+                0
+              ]
+            },
+            {
+              "kind": "cargo_ingested",
+              "fact_id": 12874,
+              "time_ms": 3932400496,
+              "scheduled_id": 5700,
+              "related_ant": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "kind": "physiology",
+              "fact_id": 12880,
+              "time_ms": 3932430497,
+              "scheduled_id": 0,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                14,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "kind": "delivered",
+              "fact_id": 13102,
+              "time_ms": 3932705099,
+              "scheduled_id": 5762,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0.00025,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                364,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "transferred",
+              "fact_id": 14922,
+              "time_ms": 3940276782,
+              "scheduled_id": 6283,
+              "related_ant": 2,
+              "resource": 0,
+              "position_m": [
+                0.0014375,
+                -0.004,
+                0.0010625
+              ],
+              "mass_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "one_alternate": {
+          "state_hash": "61e88b62e306f7aa",
+          "trace_hash": "7405bd2765f39b51",
+          "facts": 48101,
+          "worker_alive": true,
+          "worker_energy_nj": 1998974869,
+          "worker_water_ug": 1982,
+          "founder_alive": true,
+          "founder_energy_nj": 1995813370,
+          "founder_water_ug": 763,
+          "worker_started_collected_delivered_sequences": 3,
+          "world_food_collection_delivery_facts": 80,
+          "offers": 2,
+          "alternate_responses": 1,
+          "invalid_rejection_atomic": true,
+          "masks": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "responses": [
+            1,
+            0,
+            0,
+            0,
+            1
+          ],
+          "offers_by_site": [
+            2,
+            0
+          ],
+          "first_request": {
+            "time_ms": 3989471421,
+            "scheduled_id": 9121,
+            "site": 0,
+            "mask": 17,
+            "native_response": 4
+          },
+          "actor_facts": {
+            "autonomy": {
+              "count": 286,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "started": {
+              "count": 7,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "collected": {
+              "count": 42,
+              "mass_ug": [
+                1681,
+                439,
+                2758,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "delivered": {
+              "count": 4,
+              "mass_ug": [
+                0,
+                439,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "direct_water": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "cargo_ingested": {
+              "count": 76,
+              "mass_ug": [
+                1681,
+                0,
+                2758,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "transferred": {
+              "count": 20,
+              "mass_ug": [
+                697,
+                0,
+                90,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "founding_ration": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "physiology": {
+              "count": 126,
+              "mass_ug": [
+                266,
+                0,
+                2668,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "boundary_uptake": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "moved": {
+              "count": 2769,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "dug": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "dropped": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "died": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            }
+          },
+          "first_actor_facts": [
+            {
+              "kind": "autonomy",
+              "fact_id": 12521,
+              "time_ms": 3927708101,
+              "scheduled_id": 5589,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.004625,
+                -0.0045000000000000005,
+                0.00075
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "moved",
+              "fact_id": 12527,
+              "time_ms": 3927708584,
+              "scheduled_id": 5593,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "dug",
+              "fact_id": 12613,
+              "time_ms": 3930977789,
+              "scheduled_id": 5618,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0.00025,
+                -0.002,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "dropped",
+              "fact_id": 12634,
+              "time_ms": 3931164949,
+              "scheduled_id": 5628,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0.0022500000000000003,
+                0.001,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "started",
+              "fact_id": 12713,
+              "time_ms": 3932338185,
+              "scheduled_id": 0,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0.00025,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "collected",
+              "fact_id": 12867,
+              "time_ms": 3932370495,
+              "scheduled_id": 5698,
+              "related_ant": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                400,
+                364,
+                600,
+                0
+              ]
+            },
+            {
+              "kind": "cargo_ingested",
+              "fact_id": 12874,
+              "time_ms": 3932400496,
+              "scheduled_id": 5700,
+              "related_ant": 0,
+              "resource": 4,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                40,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "kind": "physiology",
+              "fact_id": 12880,
+              "time_ms": 3932430497,
+              "scheduled_id": 0,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.005,
+                0.001,
+                0
+              ],
+              "mass_ug": [
+                14,
+                0,
+                60,
+                0
+              ]
+            },
+            {
+              "kind": "delivered",
+              "fact_id": 13102,
+              "time_ms": 3932705099,
+              "scheduled_id": 5762,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0.00025,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                364,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "transferred",
+              "fact_id": 14922,
+              "time_ms": 3940276782,
+              "scheduled_id": 6283,
+              "related_ant": 2,
+              "resource": 0,
+              "position_m": [
+                0.0014375,
+                -0.004,
+                0.0010625
+              ],
+              "mass_ug": [
+                100,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "seed": 1,
+      "supply": "absent",
+      "founding_command": "NEW_PROVISIONED_NEST 2499670976073 1 250 80 plugged 1955 reachable absent sheltered mineral blocked-departure-drink wet-wick",
+      "world": "00000000-0000-028d-0000-024600002649",
+      "physics": 157,
+      "initial_frame_sha256": "336812485ea24c2785b88d405b4802df24c3527e91d677ab80e34ce4f2cce692",
+      "queen_id": "2",
+      "worker_id": "4",
+      "birth": {
+        "id": "152",
+        "time_ms": 337996800,
+        "kind": "AntBorn",
+        "actor": "4",
+        "related": "2",
+        "source": "3",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "11777",
+        "time_ms": 3914956800,
+        "kind": "StageChanged",
+        "actor": "4",
+        "related": null,
+        "source": "5196",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 11777,
+      "cut_time_ms": 3914956800,
+      "cut_frame_sha256": "50c5cc8b5e6df128edcd9ecb3e534a034721c8045ff38a0eef50dd3784043098",
+      "snapshot_bytes": 350757,
+      "snapshot_sha256": "70b6617b16e5fcf74c4dcc679e4c2ce317cfe0250aaa8583f0743e85e91e8702",
+      "runner_wall_s": 10.92168,
+      "worker_exit_code": 0,
+      "worker_stdout_sha256": "48074f4a33351832eb32f93041ea5dad047f9a737aad9b6d8f4a6bc36c5d48aa",
+      "status": "COMPLETED",
+      "result": {
+        "contract": 2,
+        "world": "00000000-0000-028d-0000-024600002649",
+        "worker": 4,
+        "start_ms": 3914956800,
+        "end_ms": 4087756800,
+        "start_fact": 11777,
+        "cut_state_hash": "47b06704a7b536d0",
+        "cut_trace_hash": "68cb21ded318097c",
+        "echo_matches": true,
+        "restore_matches": true,
+        "ledgers_checked": true,
+        "interface_exercised": true,
+        "alternate_changed_state": true,
+        "native": {
+          "state_hash": "ce96cdcac2a301a6",
+          "trace_hash": "04659446eaa96999",
+          "facts": 619866,
+          "worker_alive": true,
+          "worker_energy_nj": 108621369,
+          "worker_water_ug": 459,
+          "founder_alive": true,
+          "founder_energy_nj": 1097193396,
+          "founder_water_ug": 622,
+          "worker_started_collected_delivered_sequences": 0,
+          "world_food_collection_delivery_facts": 0,
+          "offers": 0,
+          "alternate_responses": 0,
+          "invalid_rejection_atomic": false,
+          "masks": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "responses": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "offers_by_site": [
+            0,
+            0
+          ],
+          "actor_facts": {
+            "autonomy": {
+              "count": 270,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "started": {
+              "count": 3,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "collected": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "delivered": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "direct_water": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "cargo_ingested": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "transferred": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "founding_ration": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "physiology": {
+              "count": 8,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "boundary_uptake": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "moved": {
+              "count": 45006,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "dug": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "dropped": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "died": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            }
+          },
+          "first_actor_facts": [
+            {
+              "kind": "autonomy",
+              "fact_id": 11781,
+              "time_ms": 3914956801,
+              "scheduled_id": 5212,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.004625,
+                -0.0045000000000000005,
+                0
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "moved",
+              "fact_id": 11787,
+              "time_ms": 3914957156,
+              "scheduled_id": 5216,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00175,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "dug",
+              "fact_id": 11857,
+              "time_ms": 3918140505,
+              "scheduled_id": 5236,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00175,
+                -0.002,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "dropped",
+              "fact_id": 11879,
+              "time_ms": 3918327665,
+              "scheduled_id": 5245,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0.00025,
+                0.001,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "started",
+              "fact_id": 11954,
+              "time_ms": 3919282201,
+              "scheduled_id": 0,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00175,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "physiology",
+              "fact_id": 16241,
+              "time_ms": 3923596800,
+              "scheduled_id": 5213,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00175,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "echo": {
+          "state_hash": "ce96cdcac2a301a6",
+          "trace_hash": "04659446eaa96999",
+          "facts": 619866,
+          "worker_alive": true,
+          "worker_energy_nj": 108621369,
+          "worker_water_ug": 459,
+          "founder_alive": true,
+          "founder_energy_nj": 1097193396,
+          "founder_water_ug": 622,
+          "worker_started_collected_delivered_sequences": 0,
+          "world_food_collection_delivery_facts": 0,
+          "offers": 1,
+          "alternate_responses": 0,
+          "invalid_rejection_atomic": true,
+          "masks": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "responses": [
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "offers_by_site": [
+            1,
+            0
+          ],
+          "first_request": {
+            "time_ms": 3974108654,
+            "scheduled_id": 43238,
+            "site": 0,
+            "mask": 25,
+            "native_response": 4
+          },
+          "actor_facts": {
+            "autonomy": {
+              "count": 270,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "started": {
+              "count": 3,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "collected": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "delivered": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "direct_water": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "cargo_ingested": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "transferred": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "founding_ration": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "physiology": {
+              "count": 8,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "boundary_uptake": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "moved": {
+              "count": 45006,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "dug": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "dropped": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "died": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            }
+          },
+          "first_actor_facts": [
+            {
+              "kind": "autonomy",
+              "fact_id": 11781,
+              "time_ms": 3914956801,
+              "scheduled_id": 5212,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.004625,
+                -0.0045000000000000005,
+                0
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "moved",
+              "fact_id": 11787,
+              "time_ms": 3914957156,
+              "scheduled_id": 5216,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00175,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "dug",
+              "fact_id": 11857,
+              "time_ms": 3918140505,
+              "scheduled_id": 5236,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00175,
+                -0.002,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "dropped",
+              "fact_id": 11879,
+              "time_ms": 3918327665,
+              "scheduled_id": 5245,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0.00025,
+                0.001,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "started",
+              "fact_id": 11954,
+              "time_ms": 3919282201,
+              "scheduled_id": 0,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00175,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "physiology",
+              "fact_id": 16241,
+              "time_ms": 3923596800,
+              "scheduled_id": 5213,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00175,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "one_alternate": {
+          "state_hash": "6cc0659b4534e061",
+          "trace_hash": "1a55cdbe5a3ac35f",
+          "facts": 623687,
+          "worker_alive": true,
+          "worker_energy_nj": 104337659,
+          "worker_water_ug": 459,
+          "founder_alive": true,
+          "founder_energy_nj": 1097193396,
+          "founder_water_ug": 622,
+          "worker_started_collected_delivered_sequences": 0,
+          "world_food_collection_delivery_facts": 0,
+          "offers": 6,
+          "alternate_responses": 1,
+          "invalid_rejection_atomic": true,
+          "masks": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            6,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "responses": [
+            1,
+            0,
+            0,
+            3,
+            2
+          ],
+          "offers_by_site": [
+            6,
+            0
+          ],
+          "first_request": {
+            "time_ms": 3974108654,
+            "scheduled_id": 43238,
+            "site": 0,
+            "mask": 25,
+            "native_response": 4
+          },
+          "actor_facts": {
+            "autonomy": {
+              "count": 265,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "started": {
+              "count": 3,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "collected": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "delivered": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "direct_water": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "cargo_ingested": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "transferred": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "founding_ration": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "physiology": {
+              "count": 8,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "boundary_uptake": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "moved": {
+              "count": 47258,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "dug": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "dropped": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "died": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            }
+          },
+          "first_actor_facts": [
+            {
+              "kind": "autonomy",
+              "fact_id": 11781,
+              "time_ms": 3914956801,
+              "scheduled_id": 5212,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.004625,
+                -0.0045000000000000005,
+                0
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "moved",
+              "fact_id": 11787,
+              "time_ms": 3914957156,
+              "scheduled_id": 5216,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00175,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "dug",
+              "fact_id": 11857,
+              "time_ms": 3918140505,
+              "scheduled_id": 5236,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00175,
+                -0.002,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "dropped",
+              "fact_id": 11879,
+              "time_ms": 3918327665,
+              "scheduled_id": 5245,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0.00025,
+                0.001,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "started",
+              "fact_id": 11954,
+              "time_ms": 3919282201,
+              "scheduled_id": 0,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00175,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "physiology",
+              "fact_id": 16241,
+              "time_ms": 3923596800,
+              "scheduled_id": 5213,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00175,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "seed": 2,
+      "supply": "absent",
+      "founding_command": "NEW_PROVISIONED_NEST 2499670976074 2 250 80 plugged 1955 reachable absent sheltered mineral blocked-departure-drink wet-wick",
+      "world": "00000000-0000-028d-0000-02460000264a",
+      "physics": 157,
+      "initial_frame_sha256": "6fba85a5817cfa4f09e64d296681093252f738aa415526d5e5cf246b0c25aec6",
+      "queen_id": "2",
+      "worker_id": "5",
+      "birth": {
+        "id": "181",
+        "time_ms": 350748100,
+        "kind": "AntBorn",
+        "actor": "5",
+        "related": "2",
+        "source": "132",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.00075
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "12329",
+        "time_ms": 3927708100,
+        "kind": "StageChanged",
+        "actor": "5",
+        "related": null,
+        "source": "5392",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.00075
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 12329,
+      "cut_time_ms": 3927708100,
+      "cut_frame_sha256": "17f3119eb546365a690acaab26ff6e0e4f687454a25de413a2b40167cf1e419c",
+      "snapshot_bytes": 353377,
+      "snapshot_sha256": "20f60b523f9208d667c2f291b473605c4bb24a4c9ac443c8e3b69c1f34fefc11",
+      "runner_wall_s": 2.104111,
+      "worker_exit_code": 0,
+      "worker_stdout_sha256": "9d179885b4d5ad26419e3c3345f0979238e3e7afc678b642216d4849382c2abc",
+      "status": "COMPLETED",
+      "result": {
+        "contract": 2,
+        "world": "00000000-0000-028d-0000-02460000264a",
+        "worker": 5,
+        "start_ms": 3927708100,
+        "end_ms": 4100508100,
+        "start_fact": 12329,
+        "cut_state_hash": "5c3e00c053b1f015",
+        "cut_trace_hash": "8a915e00b6a1e96f",
+        "echo_matches": true,
+        "restore_matches": true,
+        "ledgers_checked": true,
+        "interface_exercised": false,
+        "alternate_changed_state": false,
+        "native": {
+          "state_hash": "9675493c2d570c0f",
+          "trace_hash": "eb43c2a9582b14fb",
+          "facts": 153160,
+          "worker_alive": true,
+          "worker_energy_nj": 115223337,
+          "worker_water_ug": 399,
+          "founder_alive": true,
+          "founder_energy_nj": 741831810,
+          "founder_water_ug": 868,
+          "worker_started_collected_delivered_sequences": 0,
+          "world_food_collection_delivery_facts": 0,
+          "offers": 0,
+          "alternate_responses": 0,
+          "invalid_rejection_atomic": false,
+          "masks": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "responses": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "offers_by_site": [
+            0,
+            0
+          ],
+          "actor_facts": {
+            "autonomy": {
+              "count": 306,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "started": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "collected": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "delivered": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "direct_water": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "cargo_ingested": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "transferred": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "founding_ration": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "physiology": {
+              "count": 8,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "boundary_uptake": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "moved": {
+              "count": 21678,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "dug": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "dropped": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "died": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            }
+          },
+          "first_actor_facts": [
+            {
+              "kind": "autonomy",
+              "fact_id": 12333,
+              "time_ms": 3927708101,
+              "scheduled_id": 5405,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.004625,
+                -0.0045000000000000005,
+                0.00075
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "moved",
+              "fact_id": 12339,
+              "time_ms": 3927708584,
+              "scheduled_id": 5409,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "dug",
+              "fact_id": 12425,
+              "time_ms": 3931068689,
+              "scheduled_id": 5434,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.002,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "dropped",
+              "fact_id": 12449,
+              "time_ms": 3931255849,
+              "scheduled_id": 5446,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0.00125,
+                0.001,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "started",
+              "fact_id": 12525,
+              "time_ms": 3932243685,
+              "scheduled_id": 0,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "physiology",
+              "fact_id": 16144,
+              "time_ms": 3936348100,
+              "scheduled_id": 5406,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "echo": {
+          "state_hash": "9675493c2d570c0f",
+          "trace_hash": "eb43c2a9582b14fb",
+          "facts": 153160,
+          "worker_alive": true,
+          "worker_energy_nj": 115223337,
+          "worker_water_ug": 399,
+          "founder_alive": true,
+          "founder_energy_nj": 741831810,
+          "founder_water_ug": 868,
+          "worker_started_collected_delivered_sequences": 0,
+          "world_food_collection_delivery_facts": 0,
+          "offers": 0,
+          "alternate_responses": 0,
+          "invalid_rejection_atomic": false,
+          "masks": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "responses": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "offers_by_site": [
+            0,
+            0
+          ],
+          "actor_facts": {
+            "autonomy": {
+              "count": 306,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "started": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "collected": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "delivered": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "direct_water": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "cargo_ingested": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "transferred": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "founding_ration": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "physiology": {
+              "count": 8,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "boundary_uptake": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "moved": {
+              "count": 21678,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "dug": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "dropped": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "died": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            }
+          },
+          "first_actor_facts": [
+            {
+              "kind": "autonomy",
+              "fact_id": 12333,
+              "time_ms": 3927708101,
+              "scheduled_id": 5405,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.004625,
+                -0.0045000000000000005,
+                0.00075
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "moved",
+              "fact_id": 12339,
+              "time_ms": 3927708584,
+              "scheduled_id": 5409,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "dug",
+              "fact_id": 12425,
+              "time_ms": 3931068689,
+              "scheduled_id": 5434,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.002,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "dropped",
+              "fact_id": 12449,
+              "time_ms": 3931255849,
+              "scheduled_id": 5446,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0.00125,
+                0.001,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "started",
+              "fact_id": 12525,
+              "time_ms": 3932243685,
+              "scheduled_id": 0,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "physiology",
+              "fact_id": 16144,
+              "time_ms": 3936348100,
+              "scheduled_id": 5406,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "one_alternate": {
+          "state_hash": "9675493c2d570c0f",
+          "trace_hash": "eb43c2a9582b14fb",
+          "facts": 153160,
+          "worker_alive": true,
+          "worker_energy_nj": 115223337,
+          "worker_water_ug": 399,
+          "founder_alive": true,
+          "founder_energy_nj": 741831810,
+          "founder_water_ug": 868,
+          "worker_started_collected_delivered_sequences": 0,
+          "world_food_collection_delivery_facts": 0,
+          "offers": 0,
+          "alternate_responses": 0,
+          "invalid_rejection_atomic": false,
+          "masks": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "responses": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "offers_by_site": [
+            0,
+            0
+          ],
+          "actor_facts": {
+            "autonomy": {
+              "count": 306,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "started": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "collected": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "delivered": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "direct_water": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "cargo_ingested": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "transferred": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "founding_ration": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "physiology": {
+              "count": 8,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "boundary_uptake": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "moved": {
+              "count": 21678,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "dug": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "dropped": {
+              "count": 1,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            },
+            "died": {
+              "count": 0,
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "subject_is_recipient_or_target": 0
+            }
+          },
+          "first_actor_facts": [
+            {
+              "kind": "autonomy",
+              "fact_id": 12333,
+              "time_ms": 3927708101,
+              "scheduled_id": 5405,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.004625,
+                -0.0045000000000000005,
+                0.00075
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "moved",
+              "fact_id": 12339,
+              "time_ms": 3927708584,
+              "scheduled_id": 5409,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "dug",
+              "fact_id": 12425,
+              "time_ms": 3931068689,
+              "scheduled_id": 5434,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.002,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "dropped",
+              "fact_id": 12449,
+              "time_ms": 3931255849,
+              "scheduled_id": 5446,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                0.00125,
+                0.001,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "started",
+              "fact_id": 12525,
+              "time_ms": 3932243685,
+              "scheduled_id": 0,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "physiology",
+              "fact_id": 16144,
+              "time_ms": 3936348100,
+              "scheduled_id": 5406,
+              "related_ant": 0,
+              "resource": 0,
+              "position_m": [
+                -0.00075,
+                -0.004,
+                0.002
+              ],
+              "mass_ug": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
