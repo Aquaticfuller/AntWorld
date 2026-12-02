@@ -689,7 +689,7 @@ void evaluate_policy(std::span<const std::uint8_t> cut, AntRef worker, SimTime s
     sink << out.str();
 }
 
-void update_policy(std::istream& weights, std::istream& experiences, std::ostream& out) {
+void update_policy(std::istream& weights, std::istream& experiences, std::ostream& out, std::size_t updates) {
     auto policy=Policy::read(weights);
     std::size_t size{};
     require(static_cast<bool>(experiences>>size) && size>0 && size<=2048,"invalid training batch size");
@@ -706,7 +706,8 @@ void update_policy(std::istream& weights, std::istream& experiences, std::ostrea
     }
     experiences>>std::ws;
     require(experiences.eof(),"unexpected trailing training experience data");
-    policy.update(batch,0.03);
+    require(updates>0 && updates<=256,"invalid training update count");
+    for (std::size_t i=0;i<updates;++i) policy.update(batch,0.03);
     policy.write(out);
 }
 }

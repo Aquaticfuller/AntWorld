@@ -9,5 +9,5 @@ inline constexpr std::int64_t horizon_limit_ms=60LL*86400000;
 void evaluate(std::span<const std::uint8_t>, AntRef, SimTime span, std::ostream&, std::ostream* progress=nullptr);
 void evaluate_policy(std::span<const std::uint8_t>, AntRef, SimTime span, std::istream& weights,
                      std::optional<std::uint64_t> sampling_seed, std::ostream&);
-void update_policy(std::istream& weights, std::istream& experiences, std::ostream&);
+void update_policy(std::istream& weights, std::istream& experiences, std::ostream&, std::size_t updates=1);
 }

@@ -19,6 +19,7 @@ from tools.run_native_worker_nest import digest, prepare_cut
 
 TRAIN = ((1, "east"), (2, "north"), (3, "north"), (11, "east"))
 BLIND = ((21, "east"), (22, "north"), (23, "east"), (24, "north"))
+RANKED_BLIND = ((31, "east"), (32, "north"), (33, "east"), (34, "north"))
 ARMS = ("native", "rule", "initial", "mlp")
 CONDITIONS = ("cue", "sham")
 HORIZON = 480_000
@@ -26,6 +27,8 @@ UPDATES = 24
 WEIGHT_SEED = 157021
 MAX_BATCH = 2048
 MODEL_HEADER = b"antworld-native-steering-weights-v1\n"
+LOCAL_DEADLINE_MS = 45_000
+RANK_UPDATES = 256
 
 
 def run(exe, *args, data=None):
@@ -59,10 +62,12 @@ def enroll(cases, folder, core_exe, worker_exe):
     return receipts, cuts
 
 
-def perform(exe, cut, condition, arm, weights=None, sample_seed=0):
-    args = [*cut, HORIZON, "steering", condition, arm]
+def perform(exe, cut, condition, arm, weights=None, sample_seed=0, horizon=HORIZON):
+    args = [*cut, horizon, "steering", condition, arm]
     if weights is not None:
         args.extend((weights, sample_seed))
+    elif arm == "probe":
+        args.append(sample_seed)
     return json.loads(run(exe, *args))
 
 
@@ -169,22 +174,79 @@ def fit(exe, core, folder, output):
                model_seed=WEIGHT_SEED, core_sha256=digest(core), worker_sha256=digest(exe)), pretty=True)
 
 
-def assess(exe, core, folder, weights, output):
+def rank(exe, core, folder, output):
+    enrollment, cuts = enroll(TRAIN, folder, core, exe)
+    receipts, experiences = [], []
+    for seed, cut in cuts.items():
+        for condition in ("cue", "mirror"):
+            trial = dict(seed=seed, condition=condition, outcomes=[])
+            receipts.append(trial)
+            try:
+                native = perform(exe, cut, condition, "native", horizon=LOCAL_DEADLINE_MS + 5000)
+            except ValueError as error:
+                trial.update(status="UNAVAILABLE", detail=str(error))
+                continue
+            check_row(native)
+            first = native["reviews"][0] if native["reviews"] else None
+            if not first or not any(first["food"]) or first["legal"].bit_count() < 2:
+                trial.update(status="NO_LOCAL_TRADEOFF")
+                continue
+            trial.update(status="COMPLETED", review_ms=first["time_ms"], source=first["source"], legal=first["legal"],
+                         cue_m=native["cue_m"], cue_fact=native["cue_fact"])
+            group = []
+            for direction in range(4):
+                if not first["legal"] & (1 << direction):
+                    continue
+                branch = perform(exe, cut, condition, "probe", sample_seed=direction, horizon=LOCAL_DEADLINE_MS + 5000)
+                check_row(branch)
+                review = branch["reviews"][0]
+                require(all(first[field] == review[field] for field in ("source", "time_ms", "legal", "food"))
+                        and review["selected"] == direction, "ranked steps did not branch from one local decision")
+                paid = next((fact for fact in branch["events"] if fact["kind"] == "FoodCollected" and
+                             0 < fact["time_ms"] - review["time_ms"] <= LOCAL_DEADLINE_MS and sum(fact["mass_ug"]) > 0), None)
+                score = 1 + (LOCAL_DEADLINE_MS - (paid["time_ms"] - review["time_ms"])) / 5000 if paid else 0
+                group.append((review, score))
+                trial["outcomes"].append(dict(direction=direction, move_fact=review["move_fact"],
+                    outcome=paid, score=score, state=branch["state"], trace=branch["trace"]))
+            baseline = mean(score for _, score in group)
+            experiences.extend(f"{step['legal']} {step['selected']} {16*(score-baseline):.17g} "
+                               + " ".join(map(str, step["features"])) for step, score in group)
+    require(experiences, "no paired steering decisions eligible for ranking")
+    data = (str(len(experiences)) + "\n" + "\n".join(experiences) + "\n").encode()
+    initial = run(exe, "steering-policy-init", WEIGHT_SEED)
+    (output / "initial.weights").write_bytes(initial)
+    updates, incoming = [], output / "initial.weights"
+    for checkpoint, stamp in (("midpoint", RANK_UPDATES // 2), ("final", RANK_UPDATES)):
+        fitted = run(exe, "steering-policy-update", incoming, RANK_UPDATES // 2, data=data)
+        incoming = output / f"{checkpoint}.weights"
+        incoming.write_bytes(fitted)
+        updates.append(dict(update=stamp, experiences=len(experiences), weight_sha256=sha256(fitted).hexdigest()))
+    write_json(output / "training.json", dict(phase="PAIRED_LOCAL_ACTION_RANKING", enrollment=enrollment,
+               trials=receipts, updates=updates, model_seed=WEIGHT_SEED, core_sha256=digest(core), worker_sha256=digest(exe)),
+               pretty=True)
+
+
+def assess(exe, core, folder, weights, output, *, ranked=False):
     check = {name: digest(weights / f"{name}.weights") for name in ("initial", "midpoint", "final")}
     frozen = json.loads((weights / "training.json").read_text(encoding="utf-8"))
+    midpoint = next(update for update in frozen["updates"] if update["update"] == (RANK_UPDATES if ranked else UPDATES) // 2)
     require(check["final"] == frozen["updates"][-1]["weight_sha256"]
-            and check["midpoint"] == frozen["updates"][UPDATES // 2 - 1]["weight_sha256"]
+            and check["midpoint"] == midpoint["weight_sha256"]
             and check["initial"] == sha256(run(exe, "steering-policy-init", WEIGHT_SEED)).hexdigest(), "unverified model freeze")
-    enrollment, cuts = enroll(BLIND, folder, core, exe)
+    panel = RANKED_BLIND if ranked else BLIND
+    enrollment, cuts = enroll(panel, folder, core, exe)
     pairs, summary = [], []
     for seed, cut in cuts.items():
         for condition in CONDITIONS:
-            report = dict(seed=seed, layout=dict(BLIND)[seed], condition=condition, arms={})
+            report = dict(seed=seed, layout=dict(panel)[seed], condition=condition, arms={})
             rows = {}
             try:
                 for arm in ARMS:
                     stage = {"initial": "initial", "mlp": "final"}.get(arm)
-                    row = perform(exe, cut, condition, "mlp" if stage else arm, weights / f"{stage}.weights" if stage else None)
+                    mode = "mlp" if stage else arm
+                    if ranked and mode != "native":
+                        mode = "cue-" + mode
+                    row = perform(exe, cut, condition, mode, weights / f"{stage}.weights" if stage else None)
                     check_row(row)
                     require(row["echo_exact"] and (row["invalid_atomic"] or not row["reviews"]) if arm == "native"
                             else row["restore_exact"], "authority equivalence failed")
@@ -196,20 +258,22 @@ def assess(exe, core, folder, weights, output):
                         require(not row["reviews"][0]["cue_seen"], "distant cue entered the first review")
                     rows[arm] = row
                     report["arms"][arm] = metrics(row)
-                pairs.append(dict(seed=seed, layout=dict(BLIND)[seed], condition=condition, arms=rows))
+                pairs.append(dict(seed=seed, layout=dict(panel)[seed], condition=condition, arms=rows))
                 report["status"] = "COMPLETED"
             except (OSError, ValueError, subprocess.SubprocessError) as error:
                 report.update(status="ERROR", detail=str(error))
             summary.append(report)
-            print(f"holdout {seed} {condition}: {report['status']} {report['arms']}", file=sys.stderr, flush=True)
+            paid = {arm: item["new_source_ug"] for arm, item in report["arms"].items()}
+            print(f"holdout {seed} {condition}: {report['status']} cue debits {paid}", file=sys.stderr, flush=True)
     write_json(output / "assessment.json", dict(phase="HELD_OUT", enrollment=enrollment, pairs=summary, weight_sha256=check,
                worker_sha256=digest(exe), core_sha256=digest(core)), pretty=True)
-    write_json(output / "steering.json", dict(schema="antworld.native-steering.replay.v1", physics=157, pairs=pairs))
+    write_json(output / "steering.json", dict(schema="antworld.native-steering.replay.v1", physics=157, ranked=ranked,
+               enrolled=[{"seed": item["seed"], "layout": item["layout"], "status": item["status"]} for item in enrollment], pairs=pairs))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("fit", "assess"))
+    parser.add_argument("phase", choices=("fit", "assess", "rank", "rank-assess"))
     parser.add_argument("--core", type=Path, default=core_path())
     parser.add_argument("--worker", type=Path)
     parser.add_argument("--output", type=Path, required=True)
@@ -224,8 +288,10 @@ def main():
         folder = Path(temporary)
         if args.phase == "fit":
             fit(worker, core, folder, output)
+        elif args.phase == "rank":
+            rank(worker, core, folder, output)
         elif args.weights:
-            assess(worker, core, folder, args.weights.resolve(), output)
+            assess(worker, core, folder, args.weights.resolve(), output, ranked=args.phase == "rank-assess")
         else:
             parser.error("assessment requires the frozen weights directory")
     print(f"{args.phase} completed in {perf_counter() - began:.2f} seconds", file=sys.stderr)

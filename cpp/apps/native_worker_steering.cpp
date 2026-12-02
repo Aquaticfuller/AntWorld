@@ -22,6 +22,7 @@ struct Stop { SteeringReview review; };
 struct Layout {
     ScheduledEvent leg;
     PositionM near, far;
+    std::optional<PositionM> mirror;
 };
 struct Selection {
     SteeringReview review;
@@ -52,6 +53,7 @@ std::optional<Layout> layout(const WorldRuntime& world, AntRef worker) {
             return source.position.y>=0 && std::abs(source.position.x-p.x)<cell/2 && std::abs(source.position.z-p.z)<cell/2;
         });
     };
+    std::optional<Layout> result;
     for (const auto side:{prefer,-prefer}) {
         const auto lateral=std::abs(dx)>std::abs(dz)
             ? PositionM{x,0,z+(dx>0 ? side : -side)*cell}
@@ -59,20 +61,22 @@ std::optional<Layout> layout(const WorldRuntime& world, AntRef worker) {
         const auto far=PositionM{lateral.x<0 ? -.12 : .12,0,lateral.z<0 ? -.12 : .12};
         if (free(lateral) && free(far) && std::hypot(far.x-x,far.z-z)>3*cell &&
             world.spatially_clear(leg->destination,{lateral.x,leg->destination.y,lateral.z},
-                                  world.geometry_snapshot().config.body_half_q))
-            return Layout{*leg,lateral,far};
+                                  world.geometry_snapshot().config.body_half_q)) {
+            if (!result) result=Layout{*leg,lateral,far,{}};
+            else result->mirror=lateral;
+        }
     }
-    return {};
+    return result;
 }
 
-CommandReceipt release(WorldRuntime& world,AntRef worker,const Layout& plan,bool nearby) {
+CommandReceipt release(WorldRuntime& world,AntRef worker,const Layout& plan,PositionM where) {
     const auto limit=plan.leg.key.time;
     auto time=SimTime{std::midpoint(world.summary().now.milliseconds,limit.milliseconds)};
     while (time<limit) {
         world.advance_to(time);
         const auto mark=world.summary().execution_watermark;
         if (!mark || mark->time<time) {
-            const auto cue=world.place_food({worker.world,{2,1},nearby?plan.near:plan.far,added_food});
+            const auto cue=world.place_food({worker.world,{2,1},where,added_food});
             require(world.query_forager(worker)->action==plan.leg.id,"released cue interrupted an active native leg");
             return cue;
         }
@@ -240,7 +244,7 @@ void prepare(WorldRuntime& world,AntRef worker,SimTime span,std::ostream& snapsh
     report << "{\"status\":\"NO_NATIVE_STEERING_CUT\",\"reached_ms\":" << world.summary().now.milliseconds << "}\n";
 }
 
-void rollout(WorldRuntime& world,AntRef worker,SimTime horizon,bool nearby,std::string_view arm,
+void rollout(WorldRuntime& world,AntRef worker,SimTime horizon,std::string_view placement,std::string_view arm,
              std::istream* weights,std::uint64_t sample_seed,std::ostream& out) {
     const auto plan=layout(world,worker);
     require(plan.has_value(),"rollout requires a prepared native steering cut");
@@ -248,7 +252,9 @@ void rollout(WorldRuntime& world,AntRef worker,SimTime horizon,bool nearby,std::
     const auto before=world.summary();
     const auto start=world.query_ant(worker)->position;
     const auto resources=world.food_sources();
-    const auto source=release(world,worker,*plan,nearby);
+    require(placement!="mirror" || plan->mirror.has_value(),"mirror site lacks physical clearance");
+    const auto where=placement=="cue" ? plan->near : placement=="mirror" ? *plan->mirror : plan->far;
+    const auto source=release(world,worker,*plan,where);
     const auto end=SimTime{source.applied_at.milliseconds+horizon.milliseconds};
     wp6b::check_ledgers(world);
     const auto after_place=world.resume_snapshot(tail);
@@ -261,14 +267,17 @@ void rollout(WorldRuntime& world,AntRef worker,SimTime horizon,bool nearby,std::
     }
     Rng rng(sample_seed);
     std::vector<Selection> reviews;
+    const bool restricted=arm=="cue-rule" || arm=="cue-mlp";
     const auto fixed_choice=[&](const SteeringReview& review)->SteeringStep {
+        if (restricted && std::none_of(review.local.relative.begin(),review.local.relative.end(),
+                                      [](const auto& edge) { return edge.food>0; })) return review.original;
         if (model) return static_cast<SteeringStep>(model->choose(features(review.local),review.local.legal,
             arm=="sample" ? &rng : nullptr));
-        return arm=="rule" ? rule(review.local) : review.original;
+        return arm=="rule" || arm=="cue-rule" ? rule(review.local) : review.original;
     };
     NativeSteering::advance(world,worker,end,[&](const SteeringReview& review)->std::optional<SteeringStep> {
         require(reviews.size()<4096,"native steering review budget exceeded");
-        const auto selected=fixed_choice(review);
+        const auto selected=arm=="probe" && reviews.empty() ? static_cast<SteeringStep>(sample_seed) : fixed_choice(review);
         reviews.push_back({review,selected,{}});
         return arm=="native" ? std::nullopt : std::optional{selected};
     });
@@ -278,7 +287,7 @@ void rollout(WorldRuntime& world,AntRef worker,SimTime horizon,bool nearby,std::
     if (arm=="native") {
         WorldRuntime reference(worker.world,0);
         reference.restore_snapshot(prefix);
-        require(release(reference,worker,*plan,nearby)==source,"cue transaction differs on restore");
+        require(release(reference,worker,*plan,where)==source,"cue transaction differs on restore");
         reference.advance_to(end);
         echo=reference.snapshot()==final && reference.resume_snapshot(tail)==world.resume_snapshot(tail);
         require(echo,"read-only steering attachment changed native continuation");
@@ -293,7 +302,7 @@ void rollout(WorldRuntime& world,AntRef worker,SimTime horizon,bool nearby,std::
             }
             require(atomic,"ineligible steering did not roll back exactly");
         }
-    } else if (arm!="sample") {
+    } else if (arm!="sample" && arm!="probe") {
         WorldRuntime reference(worker.world,0);
         reference.restore_snapshot(after_place);
         const auto mid=SimTime{std::midpoint(source.applied_at.milliseconds,end.milliseconds)};
@@ -322,7 +331,7 @@ void rollout(WorldRuntime& world,AntRef worker,SimTime horizon,bool nearby,std::
         comma=",";
     }
     out << ']';
-    authority_receipts(out,world,worker,{before.committed_events},start,source,reviews,arm=="sample");
+    authority_receipts(out,world,worker,{before.committed_events},start,source,reviews,arm=="sample" || arm=="probe");
     out << "}\n";
 }
 } // namespace antworld::native_steering

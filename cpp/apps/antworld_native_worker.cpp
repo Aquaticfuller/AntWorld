@@ -304,13 +304,13 @@ int main(int argc, char** argv) {
             native_renewal::Policy(number(argv[2])).write(std::cout);
             return 0;
         }
-        if (argc==3 && std::string_view(argv[1])=="steering-policy-update") {
+        if ((argc==3 || argc==4) && std::string_view(argv[1])=="steering-policy-update") {
             std::ifstream weights(argv[2]);
             std::string header;
             std::getline(weights,header);
             require(header=="antworld-native-steering-weights-v1","invalid steering training model envelope");
             std::cout << "antworld-native-steering-weights-v1\n";
-            native_renewal::update_policy(weights,std::cin,std::cout);
+            native_renewal::update_policy(weights,std::cin,std::cout,argc==4 ? number(argv[3]) : 1);
             return 0;
         }
         if (argc==2 && std::string_view(argv[1])=="renewal-policy-check") {
@@ -334,7 +334,7 @@ int main(int argc, char** argv) {
         const bool renewal=argc==6 && std::string_view(argv[5])=="renewal";
         const bool visual=argc==6 && std::string_view(argv[5])=="renewal-view";
         const bool steering_plan=argc==7 && std::string_view(argv[5])=="steering-plan";
-        const bool steering=(argc==8 || argc==10) && std::string_view(argv[5])=="steering";
+        const bool steering=argc>=8 && argc<=10 && std::string_view(argv[5])=="steering";
         require(steering_plan || steering || model || argc==5 ||
             (argc==6 && (std::string_view(argv[5])=="qualify" || coupled || capacity || renewal || visual)),
             "usage: antworld_native_worker COMPACT_SNAPSHOT WORLD_ID WORKER_ID HORIZON_MS [qualify|coupled|renewal|renewal-view|renewal-policy WEIGHTS SEED]; "
@@ -356,13 +356,15 @@ int main(int argc, char** argv) {
         }
         if (steering) {
             const std::string_view placement=argv[6], arm=argv[7];
-            require(placement=="cue" || placement=="sham","invalid steering source placement");
-            require(argc==10 ? arm=="mlp" || arm=="sample" : arm=="native" || arm=="rule","invalid steering controller");
+            require(placement=="cue" || placement=="sham" || placement=="mirror","invalid steering source placement");
+            require(argc==10 ? arm=="mlp" || arm=="sample" || arm=="cue-mlp" :
+                argc==9 ? arm=="probe" && number(argv[8])<4 : arm=="native" || arm=="rule" || arm=="cue-rule",
+                "invalid steering controller");
             std::ifstream weights;
             if (argc==10) weights.open(argv[8]);
             auto world=input.open();
-            native_steering::rollout(world,input.worker,{static_cast<std::int64_t>(horizon)},placement=="cue",arm,
-                argc==10 ? &weights : nullptr,argc==10 ? number(argv[9]) : 0,std::cout);
+            native_steering::rollout(world,input.worker,{static_cast<std::int64_t>(horizon)},placement,arm,
+                argc==10 ? &weights : nullptr,argc>=9 ? number(argv[argc-1]) : 0,std::cout);
             return 0;
         }
         if (model) {
