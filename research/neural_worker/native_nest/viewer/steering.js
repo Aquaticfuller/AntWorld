@@ -305,7 +305,8 @@ async function boot() {
     return loaded.json();
   };
   const [locale, ...data] = await Promise.allSettled([response("zh-CN.json"), ...studies.map(([, path]) => response(path))]);
-  chinese = locale.status === "fulfilled" ? locale.value.steering : null;
+  chinese = locale.status === "fulfilled" ? Object.fromEntries(Object.keys(english)
+    .map(key => [key, locale.value[`steering.${key}`] ?? english[key]])) : null;
   if (chinese) labels = chinese;
   data.forEach((result, index) => {
     if (result.status === "fulfilled" && result.value.schema === "antworld.native-steering.replay.v1" && result.value.pairs.length)

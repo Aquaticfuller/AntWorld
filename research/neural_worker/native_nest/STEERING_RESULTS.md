@@ -30,6 +30,8 @@ The 15 mm upper limit is an engineering cap for the existing adjacent surface wa
 
 Every completed pair passed the native mass, water, energy and soil checks. Passive review reproduced ordinary native snapshots and state/trace hashes. An out-of-mask choice rolled back exactly. Fixed policies passed compact restore and split-advance comparison. The Windows Release build passed all 298 inherited CTests. The browser test exercised the actual feed release, continuous motion, same-clock collection and depot jumps, the missed-left case, distant control, and both languages.
 
+The Windows Debug worker built with ASan and UBSan passed the masked policy check and both placements on a new seed 32 cut. The isolated check used the Release live executable to produce the starting compact and the instrumented worker to verify ordinary equality, invalid-choice rollback, and restore of the fixed policies. The temporary sanitizer build was removed after verifying the results.
+
 ## Recompute or repeat
 
 `python -B -m tools.verify_native_worker_steering` checks all published event-linked moves, material sums, registered seeds, weights and comparison receipts. The three browser recordings occupy about 4.3 MB in total. The original, ranked and reflection receipts are in [steering_evidence](steering_evidence/). Training retains weights and summary receipts. Isolated native cuts and sampled histories are discarded after use.
