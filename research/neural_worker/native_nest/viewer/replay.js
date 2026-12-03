@@ -35,7 +35,30 @@ const english = {
   adult: "Adult", larva: "Larva", egg: "Egg", pupa: "Pupa", absent: "Not yet in a recorded frame", samples: "recorded events",
   chineseLanguage: "ZH", omitted: "events omitted from replay",
   steeringView: "Watch the short-step steering comparison",
+  relay63: "Crop-only return", relay69: "Depot and larval payments", "relay-choice": "A drinking decision",
+  "relay-brood": "Choice of exchange or brood care",
+  relayNote: "The totals follow the focal worker. Crop intake, depot credit and mouth-to-mouth payment are separate transactions.",
+  relayPairNote: "The two panels start from the same saved decision. Each selects its displayed first response, then follows the native policy.",
+  relayNoLarvae: "The lifecycle record contains no live larvae in this window.",
+  relayChoiceJump: "First recorded choice", relayFoodJump: "First collection", relayCropJump: "First crop intake",
+  relayQueenJump: "First queen payment", relayChoiceHeading: "Latest focal-worker choice", relayWaiting: "No earlier decision in this recording",
+  relayPickup: "Collected", relayDepot: "Delivered to depot", relayQueen: "Paid to queen", relayLarvae: "Paid to larvae",
+  relayLegal: "Options", relayDeficit: "Water deficit fraction", relayPayable: "Payable larvae", relayReady: "Ready at contact",
+  relayOmittedCare: "care or task records omitted", relayOmittedChoices: "later decision records omitted",
+  relayCollection: "Food collected", relayCargo: "Crop intake", relayDeposit: "Depot delivery", relayCare: "Care and contact",
+  relayObservation: "Recorded care", relayStage: "Stage change", relayBirth: "Birth", relayNutrients: "Nutrients absorbed",
+  relayProgram: "Behavior program", intentPaused: "Paused", intentRest: "Rest", intentForage: "Forage",
+  intentExchange: "Exchange", intentExcavate: "Excavate",
+  intentBrood: "Care for brood", intentDrink: "Drink", intentEat: "Eat",
+  careApproach: "Approach brood", careFeeding: "Feed brood", careContact: "Contact nestmate",
+  careApproachNestmate: "Approach nestmate", careTransfer: "Transfer nutrients",
+  observedOpportunity: "opportunity", observedSelected: "selected", observedStarted: "started",
+  observedCompleted: "completed", observedInterrupted: "interrupted",
 };
+const intents = ["intentRest", "intentForage", "intentExchange", "intentExcavate", "intentBrood", "intentDrink", "intentEat"];
+const programs = ["intentPaused", "intentRest", "intentBrood", "intentForage", "intentExcavate"];
+const observations = {2: "careApproach", 7: "careFeeding", 8: "careContact", 12: "careTransfer", 21: "careApproachNestmate"};
+const phases = ["observedOpportunity", "observedSelected", "observedStarted", "observedCompleted", "observedInterrupted"];
 let labels = english;
 let language = "en";
 let chinese = null;
@@ -98,7 +121,9 @@ function normalized(value, name) {
     }
     for (const motions of motionByActor.values()) motions.sort((a, b) => a.start_ms - b.start_ms);
     const indexedEvents = ordered(events).map((item) => ({...item, arm: key, uid: eventCount++}));
-    return {key, label: arm.label || key, frames, events: indexedEvents, motionByActor, omitted: arm.omitted_events};
+    return {key, label: arm.label || key, frames, events: indexedEvents, motionByActor, omitted: arm.omitted_events,
+      firstIntent: arm.first_intent, decisions: Array.isArray(arm.decisions) ? ordered(arm.decisions.filter(safeTime)) : [],
+      omittedCare: arm.omitted_care ?? 0, omittedChoices: arm.omitted_decisions ?? 0};
   });
   return {...value, name, studyArms, events: ordered(studyArms.flatMap((arm) => arm.events))};
 }
@@ -109,12 +134,23 @@ function kind(event) {
   if (["WaterUptake", "WaterAbsorbed"].includes(event.kind) ||
       (["FoundingBoundaryUptake", "PhysiologyUpdated"].includes(event.kind) && event.mass_ug?.[2] > 0)) return "uptake";
   if (["NutritionTransferred", "FoundingRation", "LarvalTransfer", "BroodFed"].includes(event.kind)) return "transfer";
+  if (replay?.relay && ["FoodCollected", "CargoIngested", "FoodDelivered"].includes(event.kind)) return "relayCollection";
+  if (["CareObservation", "BehaviorChanged"].includes(event.kind)) return "relayCare";
   if (["AntDied", "ActionRejected", "Failure"].includes(event.kind)) return "failure";
   if (["Born", "AntBorn", "StageChanged", "Hatched"].includes(event.kind)) return "life";
   return "other";
 }
 function eventLabel(event) {
   if (event.kind === "AntDied") return t("dead");
+  if (replay?.relay) {
+    const label = {FoodCollected: "relayCollection", CargoIngested: "relayCargo", FoodDelivered: "relayDeposit",
+      StageChanged: "relayStage", AntBorn: "relayBirth", NutrientsAbsorbed: "relayNutrients"}[event.kind];
+    if (label) return event.stage ? `${t(label)} · ${t(event.stage.toLowerCase())}` : t(label);
+    if (event.kind === "CareObservation")
+      return `${t(observations[event.act] || "relayObservation")} · ${t(phases[event.phase] || "relayObservation")}`;
+    if (event.kind === "BehaviorChanged" && programs[event.behavior])
+      return `${t("relayProgram")} · ${t(programs[event.behavior])}`;
+  }
   const group = kind(event);
   if (group === "intake" && event.own_deficit_ug > 0) return t("ownIntake");
   if (group === "intake" && event.kind === "CargoIngested" && event.mass_ug.some((mass, index) => index !== 2 && mass > 0)) return t("mixedIntake");
@@ -127,13 +163,16 @@ function isLarvalTransfer(event) {
 }
 function eventDose(event) {
   const group = kind(event);
-  const amount = ["intake", "uptake"].includes(group) ? event.mass_ug?.[2] ?? event.dose_ug : event.dose_ug;
-  const parts = group === "transfer" && Array.isArray(event.mass_ug)
+  const amount = ["intake", "uptake"].includes(group) && event.kind !== "CargoIngested"
+    ? event.mass_ug?.[2] ?? event.dose_ug : event.dose_ug;
+  const parts = (group === "transfer" || replay?.relay && group === "relayCollection") && Array.isArray(event.mass_ug)
     ? ["carbs", "protein", "waterMass", "otherMass"].flatMap((name, index) =>
       event.mass_ug[index] > 0 ? [`${event.mass_ug[index]} µg ${t(name)}`] : []) : [];
   return parts.length ? parts.join(" + ") : Number.isFinite(amount) && amount > 0 ? `${amount} µg` : "";
 }
-function armLabel(arm) { return english[arm.key] ? t(arm.key) : arm.label; }
+function armLabel(arm) {
+  return intents[arm.firstIntent] ? t(intents[arm.firstIntent]) : english[arm.key] ? t(arm.key) : arm.label;
+}
 function applyLanguage(selected) {
   labels = selected === "zh-CN" && chinese ? {...english, ...chinese} : english;
   language = labels === english ? "en" : "zh-CN";
@@ -157,7 +196,8 @@ function setOptions() {
   const current = select.value;
   select.replaceChildren();
   for (const [name, data] of recordings) {
-    const title = [t(name === "cycle" ? name : data.layout || name), data.seed == null ? "" : `${t("seed")} ${data.seed}`].filter(Boolean).join(" · ");
+    const title = [t(name === "cycle" || data.relay && english[name] ? name : data.layout || name),
+      data.seed == null ? "" : `${t("seed")} ${data.seed}`].filter(Boolean).join(" · ");
     select.add(new Option(name === "local" ? data.name : title, name));
   }
   select.disabled = recordings.size === 0;
@@ -167,7 +207,7 @@ function setFilters(current = "all") {
   const select = node("filter");
   const groups = new Set(replay.events.map(kind));
   select.replaceChildren(new Option(t("all"), "all"));
-  for (const group of ["intake", "uptake", "transfer", "failure", "life", "movement", "other"]) {
+  for (const group of ["intake", "uptake", "transfer", "relayCollection", "relayCare", "failure", "life", "movement", "other"]) {
     if (groups.has(group)) select.add(new Option(t(group), group));
   }
   select.value = groups.has(current) ? current : "all";
@@ -187,6 +227,14 @@ function describe() {
   }
   const wick = node("jump-wick");
   wick.textContent = t(replay.events.some((event) => event.kind === "WorkerWaterIngested" && event.own_deficit_ug > 0) ? "firstOwnWick" : "firstWick");
+  const note = node("relay-note");
+  note.hidden = !replay.relay;
+  note.textContent = t(replay.paired_decision ? "relayPairNote" : "relayNote");
+  if (replay.peak_live_larvae && Object.values(replay.peak_live_larvae).every(value => value === 0))
+    note.textContent += ` ${t("relayNoLarvae")}`;
+  const group = replay.relay ? ["nutrition-relay", "NUTRITION_RELAY_RESULTS"] : ["native-renewal", "RENEWAL_CONTINUATION_RESULTS"];
+  node("replay-report").href =
+    `https://github.com/Aquaticfuller/AntWorld/blob/codex/neural-worker-${group[0]}/research/neural_worker/native_nest/${group[1]}.md`;
 }
 function open(data) {
   pause();
@@ -213,6 +261,12 @@ function open(data) {
       identity: card.querySelector(".identity"), body: card.querySelector(".body-water"), crop: card.querySelector(".crop-water"),
       intakes: card.querySelector(".recovery-count"), provisions: card.querySelector(".brood-count"),
     };
+    card.querySelector(".relay-readout").hidden = !replay.relay;
+    if (replay.relay) {
+      entry.relay = Object.fromEntries(["choice", "local", "omissions", "collected", "delivered", "queen", "larvae"]
+        .map(name => [name, card.querySelector(`.relay-${name}`)]));
+      entry.queenIds = new Set(dataArm.frames.flatMap(frame => frame.ants.filter(ant => ant.caste === "Queen").map(ant => ant.id)));
+    }
     entry.map.addEventListener("click", (event) => {
       const bounds = entry.map.getBoundingClientRect();
       const ranked = entry.hits.map((hit) => ({...hit, distance: Math.hypot(hit.x - event.clientX + bounds.left, hit.y - event.clientY + bounds.top)}));
@@ -230,6 +284,8 @@ function open(data) {
   }
   applyLanguage(language);
   const cycleFact = (key) => replay.events.find((event) => event.arm === "native" && event.id === replay.cycle_facts?.[key]);
+  const relayFact = predicate => replay.relay && replay.events.find(event => event.arm === "native" &&
+    event.actor === replay.worker && predicate(event));
   const presets = [
     ["jump-feed", replay.events.find(isLarvalTransfer)],
     ["jump-wick", replay.events.find((event) => event.kind === "WorkerWaterIngested" && event.own_deficit_ug > 0) ||
@@ -238,12 +294,25 @@ function open(data) {
     ["jump-cycle-first", cycleFact("firstRecovery")],
     ["jump-cycle-feed", cycleFact("feedAfterRecovery")],
     ["jump-cycle-second", cycleFact("secondRecovery")],
+    ["jump-relay-food", relayFact(event => event.kind === "FoodCollected")],
+    ["jump-relay-crop", relayFact(event => event.kind === "CargoIngested")],
+    ["jump-relay-queen", relayFact(event => event.kind === "NutritionTransferred" && arms[0]?.queenIds?.has(event.related))],
   ];
   for (const [id, event] of presets) {
     node(id).hidden = !event;
     node(id).onclick = event ? () => { setFilters(kind(event)); jump(event); } : null;
   }
-  node("highlights").hidden = presets.every(([, event]) => !event);
+  const firstChoice = replay.relay && replay.studyArms[0].decisions[0];
+  node("jump-relay-choice").hidden = !firstChoice;
+  node("jump-relay-choice").onclick = firstChoice ? () => {
+    pause();
+    walk = null;
+    activeEvent = null;
+    position = firstChoice.time_ms;
+    for (const entry of arms) entry.selected = String(replay.worker);
+    paint(true);
+  } : null;
+  node("highlights").hidden = !firstChoice && presets.every(([, event]) => !event);
   const ticks = node("ticks");
   ticks.replaceChildren();
   const seen = new Set();
@@ -561,6 +630,27 @@ function stepSize(scale) {
   return meters * scale;
 }
 function formatMass(value) { return Number.isFinite(value) ? `${value} µg` : "—"; }
+function paintRelay(entry) {
+  const data = entry.data;
+  const choice = data.decisions[lowerIndex(data.decisions, position)];
+  const fields = entry.relay;
+  fields.omissions.textContent = [[data.omittedCare, "relayOmittedCare"], [data.omittedChoices, "relayOmittedChoices"]]
+    .filter(([count]) => count > 0).map(([count, key]) => `${count} ${t(key)}`).join(" · ");
+  fields.choice.textContent = choice ? `${t(intents[choice.selected])} · ${timeCode(choice.time_ms-replay.begin_ms, true)}` : t("relayWaiting");
+  const legal = mask => intents.filter((_, i) => mask & (1 << i)).map(t).join(", ");
+  fields.local.textContent = choice ? [
+    `${t("relayLegal")} ${legal(choice.legal)}`,
+    `${t("relayDeficit")} ${(100*choice.own_water_deficit_fraction).toFixed(2)}%`,
+    `${t("relayPayable")} ${choice.payable_brood}`,
+    ...(choice.contact_ready ? [`${t("relayReady")} ${legal(choice.contact_ready)}`] : []),
+  ].join(" · ") : "";
+  const facts = data.events.filter(event => event.time_ms <= position && event.actor === replay.worker && event.dose_ug);
+  const sum = predicate => formatMass(facts.filter(predicate).reduce((value,event) => value+event.dose_ug,0));
+  fields.collected.textContent = sum(event => event.kind === "FoodCollected");
+  fields.delivered.textContent = sum(event => event.kind === "FoodDelivered");
+  fields.queen.textContent = sum(event => event.kind === "NutritionTransferred" && entry.queenIds.has(event.related));
+  fields.larvae.textContent = sum(isLarvalTransfer);
+}
 function watchTarget() { return arms.find((entry) => entry.data.key === watchedArm) || arms[0]; }
 function watchedEvent(entry) {
   return activeEvent == null ? null : entry.data.events.find((item) =>
@@ -616,6 +706,7 @@ function paint(force = false) {
     const recorded = entry.data.events.filter((event) => event.time_ms <= position && String(event.actor) === entry.selected);
     entry.intakes.textContent = recorded.filter((event) => kind(event) === "intake").length;
     entry.provisions.textContent = recorded.filter(isLarvalTransfer).length;
+    if (entry.relay) paintRelay(entry);
     draw(entry, frame);
   }
 }
@@ -705,12 +796,17 @@ window.addEventListener("resize", () => paint(true));
 async function jsonFile(path) {
   const response = await fetch(path);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  if (path.endsWith(".gz")) return new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).json();
   return response.json();
 }
 async function boot() {
-  const [locale, east, north, cycle] = await Promise.allSettled([jsonFile("zh-CN.json"), jsonFile("east.json"), jsonFile("north.json"), jsonFile("cycle.json")]);
+  const bundled = [["east", "east.json"], ["north", "north.json"], ["cycle", "cycle.json"],
+    ["relay63", "relay-63.json.gz"], ["relay69", "relay-69.json.gz"], ["relay-choice", "relay-choice.json.gz"],
+    ["relay-brood", "relay-brood.json.gz"]];
+  const [locale, ...results] = await Promise.allSettled([jsonFile("zh-CN.json"), ...bundled.map(([, path]) => jsonFile(path))]);
   if (locale.status === "fulfilled") chinese = locale.value;
-  for (const [name, result] of [["east", east], ["north", north], ["cycle", cycle]]) {
+  for (const [i, [name]] of bundled.entries()) {
+    const result = results[i];
     if (result.status !== "fulfilled") continue;
     try { recordings.set(name, normalized(result.value, name)); } catch { /* Leave invalid bundled cases out of the selector. */ }
   }

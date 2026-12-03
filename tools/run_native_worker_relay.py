@@ -2,8 +2,8 @@
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import closing
 import gzip
-from hashlib import sha256
 import json
 from pathlib import Path
 import sys
@@ -11,10 +11,11 @@ from tempfile import TemporaryDirectory
 
 from op0 import DAY
 from op0.codec import checkpoint, require
-from op0.live import ROOT, core_path
+from op0.live import ROOT, NativeCore, core_path
 from tools.run_native_shared_steering import check_shared_row
 from tools.run_native_worker_nest import digest
 from tools.run_native_worker_nursery import WickCase
+from tools.run_native_worker_opportunities import prepare_renewal_cut
 from tools.run_native_worker_renewal import run_case
 from tools.run_native_worker_steering import enroll, run
 from tools.train_native_worker_renewal import integrity, joint_rewind, linked_decisions
@@ -35,7 +36,7 @@ CASES = {
 }
 ARMS = ("native", "rule")
 NUTRITION = ("FoodCollected", "FoodDelivered", "WorkerWaterIngested", "CargoIngested",
-             "NutritionTransferred", "BroodFed", "WaterAbsorbed", "AntDied")
+             "NutritionTransferred", "BroodFed", "WaterAbsorbed")
 
 
 def write(path, data, *, pretty=True):
@@ -43,8 +44,49 @@ def write(path, data, *, pretty=True):
     path.write_bytes((encoded + "\n").encode("utf-8"))
 
 
-def deposited(arm):
-    return {kind: sum(fact["dose_ug"] for fact in arm["events"] if fact["kind"] == kind) for kind in NUTRITION}
+def pack(path, replay):
+    with path.open("wb") as stream:
+        with gzip.GzipFile(fileobj=stream, mode="wb", mtime=0, filename="") as zipped:
+            zipped.write(json.dumps(replay, separators=(",", ":"), allow_nan=False).encode("utf-8"))
+
+
+def focal_frame(frame, worker):
+    return next(ant for ant in frame["ants"] if ant["id"] == worker)
+
+
+def focal_flows(arm, worker):
+    events = arm["events"]
+    require([fact["id"] for fact in events] == sorted({fact["id"] for fact in events}), "replay fact cursor is duplicated or reordered")
+    sent = [fact for fact in events if fact["actor"] == worker]
+    totals = {kind: sum(fact["dose_ug"] for fact in sent if fact["kind"] == kind) for kind in NUTRITION}
+    totals["WaterAbsorbed"] = sum(fact["mass_ug"][2] for fact in sent if fact["kind"] == "WaterAbsorbed")
+    first = focal_frame(arm["frames"][0], worker)
+    last = focal_frame(arm["frames"][-1], worker)
+    cargo_balance = [
+        first["carried_ug"][i] + sum(fact["mass_ug"][i] * (1 if fact["kind"] == "FoodCollected" else -1)
+                                    for fact in sent if fact["kind"] in ("FoodCollected", "CargoIngested", "FoodDelivered"))
+        for i in range(4)
+    ]
+    # Death can release held material into other pools. The Core ledger covers that broader balance.
+    survived = last["stage"] == "Adult"
+    require(not survived or cargo_balance == last["carried_ug"], "exported cargo entries do not reconcile")
+    stage = {ant["id"]: ant["stage"] for ant in arm["frames"][0]["ants"]}
+    peak = sum(value == "Larva" for value in stage.values())
+    for fact in events:
+        if fact["kind"] in ("AntBorn", "StageChanged", "AntDied"):
+            stage[fact["actor"]] = "Dead" if fact["kind"] == "AntDied" else fact["stage"]
+            peak = max(peak, sum(value == "Larva" for value in stage.values()))
+    caste = {ant["id"]: ant["caste"] for frame in arm["frames"] for ant in frame["ants"]}
+    gifts = [fact for fact in sent if fact["kind"] == "NutritionTransferred" and fact["dose_ug"]]
+    queen = [fact for fact in gifts if caste.get(fact["related"]) == "Queen"]
+    larvae = [fact for fact in sent if fact["kind"] == "BroodFed" and (fact["dose_ug"] or fact.get("lipid_ug", 0))]
+    return dict(totals_ug=totals, peak_live_larvae=peak, queen_gift_ug=sum(fact["dose_ug"] for fact in queen),
+                adult_worker_gift_ug=sum(fact["dose_ug"] for fact in gifts if caste.get(fact["related"]) == "Worker"),
+                first_queen_gift=queen[0] if queen else None, first_larval_payment=larvae[0] if larvae else None,
+                fed_larvae=sorted({fact["related"] for fact in larvae}), survived=survived,
+                first_collection=next((fact for fact in sent if fact["kind"] == "FoodCollected"), None),
+                decisions=len(arm["decisions"]), omitted_care=arm["omitted_care"],
+                omitted_decisions=arm["omitted_decisions"], omitted_motions=arm["omitted_motions"])
 
 
 def trace(core, worker, scratch, output):
@@ -71,19 +113,21 @@ def trace(core, worker, scratch, output):
         prefix = json.loads(run(worker, released, world, worker_id, 480_000, "renewal-view"))
         require(all(prefix["arms"]["native"][key] == native[key] for key in ("state", "trace")),
                 "nutrition observer altered the original 480-second native continuation")
-        replay = json.loads(run(worker, released, world, worker_id, DAY, "renewal-view"))
+        replay = json.loads(run(worker, released, world, worker_id, DAY, "renewal-relay-view"))
         require(replay["world"] == world and replay["begin_ms"] == native["cue_ms"] and
                 replay["end_ms"] == native["cue_ms"] + DAY and
                 all(arm["ledgers_checked"] and not arm["omitted_events"] for arm in replay["arms"].values()),
                 "nutrient replay was incomplete")
-        replay.update(seed=seed, layout=item["layout"], snapshot_sha256=digest(released))
-        file = output / f"relay-{seed}.json"
-        write(file, replay, pretty=False)
+        flows = {name: focal_flows(arm, replay["worker"]) for name, arm in replay["arms"].items()}
+        replay.update(seed=seed, layout=item["layout"], snapshot_sha256=digest(released),
+                      peak_live_larvae={arm: flow["peak_live_larvae"] for arm, flow in flows.items()})
+        file = output / f"relay-{seed}.json.gz"
+        pack(file, replay)
         rows.append(dict(seed=seed, world=world, worker=worker_id, steering_sha256=item["steering_sha256"],
                          released_sha256=replay["snapshot_sha256"], reference_view_sha256=digest(STEERING),
                          prefix_native={key: native[key] for key in ("collected_ug", "delivered_ug", "state", "trace")},
-                         replay_sha256=digest(file), arms={name: deposited(arm) for name, arm in replay["arms"].items()}))
-        print(f"seed {seed}: {rows[-1]['arms']}", flush=True)
+                         replay_sha256=digest(file), arms=flows))
+        print(f"seed {seed}: {[(arm, row['peak_live_larvae'], row['queen_gift_ug'], row['totals_ug']['BroodFed']) for arm, row in flows.items()]}", flush=True)
     write(output / "crop_followup.json", dict(schema=SCHEMA, enrollment=enrollment, cases=rows,
                                                core_sha256=digest(core), worker_sha256=digest(worker)))
 
@@ -161,22 +205,120 @@ def panel(core, worker, scratch, output):
     print(json.dumps(record["gate"], indent=2))
 
 
+def rewind_arms(rewind):
+    row = rewind["paired"]
+    if rewind["category"] == "joint":
+        return (("first", row["first_intent"]), ("second", row["second_intent"]))
+    return (("native", row["native_intent"]), ("alternate", row["alternate_intent"]))
+
+
+def owned_outcome(rewind, arm, action):
+    row = rewind["paired"]
+    selected = row[arm]
+    witnesses = selected["recovery_examples"] if action == 5 else selected["brood_examples"] if action == 4 else []
+    return [witness for witness in witnesses if (witness.get("choice_scheduled") or witness["scheduled"]) == row["scheduled"]]
+
+
+def choose_showcase(cases):
+    options = []
+    for case in cases:
+        if case["status"] != "COMPLETED":
+            continue
+        for rewind in case["result"]["relay_rewinds"]:
+            arms = rewind_arms(rewind)
+            proof = [owned_outcome(rewind, arm, action) for arm, action in arms]
+            branch_states = {rewind["paired"][arm]["state"] for arm, _ in arms}
+            distinct = len(branch_states) > 1
+            water_gain = max((row["body_after_ug"] - row["body_before_ug"]
+                              for (_, action), receipts in zip(arms, proof, strict=True) if action == 5
+                              for row in receipts), default=0)
+            # An observed outcome on an equivalent branch only demonstrates an alias in
+            # execution. For the water display prefer a visibly different paid response.
+            rank = 0 if rewind["category"] == "joint" and all(proof) and distinct else 1 if water_gain and distinct else 2
+            # Prefer the fresh panel over the repeated positive control within the same outcome class.
+            key = (rank, not case["case"].startswith("open-"), -water_gain, case["seed"], rewind["paired"]["time_ms"])
+            options.append((key, case, rewind))
+    require(options, "the observation panel presented no legal rewind")
+    _, case, rewind = min(options, key=lambda item: item[0])
+    return case, rewind
+
+
+def choose_brood_showcase(cases):
+    options = []
+    for case in cases:
+        if case["status"] != "COMPLETED" or not case["case"].startswith("open-"):
+            continue
+        for rewind in case["result"]["relay_rewinds"]:
+            if rewind["category"] != "brood":
+                continue
+            pair = rewind_arms(rewind)
+            counts = {intent: rewind["paired"][arm]["paid_brood"] for arm, intent in pair}
+            if counts.get(4, 0) > 0 and all(not value for intent, value in counts.items() if intent != 4):
+                options.append((case["seed"], rewind["paired"]["time_ms"], case, rewind))
+    require(options, "the panel presented no positive against zero brood-payment comparison")
+    _, _, case, rewind = min(options, key=lambda item: item[:2])
+    return case, rewind
+
+
+def branch(core, worker, scratch, output, panel_path, theme):
+    panel = json.loads(panel_path.read_bytes())
+    require(panel["schema"] == SCHEMA and panel["gate"] == development_gate(panel), "panel does not match the declared gate")
+    select = choose_brood_showcase if theme == "brood" else choose_showcase
+    case, rewind = select(panel["cases"])
+    scenario, _ = CASES[case["case"]]
+    rebuilt = {}
+    with closing(NativeCore(core, scratch)) as host:
+        initial = prepare_renewal_cut(host, scratch, scenario, rebuilt)
+    require(initial and rebuilt["snapshot_sha256"] == case["snapshot_sha256"], "showcase eclosion cut differs")
+    row = rewind["paired"]
+    cut = scratch / "decision.awstate"
+    horizon = max(1, row["time_ms"] - rebuilt["cut_time_ms"])
+    run(worker, initial, case["world"], case["worker_id"], horizon, "renewal-cut-at", row["scheduled"], cut)
+    require(digest(cut) == rewind["cut_sha256"], "showcase branched from a different request")
+    begin = checkpoint(cut.read_bytes())["time_ms"]
+    ordered = rewind_arms(rewind)
+    replay = json.loads(run(worker, cut, case["world"], case["worker_id"], row["end_ms"] - begin,
+                            "renewal-choice-view", row["scheduled"], *(intent for _, intent in ordered)))
+    for label, (name, intent) in zip(ARMS, ordered, strict=True):
+        arm = replay["arms"][label]
+        first = arm["decisions"][0]
+        require(arm["forced_exact"] and arm["first_intent"] == first["selected"] == intent and
+                first["scheduled"] == row["scheduled"] and first["time_ms"] == row["time_ms"] and first["legal"] == row["legal"] and
+                all(arm[key] == row[name][key] for key in ("state", "trace")), "showcase differs from its scored branch")
+        require(arm["ledgers_checked"] and not arm["omitted_events"], "showcase has incomplete authoritative payments")
+    replay.update(seed=case["seed"], layout=case["layout"], snapshot_sha256=digest(cut), relay_case=case["case"])
+    path = output / f"relay-{theme}.json.gz"
+    pack(path, replay)
+    receipt = "brood_showcase.json" if theme == "brood" else "showcase.json"
+    write(output / receipt, dict(schema=SCHEMA, case=case["case"], cut_sha256=digest(cut),
+                                          paired_scheduled=row["scheduled"], replay_sha256=digest(path),
+                                          publication="Selected for explanation from the full registered panel"))
+    print(f"showcase {case['case']} wake {row['scheduled']} with intents {[action for _, action in ordered]}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("trace", "panel"))
+    parser.add_argument("phase", choices=("trace", "panel", "branch"))
     parser.add_argument("--core", default=core_path(), type=Path)
     parser.add_argument("--worker", type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--development", type=Path, help="Development receipt for the paired branch recording")
+    parser.add_argument("--show", choices=("choice", "brood"), default="choice", help="Paired recording to export")
     args = parser.parse_args()
     core = args.core.resolve(strict=True)
     worker = (args.worker or core.with_name("antworld_native_worker" + core.suffix)).resolve(strict=True)
+    require(args.phase != "branch" or args.development, "branch recording requires a full development receipt")
     out = (ROOT / "out").resolve(strict=True)
     output = args.output.resolve()
     require(output.is_relative_to(out), "Relay intermediates must be written under out/")
     output.mkdir(exist_ok=False)
     with TemporaryDirectory(dir=out, prefix=f"native-relay-{args.phase}-") as folder:
-        operation = trace if args.phase == "trace" else panel
-        operation(core, worker, Path(folder), output)
+        if args.phase == "branch":
+            branch(core, worker, Path(folder), output, args.development.resolve(strict=True), args.show)
+        elif args.phase == "trace":
+            trace(core, worker, Path(folder), output)
+        else:
+            panel(core, worker, Path(folder), output)
 
 
 if __name__ == "__main__":

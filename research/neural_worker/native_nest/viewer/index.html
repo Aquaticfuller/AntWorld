@@ -47,6 +47,7 @@
         </div>
       </div>
 
+      <p class="relay-note" id="relay-note" hidden></p>
       <section class="walk-review" aria-labelledby="walk-help">
         <div class="walk-controls">
           <button class="primary" id="watch-walk" type="button" data-text="watchWalk">Watch the worker walk</button>
@@ -91,6 +92,10 @@
           <button id="jump-cycle-first" type="button" data-text="cycleFirst" hidden>First recovery</button>
           <button id="jump-cycle-feed" type="button" data-text="cycleFeed" hidden>Feeding after recovery</button>
           <button id="jump-cycle-second" type="button" data-text="cycleSecond" hidden>Second recovery</button>
+          <button id="jump-relay-choice" type="button" data-text="relayChoiceJump" hidden>First recorded choice</button>
+          <button id="jump-relay-food" type="button" data-text="relayFoodJump" hidden>First collection</button>
+          <button id="jump-relay-crop" type="button" data-text="relayCropJump" hidden>First crop intake</button>
+          <button id="jump-relay-queen" type="button" data-text="relayQueenJump" hidden>First queen payment</button>
         </div>
       </section>
 
@@ -106,7 +111,7 @@
     </section>
     <footer>
       <p data-text="spatialNote">Positions come from Core frames. Interpolation is limited to committed moves with recorded endpoints and times. Individual markers are schematic.</p>
-      <a href="https://github.com/Aquaticfuller/AntWorld/blob/codex/neural-worker-native-renewal/research/neural_worker/native_nest/RENEWAL_CONTINUATION_RESULTS.md" data-text="report">Study report and receipts</a>
+      <a id="replay-report" href="https://github.com/Aquaticfuller/AntWorld/blob/codex/neural-worker-native-renewal/research/neural_worker/native_nest/RENEWAL_CONTINUATION_RESULTS.md" data-text="report">Study report and receipts</a>
       <a href="steering.html" data-text="steeringView">Watch the short-step steering comparison</a>
     </footer>
   </main>
@@ -121,6 +126,18 @@
         <div><dt data-text="recoveries">Water intakes</dt><dd class="recovery-count"></dd></div>
         <div><dt data-text="broodPayments">Larval transfers</dt><dd class="brood-count"></dd></div>
       </dl>
+      <section class="relay-readout" hidden>
+        <h3 data-text="relayChoiceHeading">Latest focal-worker choice</h3>
+        <p class="relay-choice"></p>
+        <p class="relay-local"></p>
+        <p class="relay-omissions"></p>
+        <dl class="relay-payments">
+          <div><dt data-text="relayPickup">Collected</dt><dd class="relay-collected"></dd></div>
+          <div><dt data-text="relayDepot">Delivered to depot</dt><dd class="relay-delivered"></dd></div>
+          <div><dt data-text="relayQueen">Paid to queen</dt><dd class="relay-queen"></dd></div>
+          <div><dt data-text="relayLarvae">Paid to larvae</dt><dd class="relay-larvae"></dd></div>
+        </dl>
+      </section>
     </article>
   </template>
 </body>

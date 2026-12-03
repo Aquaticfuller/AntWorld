@@ -14,15 +14,16 @@ namespace {
 using wp6b::require;
 constexpr std::int64_t frame_ms=900000;
 constexpr std::size_t max_motions=18000, max_events=1800;
+constexpr std::size_t max_relay_observations=512;
 constexpr std::uint64_t fact_batch=100000;
+constexpr std::array stage_names{"Egg","Larva","Pupa","Adult","Dead"};
 
 void position(std::ostream& out, PositionM p) { out << '[' << p.x << ',' << p.y << ',' << p.z << ']'; }
 void mass(std::ostream& out, FoodMass m) {
     out << '[' << m.carbs_ug << ',' << m.protein_ug << ',' << m.water_ug << ',' << m.other_ug << ']';
 }
 
-void frame(std::ostream& out,const WorldRuntime& world,AntRef worker) {
-    constexpr std::array stages{"Egg","Larva","Pupa","Adult","Dead"};
+void frame(std::ostream& out,const WorldRuntime& world,AntRef worker,bool relay) {
     constexpr std::array castes{"Worker","Queen","Male"};
     const auto p=world.query_physiology(worker).value();
     out << "{\"time_ms\":" << world.summary().now.milliseconds << ",\"worker_water_ug\":" << p.hydration_ug
@@ -31,7 +32,7 @@ void frame(std::ostream& out,const WorldRuntime& world,AntRef worker) {
     for (const auto& ant:world.ant_states()) {
         if (!ant.alive() && ant.id!=worker.id) continue;
         const AntRef ref{worker.world,ant.id};
-        out << comma << "{\"id\":" << ant.id.value << ",\"stage\":\"" << stages.at(static_cast<std::size_t>(ant.stage))
+        out << comma << "{\"id\":" << ant.id.value << ",\"stage\":\"" << stage_names.at(static_cast<std::size_t>(ant.stage))
             << "\",\"caste\":\"" << castes.at(static_cast<std::size_t>(ant.caste)) << "\",\"position_m\":";
         position(out,ant.position);
         if (const auto body=world.query_physiology(ref)) {
@@ -39,6 +40,7 @@ void frame(std::ostream& out,const WorldRuntime& world,AntRef worker) {
                 << ",\"crop_ug\":";
             mass(out,body->crop);
         }
+        if (relay) { out << ",\"carried_ug\":"; mass(out,ant.carried_food); }
         if (ant.stage==LifeStage::Adult) if (const auto body=world.query_body(ref)) {
             out << ",\"forward\":";
             position(out,body->forward);
@@ -107,10 +109,53 @@ const char* event_kind(const WorldEvent& f,bool larva) {
     }
 }
 
-void arm(std::ostream& out,WorldRuntime&& world,AntRef worker,SimTime end,bool is_rule,std::int64_t sample_ms) {
+const char* relay_kind(const WorldEvent& fact) {
+    switch (fact.kind) {
+    case FactKind::AntBorn: return "AntBorn";
+    case FactKind::StageChanged: return "StageChanged";
+    case FactKind::BehaviorChanged: return "BehaviorChanged";
+    case FactKind::NestIngested: return "NestIngested";
+    case FactKind::ProteinRecycled: return "ProteinRecycled";
+    case FactKind::PhysiologyUpdated: case FactKind::FoundingBoundaryUptake:
+        return fact.transferred.total_ug() && !fact.transferred.water_ug ? "NutrientsAbsorbed" : nullptr;
+    case FactKind::BiologicalObservation:
+        switch (fact.observation.act) {
+        case CareAct::ApproachBrood: case CareAct::FeedBrood: case CareAct::CloseWorkerContact:
+        case CareAct::ApproachNestmate: case CareAct::TransferNutrition:
+            return "CareObservation";
+        default: return nullptr;
+        }
+    default: return nullptr;
+    }
+}
+
+void relay_choice(std::ostream& out,const NativeWorkerSession& session,AntRef worker,
+                  const NativeWorkerRequest& request,NativeWorkerIntent selected) {
+    const auto read=session.water_reading();
+    const auto p=session.world().query_physiology(worker).value();
+    const auto& local=request.local;
+    out << "{\"time_ms\":" << request.time.milliseconds << ",\"sample_ms\":" << read.time.milliseconds
+        << ",\"scheduled\":" << request.source.value << ",\"body_water_ug\":" << read.body_water_ug
+        << ",\"sampled_deficit_ug\":" << read.own_deficit_ug << ",\"crop_ug\":";
+    mass(out,p.crop);
+    out << ",\"own_water_deficit_fraction\":" << local.local_water_deficit
+        << ",\"legal\":" << static_cast<unsigned>(local.legal) << ",\"contact_ready\":" << static_cast<unsigned>(local.contact_ready)
+        << ",\"local_contacts\":" << local.local_contacts << ",\"payable_brood\":" << local.payable_brood
+        << ",\"reachable_brood\":" << local.reachable_brood << ",\"selected\":" << static_cast<unsigned>(selected)
+        << ",\"native\":" << static_cast<unsigned>(request.native_rule) << '}';
+}
+
+struct VisualArm {
+    bool rule{}, relay{};
+    ScheduledId forced_source;
+    std::optional<NativeWorkerIntent> forced_intent;
+};
+
+void arm(std::ostream& out,WorldRuntime&& world,AntRef worker,SimTime end,VisualArm options,std::int64_t sample_ms) {
     NativeWorkerSession session(std::move(world),worker,NativeWorkerMode::Renewal);
-    std::ostringstream events,motions;
+    std::ostringstream events,motions,decisions;
     events << std::setprecision(17); motions << std::setprecision(17);
+    decisions << std::setprecision(17);
     const auto begin=session.world().summary();
     auto cursor=EventId{begin.committed_events};
     auto trim=cursor;
@@ -118,13 +163,38 @@ void arm(std::ostream& out,WorldRuntime&& world,AntRef worker,SimTime end,bool i
     auto from=session.world().query_ant(worker).value().position;
     for (const auto& ant:session.world().ant_states()) stages.emplace(ant.id,ant.stage);
     std::size_t event_count=0,motion_count=0,omitted_events=0,omitted_motions=0;
-    out << "{\"label\":\"" << (is_rule ? "Rule" : "Native") << "\",\"frames\":[";
-    frame(out,session.world(),worker);
+    std::size_t care_count=0,omitted_care=0,decision_count=0,omitted_decisions=0;
+    bool forced=false;
+    out << "{\"label\":\"" << (options.rule ? "Rule" : "Native") << '\"';
+    if (options.forced_intent) out << ",\"first_intent\":" << static_cast<unsigned>(*options.forced_intent);
+    out << ",\"frames\":[";
+    frame(out,session.world(),worker,options.relay);
     auto now=begin.now;
     while (now<end) {
         const auto next=SimTime{now.milliseconds+std::min(frame_ms,end.milliseconds-now.milliseconds)};
-        while (auto request=session.next(next))
-            session.respond(is_rule ? rule_action(*request) : request->native_rule);
+        while (auto request=session.next(next)) {
+            const bool intervene=options.forced_intent && options.forced_source==request->source;
+            if (options.forced_intent)
+                require(intervene==!forced,"visual fork did not start at its registered choice");
+            auto selected=options.rule ? rule_action(*request) : request->native_rule;
+            if (intervene) {
+                selected=*options.forced_intent;
+                const auto before=session.world().resume_snapshot(2048);
+                bool rejected=false;
+                try { session.respond(static_cast<NativeWorkerIntent>(255)); }
+                catch (const std::invalid_argument&) { rejected=true; }
+                require(rejected && session.world().resume_snapshot(2048)==before && session.next(next)==request,
+                        "ineligible visual fork action changed the shared cut");
+                forced=true;
+            }
+            if (options.relay) {
+                if (decision_count<max_relay_observations) {
+                    if (decision_count++) decisions << ',';
+                    relay_choice(decisions,session,worker,*request,selected);
+                } else ++omitted_decisions;
+            }
+            session.respond(selected);
+        }
         const auto payments=session.take_water_payments();
         std::size_t next_payment=0;
         const auto tip=session.world().summary();
@@ -152,7 +222,8 @@ void arm(std::ostream& out,WorldRuntime&& world,AntRef worker,SimTime end,bool i
                     from=fact.position;
                 }
                 const auto related=related_individual(fact);
-                if (fact.actor!=worker.id && related!=worker.id) continue;
+                const auto life=fact.kind==FactKind::StageChanged || fact.kind==FactKind::AntBorn || fact.kind==FactKind::AntDied;
+                if (fact.actor!=worker.id && related!=worker.id && !(options.relay && life)) continue;
                 const NativeWorkerWaterReading* prepayment=nullptr;
                 if (fact.actor==worker.id && fact.resource.value && fact.transferred.water_ug &&
                     (fact.kind==FactKind::WorkerWaterIngested || fact.kind==FactKind::CargoIngested)) {
@@ -164,10 +235,19 @@ void arm(std::ostream& out,WorldRuntime&& world,AntRef worker,SimTime end,bool i
                     prepayment=&pay.before;
                 }
                 const auto target=stages.find(related);
-                const auto type=event_kind(fact,target!=stages.end() && target->second==LifeStage::Larva);
+                auto type=event_kind(fact,target!=stages.end() && target->second==LifeStage::Larva);
+                if (!type && options.relay) type=relay_kind(fact);
                 if (!type) continue;
-                if (event_count>=max_events) { ++omitted_events; continue; }
-                if (event_count++) events << ',';
+                const bool care=fact.kind==FactKind::BiologicalObservation;
+                const bool observation=care || fact.kind==FactKind::BehaviorChanged;
+                if (observation ? care_count>=max_relay_observations : event_count>=max_events) {
+                    if (observation) ++omitted_care;
+                    else ++omitted_events;
+                    continue;
+                }
+                if (care_count+event_count) events << ',';
+                if (observation) ++care_count;
+                else ++event_count;
                 events << "{\"time_ms\":" << fact.time.milliseconds << ",\"id\":" << fact.id.value
                     << ",\"kind\":\"" << type << "\",\"actor\":" << fact.actor.value << ",\"related\":" << related.value
                     << ",\"source\":" << fact.source.value << ",\"resource\":" << fact.resource.value
@@ -177,27 +257,41 @@ void arm(std::ostream& out,WorldRuntime&& world,AntRef worker,SimTime end,bool i
                 if (fact.kind==FactKind::AntDied) events << ",\"death_cause\":" << fact.payload;
                 if (prepayment) events << ",\"own_deficit_ug\":" << prepayment->own_deficit_ug
                     << ",\"prepayment_body_water_ug\":" << prepayment->body_water_ug;
+                if (options.relay) {
+                    if (target!=stages.end()) events << ",\"related_stage\":\"" << stage_names.at(static_cast<std::size_t>(target->second)) << '\"';
+                    if (life) events << ",\"stage\":\"" << stage_names.at(static_cast<std::size_t>(fact.stage)) << '\"';
+                    if (fact.kind==FactKind::FoundingRation) events << ",\"lipid_ug\":" << fact.random_value;
+                    if (fact.kind==FactKind::BehaviorChanged) events << ",\"behavior\":" << fact.payload;
+                    if (fact.kind==FactKind::ActionRejected) events << ",\"outcome\":" << static_cast<unsigned>(fact.outcome);
+                    if (care) events << ",\"phase\":" << static_cast<unsigned>(fact.observation.phase)
+                        << ",\"act\":" << static_cast<unsigned>(fact.observation.act) << ",\"bout\":" << fact.observation.bout.value;
+                }
                 events << '}';
             }
         }
         require(next_payment==payments.size(),"visual replay has unmatched prepayment readings");
         if (next==end || (next.milliseconds-begin.now.milliseconds)%sample_ms==0) {
             out << ',';
-            frame(out,session.world(),worker);
+            frame(out,session.world(),worker,options.relay);
         }
         if (cursor.value-trim.value>=fact_batch) { session.trim_history(2048); trim=cursor; }
         now=tip.now;
     }
+    require(!options.forced_intent || forced,"visual fork missed the registered request");
     wp6b::check_ledgers(session.world());
     const auto tip=session.world().snapshot();
     out << "],\"events\":[" << events.str() << "],\"motions\":[" << motions.str()
         << "],\"omitted_events\":" << omitted_events << ",\"omitted_motions\":" << omitted_motions
         << ",\"ledgers_checked\":true,\"state\":\"" << hex64(tip.state_hash)
-        << "\",\"trace\":\"" << hex64(tip.trace_hash) << "\"}";
+        << "\",\"trace\":\"" << hex64(tip.trace_hash) << '\"';
+    if (options.relay) out << ",\"decisions\":[" << decisions.str() << "],\"omitted_decisions\":" << omitted_decisions
+        << ",\"omitted_care\":" << omitted_care << ",\"forced_exact\":" << forced;
+    out << '}';
 }
 }
 
-void export_visual(std::span<const std::uint8_t> bytes,AntRef worker,SimTime span,std::ostream& out) {
+static void export_study(std::span<const std::uint8_t> bytes,AntRef worker,SimTime span,std::ostream& out,
+                         bool relay,std::optional<VisualChoice> pair) {
     const auto open=[&] {
         RuntimeLimits limits; limits.committed_events=1000000;
         WorldRuntime world(worker.world,0,{},limits); world.restore_snapshot(bytes);
@@ -214,10 +308,23 @@ void export_visual(std::span<const std::uint8_t> bytes,AntRef worker,SimTime spa
         << "\",\"physics\":157,\"worker\":" << worker.id.value << ",\"begin_ms\":" << begin.milliseconds
         << ",\"end_ms\":" << end.milliseconds << ",\"frame_interval_ms\":" << sample_ms << ',';
     environment(out,world,worker);
+    if (relay) out << ",\"relay\":true";
+    if (pair) out << ",\"paired_decision\":" << pair->source.value;
     out << ",\"arms\":{\"native\":";
-    arm(out,std::move(world),worker,end,false,sample_ms);
+    arm(out,std::move(world),worker,end,{false,relay,pair ? pair->source : ScheduledId{},
+        pair ? std::optional{pair->intents[0]} : std::nullopt},sample_ms);
     out << ",\"rule\":";
-    arm(out,open(),worker,end,true,sample_ms);
+    arm(out,open(),worker,end,{!pair,relay,pair ? pair->source : ScheduledId{},
+        pair ? std::optional{pair->intents[1]} : std::nullopt},sample_ms);
     out << "}}\n";
+}
+
+void export_visual(std::span<const std::uint8_t> bytes,AntRef worker,SimTime span,std::ostream& out) {
+    export_study(bytes,worker,span,out,false,{});
+}
+
+void export_relay_visual(std::span<const std::uint8_t> bytes,AntRef worker,SimTime span,std::ostream& out,
+                         std::optional<VisualChoice> pair) {
+    export_study(bytes,worker,span,out,true,pair);
 }
 }

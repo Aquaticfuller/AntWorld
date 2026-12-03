@@ -3,6 +3,7 @@
 *.sqlite binary
 *.zip binary
 research/neural_worker/native_nest/viewer/steering-shared.json.gz binary
+research/neural_worker/native_nest/viewer/relay-*.json.gz binary
 # Preserve original evidence bytes used by the S6.3.3 SHA-256 receipts.
 experiments/s6_3_3/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 experiments/s6_3_3_1/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

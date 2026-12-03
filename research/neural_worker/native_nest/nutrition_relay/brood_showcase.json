@@ -1,0 +1,8 @@
+{
+  "schema": "antworld.native-worker-nutrition-relay.v1",
+  "case": "open-85",
+  "cut_sha256": "a0e97bcd11c186cae799bac3e7a0f053dd5f02b3b01f5b4b1be1ea9d9ca3d1cf",
+  "paired_scheduled": 5659,
+  "replay_sha256": "b8473d6f54e8fccaaa959c32b234ef8ac66414a93c0079a8a0143a88dbdef1e7",
+  "publication": "Selected for explanation from the full registered panel"
+}

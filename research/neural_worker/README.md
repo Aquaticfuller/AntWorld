@@ -20,6 +20,8 @@ The [short-step steering replay](http://127.0.0.1:8767/steering.html?study=ranke
 
 The [shared short-step replay](http://127.0.0.1:8767/steering.html?study=shared&seed=69&condition=competition) compares the fixed Rule and one trained scorer used for all directions. **First decision** shows scores and local food and trail inputs. **First crop intake** and **Depot credit** distinguish self-feeding from a nest delivery. The [held-out results](native_nest/SHARED_STEERING_RESULTS.md) retain the full panel, failed integration gate and first-edge diagnostic rewinds.
 
+The [nutrition relay results](native_nest/NUTRITION_RELAY_RESULTS.md) follow collected crop food to its actual recipients and compare single choices from the same saved request. Watch [seed 63 feed the queen](http://127.0.0.1:8767/?case=relay63&arm=native&event=20910), [seed 87 take water](http://127.0.0.1:8767/?case=relay-choice&arm=native&event=56890), or [seed 85 feed a larva](http://127.0.0.1:8767/?case=relay-brood&arm=rule&event=13295). **First recorded choice** and **Watch the worker walk** return to the recorded decision and motion. The eight new founded worlds were insufficient to admit high-level policy training.
+
 ## Watch the same world under two policies
 
 From the repository root with Python 3.11 or later, start the local read-only file server:

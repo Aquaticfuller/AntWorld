@@ -58,6 +58,7 @@ main { max-width: 1400px; padding: clamp(1.35rem, 3.25vw, 3.5rem) clamp(1rem, 4v
 .case-control label, .event-filter span { color: var(--muted); font-size: .84rem; }
 .case-bar { display: flex; gap: .8rem; justify-content: space-between; align-items: center; margin: 0 0 .7rem; flex-wrap: wrap; }
 .case-details { margin: 0; color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.relay-note { margin: 0 0 .85rem; padding: .65rem .86rem; border-left: 3px solid #65907a; background: #e8f0e7; font-size: .86rem; }
 .map-controls { display: flex; flex-wrap: wrap; gap: .4rem; }
 .view-switch { display: flex; gap: 2px; border: 1px solid var(--line); border-radius: 7px; padding: 2px; margin: 0; }
 .view-switch label { cursor: pointer; position: relative; }
@@ -83,6 +84,13 @@ main { max-width: 1400px; padding: clamp(1.35rem, 3.25vw, 3.5rem) clamp(1rem, 4v
 .measurements div { padding: .35rem .34rem; }
 .measurements dt { color: var(--muted); font-size: .77rem; }
 .measurements dd { margin: .18rem 0 0; font-size: 1.14rem; font-weight: 660; font-variant-numeric: tabular-nums; }
+.relay-readout { padding: .7rem 1.03rem .85rem; border-top: 1px solid var(--line); }
+.relay-readout h3 { font-size: .9rem; margin: 0 0 .2rem; }
+.relay-readout p { margin: .22rem 0; font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.relay-readout .relay-choice { color: #284e3b; font-weight: 650; }
+.relay-payments { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .38rem; margin: .64rem 0 0; }
+.relay-payments dt { color: var(--muted); font-size: .74rem; }
+.relay-payments dd { margin: .1rem 0 0; font-weight: 660; font-variant-numeric: tabular-nums; }
 .legend { margin: .6rem 0 1.25rem; display: flex; flex-wrap: wrap; gap: .35rem 1.05rem; color: var(--muted); font-size: .81rem; }
 .legend > span { display: inline-flex; gap: .42rem; align-items: center; }
 .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: #4c8c6a; }

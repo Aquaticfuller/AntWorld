@@ -340,16 +340,20 @@ int main(int argc, char** argv) {
         const bool renewal=argc==6 && std::string_view(argv[5])=="renewal";
         const bool relay=argc==7 && std::string_view(argv[5])=="renewal-relay";
         const bool visual=argc==6 && std::string_view(argv[5])=="renewal-view";
+        const bool relay_visual=argc==6 && std::string_view(argv[5])=="renewal-relay-view";
+        const bool choice_visual=argc==9 && std::string_view(argv[5])=="renewal-choice-view";
+        const bool relay_cut=argc==8 && std::string_view(argv[5])=="renewal-cut-at";
         const bool steering_plan=argc==7 && std::string_view(argv[5])=="steering-plan";
         const bool steering_release=argc==7 && std::string_view(argv[5])=="steering-release";
         const bool steering=argc>=8 && argc<=10 && std::string_view(argv[5])=="steering";
-        require(steering_plan || steering_release || steering || model || relay || argc==5 ||
-            (argc==6 && (std::string_view(argv[5])=="qualify" || coupled || capacity || renewal || visual)),
+        require(steering_plan || steering_release || steering || model || relay || relay_cut || choice_visual || argc==5 ||
+            (argc==6 && (std::string_view(argv[5])=="qualify" || coupled || capacity || renewal || visual || relay_visual)),
             "usage: antworld_native_worker COMPACT_SNAPSHOT WORLD_ID WORKER_ID HORIZON_MS [qualify|coupled|renewal|renewal-view|renewal-policy WEIGHTS SEED]; "
             "or use steering-plan OUT or steering PLACEMENT CONTROLLER [WEIGHTS SEED]; "
             "use ABSOLUTE_CUT_MS capacity for the one-hour capacity assay");
         const auto horizon=number(argv[4]);
-        const auto limit=capacity ? INT64_MAX : (model || renewal || relay || visual) ? native_renewal::horizon_limit_ms :
+        const auto limit=capacity ? INT64_MAX : (model || renewal || relay || relay_cut || visual || relay_visual || choice_visual)
+            ? native_renewal::horizon_limit_ms :
             coupled ? native_study::max_span_ms : max_qualification_horizon;
         require(horizon && horizon<=static_cast<std::uint64_t>((steering || steering_release) ? 600000 : limit),
             "invalid qualification horizon");
@@ -412,8 +416,26 @@ int main(int argc, char** argv) {
                                           std::cout,&std::cerr);
             return 0;
         }
+        if (relay_cut) {
+            require(!std::filesystem::exists(argv[7]),"relay boundary output already exists");
+            std::ofstream cut(argv[7],std::ios::binary);
+            require(static_cast<bool>(cut),"relay boundary output is unavailable");
+            native_renewal::capture_relay_cut(input.bytes,input.worker,{static_cast<std::int64_t>(horizon)},{number(argv[6])},cut);
+            return 0;
+        }
         if (visual) {
             native_renewal::export_visual(input.bytes,input.worker,{static_cast<std::int64_t>(horizon)},std::cout);
+            return 0;
+        }
+        if (relay_visual || choice_visual) {
+            std::optional<native_renewal::VisualChoice> choice;
+            if (choice_visual) {
+                const auto source=number(argv[6]), first=number(argv[7]), second=number(argv[8]);
+                require(source && first!=second && first<native_worker_intent_count && second<native_worker_intent_count,
+                        "invalid paired nutrition visual request");
+                choice=native_renewal::VisualChoice{{source},{static_cast<NativeWorkerIntent>(first),static_cast<NativeWorkerIntent>(second)}};
+            }
+            native_renewal::export_relay_visual(input.bytes,input.worker,{static_cast<std::int64_t>(horizon)},std::cout,choice);
             return 0;
         }
         if (!coupled) return qualify(input,static_cast<std::int64_t>(horizon));

@@ -1,0 +1,505 @@
+{
+  "schema": "antworld.native-worker-nutrition-relay.v1",
+  "enrollment": [
+    {
+      "seed": 63,
+      "layout": "east",
+      "founding_command": "NEW_NATIVE_STEERING 70368744177790 63 east open nursery-wick",
+      "world": "00000000-0000-028d-0000-40000000007e",
+      "physics": 157,
+      "initial_frame_sha256": "3413fe90d462446323a87c4765c1635bb62f7ef3d2ad7c1a56c4aca1f7c903e2",
+      "queen_id": "2",
+      "worker_id": "6",
+      "birth": {
+        "id": "163",
+        "time_ms": 354585600,
+        "kind": "AntBorn",
+        "actor": "6",
+        "related": "2",
+        "source": "3",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "15894",
+        "time_ms": 3931545600,
+        "kind": "StageChanged",
+        "actor": "6",
+        "related": null,
+        "source": "7084",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          -0.004625,
+          -0.0045000000000000005,
+          0.0
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "3",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 15894,
+      "cut_time_ms": 3931545600,
+      "cut_frame_sha256": "3f3cc558e79aad5337d8a7cb5b49709b413f180becfb1fb59569089e86fa1fb8",
+      "snapshot_bytes": 348556,
+      "snapshot_sha256": "e713f0a0e14f8e25df3335648f36e1f75fc4f25f1a0ca244fd2fb8c5c2f0608e",
+      "status": "ENROLLED",
+      "begin_ms": 3953649604,
+      "end_of_shared_leg_ms": 3953651685,
+      "worker": 6,
+      "shared_leg_action": 7802,
+      "native_leg_m": [
+        -0.02,
+        0.001,
+        0.01
+      ],
+      "steering_sha256": "d4e476324787e7909099845d5d83e2fa82fe6718f42292e0d613dbb8a0364d7e",
+      "steering_bytes": 69214
+    },
+    {
+      "seed": 69,
+      "layout": "east",
+      "founding_command": "NEW_NATIVE_STEERING 70368744177802 69 east open nursery-wick",
+      "world": "00000000-0000-028d-0000-40000000008a",
+      "physics": 157,
+      "initial_frame_sha256": "9cdbff5752e9ecadd4149e3699f2149bf07e36620ad90ab435aeae777f6bb90d",
+      "queen_id": "2",
+      "worker_id": "8",
+      "birth": {
+        "id": "239",
+        "time_ms": 360854236,
+        "kind": "AntBorn",
+        "actor": "8",
+        "related": "2",
+        "source": "142",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          0.001875,
+          -0.0045000000000000005,
+          -0.00525
+        ],
+        "stage": "Egg",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          20,
+          65,
+          0
+        ],
+        "payload": "2",
+        "auxiliary": "0",
+        "evidence": "COMMITTED_FACT"
+      },
+      "eclosion": {
+        "id": "12369",
+        "time_ms": 3937814236,
+        "kind": "StageChanged",
+        "actor": "8",
+        "related": null,
+        "source": "5386",
+        "colony": "1",
+        "resource": null,
+        "position_m": [
+          0.001875,
+          -0.0045000000000000005,
+          -0.00525
+        ],
+        "stage": "Adult",
+        "outcome": "Success",
+        "mass_ug": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": "0",
+        "auxiliary": "3",
+        "evidence": "COMMITTED_FACT"
+      },
+      "cut_cursor": 12369,
+      "cut_time_ms": 3937814236,
+      "cut_frame_sha256": "6b4b1905449b02569f4e75ec0e48b74b02662f1dcbeaa504ab9b0e8c3fdb82cb",
+      "snapshot_bytes": 353675,
+      "snapshot_sha256": "b84fb9f0b60c363ba0207751da628f297e934830fe4a86ee5aeec6a4214c42b2",
+      "status": "ENROLLED",
+      "begin_ms": 3945915142,
+      "end_of_shared_leg_ms": 3945917143,
+      "worker": 8,
+      "shared_leg_action": 5519,
+      "native_leg_m": [
+        0,
+        0.001,
+        -0.02
+      ],
+      "steering_sha256": "ecf06587cef14049a0081a4d6e7fa0d38b9a50393442b3aac91414403f43f460",
+      "steering_bytes": 63284
+    }
+  ],
+  "cases": [
+    {
+      "seed": 63,
+      "world": "00000000-0000-028d-0000-40000000007e",
+      "worker": "6",
+      "steering_sha256": "d4e476324787e7909099845d5d83e2fa82fe6718f42292e0d613dbb8a0364d7e",
+      "released_sha256": "409e81f4424eae901586e715b31e1862ecd745faaf7a47edab0629e792c317b1",
+      "reference_view_sha256": "6a80df8f09ef892ace5649cd1d2f26936e036c371ba38c1338b396ac8c695170",
+      "prefix_native": {
+        "collected_ug": 612,
+        "delivered_ug": 0,
+        "state": "2aaa1ee60327f977",
+        "trace": "2154b25122394246"
+      },
+      "replay_sha256": "f54e3e275b55fa54ec3a1ef8febac776ee12adab6536e6db15961a889f05497b",
+      "arms": {
+        "native": {
+          "totals_ug": {
+            "FoodCollected": 1280,
+            "FoodDelivered": 0,
+            "WorkerWaterIngested": 0,
+            "CargoIngested": 1280,
+            "NutritionTransferred": 123,
+            "BroodFed": 0,
+            "WaterAbsorbed": 14
+          },
+          "peak_live_larvae": 0,
+          "queen_gift_ug": 121,
+          "adult_worker_gift_ug": 2,
+          "first_queen_gift": {
+            "time_ms": 3973350182,
+            "id": 20910,
+            "kind": "NutritionTransferred",
+            "actor": 6,
+            "related": 2,
+            "source": 8475,
+            "resource": 0,
+            "dose_ug": 12,
+            "mass_ug": [
+              12,
+              0,
+              0,
+              0
+            ],
+            "position_m": [
+              -0.0043125,
+              -0.004,
+              -0.0016875
+            ],
+            "related_stage": "Adult"
+          },
+          "first_larval_payment": null,
+          "fed_larvae": [],
+          "survived": true,
+          "first_collection": {
+            "time_ms": 3953683768,
+            "id": 18354,
+            "kind": "FoodCollected",
+            "actor": 6,
+            "related": 0,
+            "source": 7808,
+            "resource": 24,
+            "dose_ug": 612,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ],
+            "position_m": [
+              -0.03,
+              0.001,
+              0.010000000000000009
+            ]
+          },
+          "decisions": 27,
+          "omitted_care": 98,
+          "omitted_decisions": 0,
+          "omitted_motions": 0
+        },
+        "rule": {
+          "totals_ug": {
+            "FoodCollected": 1280,
+            "FoodDelivered": 0,
+            "WorkerWaterIngested": 0,
+            "CargoIngested": 1280,
+            "NutritionTransferred": 123,
+            "BroodFed": 0,
+            "WaterAbsorbed": 14
+          },
+          "peak_live_larvae": 0,
+          "queen_gift_ug": 121,
+          "adult_worker_gift_ug": 2,
+          "first_queen_gift": {
+            "time_ms": 3973350182,
+            "id": 20910,
+            "kind": "NutritionTransferred",
+            "actor": 6,
+            "related": 2,
+            "source": 8475,
+            "resource": 0,
+            "dose_ug": 12,
+            "mass_ug": [
+              12,
+              0,
+              0,
+              0
+            ],
+            "position_m": [
+              -0.0043125,
+              -0.004,
+              -0.0016875
+            ],
+            "related_stage": "Adult"
+          },
+          "first_larval_payment": null,
+          "fed_larvae": [],
+          "survived": true,
+          "first_collection": {
+            "time_ms": 3953683768,
+            "id": 18354,
+            "kind": "FoodCollected",
+            "actor": 6,
+            "related": 0,
+            "source": 7808,
+            "resource": 24,
+            "dose_ug": 612,
+            "mass_ug": [
+              600,
+              0,
+              12,
+              0
+            ],
+            "position_m": [
+              -0.03,
+              0.001,
+              0.010000000000000009
+            ]
+          },
+          "decisions": 27,
+          "omitted_care": 98,
+          "omitted_decisions": 0,
+          "omitted_motions": 0
+        }
+      }
+    },
+    {
+      "seed": 69,
+      "world": "00000000-0000-028d-0000-40000000008a",
+      "worker": "8",
+      "steering_sha256": "ecf06587cef14049a0081a4d6e7fa0d38b9a50393442b3aac91414403f43f460",
+      "released_sha256": "3c1ced2ff1ddd48cb5e1ff9805b3abd53b13f2836fa1f10b7e1bcc78a090ab8b",
+      "reference_view_sha256": "6a80df8f09ef892ace5649cd1d2f26936e036c371ba38c1338b396ac8c695170",
+      "prefix_native": {
+        "collected_ug": 912,
+        "delivered_ug": 300,
+        "state": "1bc5a575eb6aad5f",
+        "trace": "1623849f9bacfc0d"
+      },
+      "replay_sha256": "e91364f5767350eb1f1f82d1db4f2dbca7c89619797c5f7c5d871b9fa7c3db41",
+      "arms": {
+        "native": {
+          "totals_ug": {
+            "FoodCollected": 2225,
+            "FoodDelivered": 300,
+            "WorkerWaterIngested": 0,
+            "CargoIngested": 1925,
+            "NutritionTransferred": 511,
+            "BroodFed": 262,
+            "WaterAbsorbed": 125
+          },
+          "peak_live_larvae": 2,
+          "queen_gift_ug": 511,
+          "adult_worker_gift_ug": 0,
+          "first_queen_gift": {
+            "time_ms": 3948137740,
+            "id": 13399,
+            "kind": "NutritionTransferred",
+            "actor": 8,
+            "related": 2,
+            "source": 5707,
+            "resource": 0,
+            "dose_ug": 100,
+            "mass_ug": [
+              100,
+              0,
+              0,
+              0
+            ],
+            "position_m": [
+              0.0023125,
+              -0.004,
+              -0.0040625
+            ],
+            "related_stage": "Adult"
+          },
+          "first_larval_payment": {
+            "time_ms": 3948949902,
+            "id": 13454,
+            "kind": "BroodFed",
+            "actor": 8,
+            "related": 14,
+            "source": 5723,
+            "resource": 0,
+            "dose_ug": 22,
+            "mass_ug": [
+              22,
+              0,
+              0,
+              0
+            ],
+            "position_m": [
+              0.0016250000000000001,
+              -0.004,
+              -0.0039375
+            ],
+            "related_stage": "Larva"
+          },
+          "fed_larvae": [
+            14,
+            15
+          ],
+          "survived": true,
+          "first_collection": {
+            "time_ms": 3945949226,
+            "id": 12770,
+            "kind": "FoodCollected",
+            "actor": 8,
+            "related": 0,
+            "source": 5525,
+            "resource": 20,
+            "dose_ug": 912,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ],
+            "position_m": [
+              0.010000000000000009,
+              0.001,
+              -0.01999999999999999
+            ]
+          },
+          "decisions": 25,
+          "omitted_care": 109,
+          "omitted_decisions": 0,
+          "omitted_motions": 0
+        },
+        "rule": {
+          "totals_ug": {
+            "FoodCollected": 3318,
+            "FoodDelivered": 1569,
+            "WorkerWaterIngested": 0,
+            "CargoIngested": 1749,
+            "NutritionTransferred": 316,
+            "BroodFed": 262,
+            "WaterAbsorbed": 121
+          },
+          "peak_live_larvae": 2,
+          "queen_gift_ug": 289,
+          "adult_worker_gift_ug": 27,
+          "first_queen_gift": {
+            "time_ms": 3950822605,
+            "id": 13567,
+            "kind": "NutritionTransferred",
+            "actor": 8,
+            "related": 2,
+            "source": 5763,
+            "resource": 0,
+            "dose_ug": 100,
+            "mass_ug": [
+              100,
+              0,
+              0,
+              0
+            ],
+            "position_m": [
+              0.000875,
+              -0.004,
+              -0.0056875
+            ],
+            "related_stage": "Adult"
+          },
+          "first_larval_payment": {
+            "time_ms": 3948137732,
+            "id": 13405,
+            "kind": "BroodFed",
+            "actor": 8,
+            "related": 14,
+            "source": 5716,
+            "resource": 0,
+            "dose_ug": 76,
+            "mass_ug": [
+              76,
+              0,
+              0,
+              0
+            ],
+            "position_m": [
+              0.0016250000000000001,
+              -0.004,
+              -0.0039375
+            ],
+            "related_stage": "Larva"
+          },
+          "fed_larvae": [
+            14,
+            15
+          ],
+          "survived": true,
+          "first_collection": {
+            "time_ms": 3945949226,
+            "id": 12770,
+            "kind": "FoodCollected",
+            "actor": 8,
+            "related": 0,
+            "source": 5525,
+            "resource": 20,
+            "dose_ug": 912,
+            "mass_ug": [
+              600,
+              300,
+              12,
+              0
+            ],
+            "position_m": [
+              0.010000000000000009,
+              0.001,
+              -0.01999999999999999
+            ]
+          },
+          "decisions": 29,
+          "omitted_care": 438,
+          "omitted_decisions": 0,
+          "omitted_motions": 0
+        }
+      }
+    }
+  ],
+  "core_sha256": "0597a7ef83772a28c73574f08d2ecb78e02c8cd4cfb8fc87db96dfbc28a457c0",
+  "worker_sha256": "6527d044d19c7118d41a8ed3923140f4904fd43c42e4f2cbe4dd2d6f527ff627"
+}

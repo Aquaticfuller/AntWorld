@@ -698,6 +698,28 @@ void evaluate_relay(std::span<const std::uint8_t> cut, AntRef worker, SimTime sp
     evaluate_study(cut,worker,span,sink,progress,&folder);
 }
 
+void capture_relay_cut(std::span<const std::uint8_t> cut,AntRef worker,SimTime span,ScheduledId source,std::ostream& snapshot) {
+    NativeWorkerSession session(restore(cut,worker),worker,NativeWorkerMode::Renewal);
+    const auto begin=session.world().summary().now;
+    require(source.value && span.milliseconds>0 && span.milliseconds<=horizon_limit_ms &&
+            begin.milliseconds<=INT64_MAX-span.milliseconds,"invalid relay capture boundary");
+    Evidence evidence(worker,session);
+    struct Reached {};
+    try {
+        continue_rollout(session,evidence,{begin.milliseconds+span.milliseconds},[&](const auto& request,const auto&) {
+            if (request.source==source) throw Reached{};
+            return request.native_rule;
+        });
+    } catch (const Reached&) {
+        wp6b::check_ledgers(session.world());
+        const auto bytes=session.world().resume_snapshot(history_tail);
+        snapshot.write(reinterpret_cast<const char*>(bytes.data()),static_cast<std::streamsize>(bytes.size()));
+        require(static_cast<bool>(snapshot),"relay boundary could not be written");
+        return;
+    }
+    throw std::invalid_argument("registered nutrition choice was not reached");
+}
+
 void evaluate_policy(std::span<const std::uint8_t> cut, AntRef worker, SimTime span, std::istream& weights,
                      std::optional<std::uint64_t> sampling_seed, std::ostream& sink) {
     const auto policy=Policy::read(weights);
