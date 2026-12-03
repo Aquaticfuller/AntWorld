@@ -335,7 +335,7 @@ void prepare(WorldRuntime& world,AntRef worker,SimTime span,std::ostream& snapsh
 }
 
 void rollout(WorldRuntime& world,AntRef worker,SimTime horizon,std::string_view placement,std::string_view arm,
-             std::istream* weights,std::uint64_t sample_seed,std::ostream& out) {
+             std::istream* weights,std::uint64_t sample_seed,std::ostream& out,std::ostream* released_cut) {
     const auto plan=layout(world,worker);
     require(plan.has_value(),"rollout requires a prepared native steering cut");
     const auto prefix=world.resume_snapshot(tail);
@@ -432,6 +432,10 @@ void rollout(WorldRuntime& world,AntRef worker,SimTime horizon,std::string_view 
         NativeSteering::advance(reference,worker,end,restore_policy);
         restored=reference.snapshot()==final && reference.resume_snapshot(tail)==world.resume_snapshot(tail);
         require(restored,"fixed steering did not resume exactly");
+    }
+    if (released_cut) {
+        released_cut->write(reinterpret_cast<const char*>(after_place.data()),static_cast<std::streamsize>(after_place.size()));
+        require(static_cast<bool>(*released_cut),"released cut could not be written");
     }
     out << std::boolalpha << std::setprecision(17) << "{\"world\":\"" << worker.world.str() << "\",\"worker\":" << worker.id.value
         << ",\"begin_ms\":" << before.now.milliseconds << ",\"end_ms\":" << end.milliseconds

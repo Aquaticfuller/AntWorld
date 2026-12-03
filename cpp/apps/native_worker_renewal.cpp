@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <bit>
 #include <chrono>
+#include <fstream>
 #include <iomanip>
 #include <istream>
 #include <map>
@@ -50,9 +51,26 @@ struct WaterWitness {
 struct BroodWitness { WorldEvent fact; EntityId larva; ScheduledId choice_scheduled; };
 struct CareLineage { ScheduledId choice_scheduled, bout; EntityId target; };
 struct Rewind { NativeWorkerRequest request; std::vector<std::uint8_t> compact; };
+enum class RelayReview : std::size_t { Joint, Drink, Brood, Count };
 struct RewindCandidates {
     SimTime deadline;
     std::optional<Rewind> first, joint;
+    const std::filesystem::path* relay_folder{};
+    std::array<std::uint64_t,static_cast<std::size_t>(RelayReview::Count)> opportunities{};
+    std::array<std::vector<Rewind>,static_cast<std::size_t>(RelayReview::Count)> relay;
+
+    void observe(const NativeWorkerSession& session,const NativeWorkerRequest& request) {
+        const auto& local=request.local;
+        const bool own=local.local_water_deficit>0 && local.allows(Intent::Drink);
+        const bool brood=local.reachable_brood && local.allows(Intent::BroodCare);
+        if (!first) first=Rewind{request,session.world().resume_snapshot(history_tail)};
+        if (own && brood && !joint) joint=Rewind{request,session.world().resume_snapshot(history_tail)};
+        if (!relay_folder) return;
+        const auto category=static_cast<std::size_t>(own && brood ? RelayReview::Joint : own ? RelayReview::Drink : RelayReview::Brood);
+        ++opportunities[category];
+        auto& captured=relay[category];
+        if (captured.size()<2) captured.push_back({request,session.world().resume_snapshot(history_tail)});
+    }
 };
 
 struct Evidence {
@@ -409,13 +427,7 @@ void continue_rollout(NativeWorkerSession& session, Evidence& evidence, SimTime 
         now.milliseconds+=std::min(observation_ms,end.milliseconds-now.milliseconds);
         while (const auto request=session.next(now)) {
             evidence.collect(session);
-            if (capture && request->time<capture->deadline && meaningful(request->local)) {
-                if (!capture->first) capture->first=Rewind{*request,session.world().resume_snapshot(history_tail)};
-                const auto& local=request->local;
-                if (!capture->joint && local.local_water_deficit>0 && local.reachable_brood &&
-                    local.allows(Intent::Drink) && local.allows(Intent::BroodCare))
-                    capture->joint=Rewind{*request,session.world().resume_snapshot(history_tail)};
-            }
+            if (capture && request->time<capture->deadline && meaningful(request->local)) capture->observe(session,*request);
             const auto action=pick(*request,evidence);
             session.respond(action);
             evidence.choice(*request,action);
@@ -526,7 +538,8 @@ void report(std::ostream& out, const WorldRuntime& world, const Evidence& eviden
     out << "]}";
 }
 
-void paired_rewind(std::ostream& out, const Rewind& stored, AntRef worker, SimTime deadline, bool joint=false) {
+void paired_rewind(std::ostream& out, const Rewind& stored, AntRef worker, SimTime deadline, bool joint=false,
+                   std::optional<Intent> preferred={}) {
     const auto& request=stored.request;
     const auto terminal=SimTime{request.time.milliseconds+std::min(rewind_span_ms,deadline.milliseconds-request.time.milliseconds)};
     constexpr std::array alternatives{Intent::Drink,Intent::BroodCare,Intent::Exchange,Intent::Forage,
@@ -539,7 +552,7 @@ void paired_rewind(std::ostream& out, const Rewind& stored, AntRef worker, SimTi
             return request.local.allows(action) && action!=first_action;
         });
         require(alternate!=alternatives.end(),"renewal rewind has no alternate action");
-        second_action=*alternate;
+        second_action=preferred && *preferred!=first_action && request.local.allows(*preferred) ? *preferred : *alternate;
     }
     const auto replay=[&](Intent first) {
         NativeWorkerSession session(restore(stored.compact,worker),worker,NativeWorkerMode::Renewal);
@@ -574,6 +587,32 @@ void paired_rewind(std::ostream& out, const Rewind& stored, AntRef worker, SimTi
     out << '}';
 }
 
+void relay_rewinds(std::ostream& out,const RewindCandidates& candidates,AntRef worker) {
+    const char* comma="";
+    constexpr std::array<const char*,3> names{"joint","drink","brood"};
+    out << ",\"relay_opportunities\":{\"joint\":" << candidates.opportunities[0]
+        << ",\"drink\":" << candidates.opportunities[1] << ",\"brood\":" << candidates.opportunities[2]
+        << "},\"relay_rewinds\":[";
+    for (std::size_t i=0;i<candidates.relay.size();++i) for (const auto& cut:candidates.relay[i]) {
+        const auto name=std::to_string(cut.request.source.value)+".awstate";
+        const auto file=*candidates.relay_folder/name;
+        require(!std::filesystem::exists(file),"relay cut output already exists");
+        std::ofstream snapshot(file,std::ios::binary);
+        snapshot.write(reinterpret_cast<const char*>(cut.compact.data()),static_cast<std::streamsize>(cut.compact.size()));
+        snapshot.close();
+        require(static_cast<bool>(snapshot),"relay cut could not be written");
+        const auto& local=cut.request.local;
+        out << comma << "{\"category\":\"" << names[i] << "\",\"cut_file\":\"" << name
+            << "\",\"own_deficit_fraction\":" << local.local_water_deficit << ",\"reachable_brood\":" << local.reachable_brood
+            << ",\"contact_ready\":" << static_cast<unsigned>(local.contact_ready) << ",\"paired\":";
+        const auto joint=i==static_cast<std::size_t>(RelayReview::Joint);
+        paired_rewind(out,cut,worker,candidates.deadline,joint,i==static_cast<std::size_t>(RelayReview::Drink) ? Intent::Drink : Intent::BroodCare);
+        out << '}';
+        comma=",";
+    }
+    out << ']';
+}
+
 void verify_pair(const WorldRuntime& native, const NativeWorkerSession& echo, const NativeWorkerSession& rule) {
     const auto& world=echo.world();
     require(world.snapshot()==native.snapshot() && world.resume_snapshot(history_tail)==native.resume_snapshot(history_tail),
@@ -602,13 +641,14 @@ NativeWorkerIntent rule_action(const NativeWorkerRequest& request) {
     return meaningful(request.local) ? explicit_rule(request.local) : request.native_rule;
 }
 
-void evaluate(std::span<const std::uint8_t> cut, AntRef worker, SimTime span, std::ostream& sink, std::ostream* progress) {
+static void evaluate_study(std::span<const std::uint8_t> cut, AntRef worker, SimTime span, std::ostream& sink,
+                           std::ostream* progress,const std::filesystem::path* relay_folder) {
     auto native=restore(cut,worker);
     const auto begin=native.summary().now;
     require(span.milliseconds>0 && span.milliseconds<=horizon_limit_ms && begin.milliseconds<=INT64_MAX-span.milliseconds,
         "invalid renewal horizon");
     const SimTime end{begin.milliseconds+span.milliseconds};
-    RewindCandidates rewinds{end,{},{}};
+    RewindCandidates rewinds{end,{},{},relay_folder,{},{}};
     std::ostringstream out;
     out << std::boolalpha << "{\"contract\":\"native-worker-renewal-v1\",\"world\":\"" << worker.world.str()
         << "\",\"worker\":" << worker.id.value << ",\"begin_ms\":" << begin.milliseconds << ",\"end_ms\":" << end.milliseconds;
@@ -643,8 +683,19 @@ void evaluate(std::span<const std::uint8_t> cut, AntRef worker, SimTime span, st
     out << ",\"joint_rewind\":";
     if (rewinds.joint) paired_rewind(out,*rewinds.joint,worker,end,true);
     else out << "null";
+    if (relay_folder) relay_rewinds(out,rewinds,worker);
     out << ",\"ledgers_checked\":true}\n";
     sink << out.str();
+}
+
+void evaluate(std::span<const std::uint8_t> cut, AntRef worker, SimTime span, std::ostream& sink,std::ostream* progress) {
+    evaluate_study(cut,worker,span,sink,progress,nullptr);
+}
+
+void evaluate_relay(std::span<const std::uint8_t> cut, AntRef worker, SimTime span,const std::filesystem::path& folder,
+                    std::ostream& sink,std::ostream* progress) {
+    require(std::filesystem::is_directory(folder),"relay cut folder is unavailable");
+    evaluate_study(cut,worker,span,sink,progress,&folder);
 }
 
 void evaluate_policy(std::span<const std::uint8_t> cut, AntRef worker, SimTime span, std::istream& weights,

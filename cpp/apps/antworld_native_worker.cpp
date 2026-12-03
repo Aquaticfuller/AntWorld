@@ -338,18 +338,20 @@ int main(int argc, char** argv) {
         const bool coupled=argc==6 && std::string_view(argv[5])=="coupled";
         const bool capacity=argc==6 && std::string_view(argv[5])=="capacity";
         const bool renewal=argc==6 && std::string_view(argv[5])=="renewal";
+        const bool relay=argc==7 && std::string_view(argv[5])=="renewal-relay";
         const bool visual=argc==6 && std::string_view(argv[5])=="renewal-view";
         const bool steering_plan=argc==7 && std::string_view(argv[5])=="steering-plan";
+        const bool steering_release=argc==7 && std::string_view(argv[5])=="steering-release";
         const bool steering=argc>=8 && argc<=10 && std::string_view(argv[5])=="steering";
-        require(steering_plan || steering || model || argc==5 ||
+        require(steering_plan || steering_release || steering || model || relay || argc==5 ||
             (argc==6 && (std::string_view(argv[5])=="qualify" || coupled || capacity || renewal || visual)),
             "usage: antworld_native_worker COMPACT_SNAPSHOT WORLD_ID WORKER_ID HORIZON_MS [qualify|coupled|renewal|renewal-view|renewal-policy WEIGHTS SEED]; "
             "or use steering-plan OUT or steering PLACEMENT CONTROLLER [WEIGHTS SEED]; "
             "use ABSOLUTE_CUT_MS capacity for the one-hour capacity assay");
         const auto horizon=number(argv[4]);
-        const auto limit=capacity ? INT64_MAX : (model || renewal || visual) ? native_renewal::horizon_limit_ms :
+        const auto limit=capacity ? INT64_MAX : (model || renewal || relay || visual) ? native_renewal::horizon_limit_ms :
             coupled ? native_study::max_span_ms : max_qualification_horizon;
-        require(horizon && horizon<=static_cast<std::uint64_t>(steering ? 600000 : limit),
+        require(horizon && horizon<=static_cast<std::uint64_t>((steering || steering_release) ? 600000 : limit),
             "invalid qualification horizon");
         const auto input=read(argv[1],{WorldId::parse(argv[2]),{number(argv[3])}});
         if (steering_plan) {
@@ -358,6 +360,15 @@ int main(int argc, char** argv) {
             require(static_cast<bool>(cut),"steering plan output is unavailable");
             auto world=input.open();
             native_steering::prepare(world,input.worker,{static_cast<std::int64_t>(horizon)},cut,std::cout);
+            return 0;
+        }
+        if (steering_release) {
+            require(!std::filesystem::exists(argv[6]),"released cut output already exists");
+            std::ofstream released(argv[6],std::ios::binary);
+            require(static_cast<bool>(released),"released cut output is unavailable");
+            auto world=input.open();
+            native_steering::rollout(world,input.worker,{static_cast<std::int64_t>(horizon)},"competition","native",
+                                     nullptr,0,std::cout,&released);
             return 0;
         }
         if (steering) {
@@ -394,6 +405,11 @@ int main(int argc, char** argv) {
         }
         if (renewal) {
             native_renewal::evaluate(input.bytes,input.worker,{static_cast<std::int64_t>(horizon)},std::cout,&std::cerr);
+            return 0;
+        }
+        if (relay) {
+            native_renewal::evaluate_relay(input.bytes,input.worker,{static_cast<std::int64_t>(horizon)},argv[6],
+                                          std::cout,&std::cerr);
             return 0;
         }
         if (visual) {
