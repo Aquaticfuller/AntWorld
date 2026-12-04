@@ -168,6 +168,7 @@ struct VisualArm {
     ScheduledId forced_source;
     std::optional<NativeWorkerIntent> forced_intent;
     WaterArm water{};
+    bool directional{};
 };
 
 void verify_rejection(NativeWorkerSession& session,SimTime next,const NativeWorkerRequest& request,
@@ -184,7 +185,8 @@ void arm(std::ostream& out,WorldRuntime&& world,AntRef worker,SimTime end,Visual
     const bool water_study=options.water!=WaterArm::None;
     const bool priority=options.water==WaterArm::Priority;
     const bool echo=options.water==WaterArm::Echo;
-    NativeWorkerSession session(std::move(world),worker,priority || echo ? NativeWorkerMode::WaterSearch : NativeWorkerMode::Renewal);
+    const auto search_mode=options.directional ? NativeWorkerMode::DirectionalWaterSearch : NativeWorkerMode::WaterSearch;
+    NativeWorkerSession session(std::move(world),worker,priority || echo ? search_mode : NativeWorkerMode::Renewal);
     std::ostringstream events,motions,decisions;
     events << std::setprecision(17); motions << std::setprecision(17);
     decisions << std::setprecision(17);
@@ -362,7 +364,7 @@ static WorldRuntime open_cut(std::span<const std::uint8_t> bytes,AntRef worker) 
 }
 
 static void export_study(std::span<const std::uint8_t> bytes,AntRef worker,SimTime span,std::ostream& out,
-                         bool relay,std::optional<VisualChoice> pair,WaterArm water=WaterArm::None) {
+                         bool relay,std::optional<VisualChoice> pair,WaterArm water=WaterArm::None,bool directional=false) {
     const auto open=[&] { return open_cut(bytes,worker); };
     auto world=open();
     const auto begin=world.summary().now;
@@ -377,13 +379,13 @@ static void export_study(std::span<const std::uint8_t> bytes,AntRef worker,SimTi
     environment(out,world,worker,water_study);
     if (relay) out << ",\"relay\":true";
     if (pair) out << ",\"paired_decision\":" << pair->source.value;
-    if (water_study) out << ",\"water_search_study\":true";
+    if (water_study) out << ",\"water_search_study\":true,\"directional_probe\":" << directional;
     out << ",\"arms\":{\"native\":";
     arm(out,std::move(world),worker,end,{false,relay,pair ? pair->source : ScheduledId{},
-        pair ? std::optional{pair->intents[0]} : std::nullopt,water_study?WaterArm::Reference:WaterArm::None},sample_ms);
+        pair ? std::optional{pair->intents[0]} : std::nullopt,water_study?WaterArm::Reference:WaterArm::None,false},sample_ms);
     out << ",\"rule\":";
     arm(out,open(),worker,end,{!water_study && !pair,relay,pair ? pair->source : ScheduledId{},
-        pair ? std::optional{pair->intents[1]} : std::nullopt,water},sample_ms);
+        pair ? std::optional{pair->intents[1]} : std::nullopt,water,directional},sample_ms);
     out << "}}\n";
 }
 
@@ -396,13 +398,14 @@ void export_relay_visual(std::span<const std::uint8_t> bytes,AntRef worker,SimTi
     export_study(bytes,worker,span,out,true,pair);
 }
 
-void export_water_search_visual(std::span<const std::uint8_t> bytes,AntRef worker,SimTime span,std::ostream& out,bool echo) {
-    export_study(bytes,worker,span,out,true,{},echo?WaterArm::Echo:WaterArm::Priority);
+void export_water_search_visual(std::span<const std::uint8_t> bytes,AntRef worker,SimTime span,std::ostream& out,
+                                bool echo,bool directional) {
+    export_study(bytes,worker,span,out,true,{},echo?WaterArm::Echo:WaterArm::Priority,directional);
 }
 
-void check_water_search_restore(std::span<const std::uint8_t> bytes,AntRef worker,SimTime span,std::ostream& out) {
+void check_water_search_restore(std::span<const std::uint8_t> bytes,AntRef worker,SimTime span,std::ostream& out,bool directional) {
     using Intent=NativeWorkerIntent;
-    constexpr auto mode=NativeWorkerMode::WaterSearch;
+    const auto mode=directional ? NativeWorkerMode::DirectionalWaterSearch : NativeWorkerMode::WaterSearch;
     NativeWorkerSession original(open_cut(bytes,worker),worker,mode);
     const auto begin=original.world().summary().now;
     require(span.milliseconds>0 && span.milliseconds<=900000 && begin.milliseconds<=INT64_MAX-span.milliseconds,

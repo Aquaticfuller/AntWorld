@@ -50,6 +50,13 @@ const english = {
   relayProgram: "Behavior program", intentPaused: "Paused", intentRest: "Rest", intentForage: "Forage",
   intentExchange: "Exchange", intentExcavate: "Excavate",
   intentBrood: "Care for brood", intentDrink: "Drink", intentEat: "Eat",
+  intentSearchWater: "Scout for water", priorityWater: "Own hydration first",
+  waterStudyNote: "Both lanes start at the same saved decision. The right lane may take one legal scouting step and reassess. Compare a source debit and body uptake separately.",
+  "water-nursery-onset": "Nursery · first water scout", "water-eclosion-onset": "Eclosion area · repeated backtracking",
+  "water-eclosion-contact": "Eclosion area · existing wick approach",
+  "water-directional-nursery-onset": "Nursery · directional water probe",
+  "water-directional-eclosion-onset": "Eclosion area · directional water probe",
+  careScout: "Local repositioning", careDepot: "Supply approach", autonomyReviewed: "Autonomy review",
   careApproach: "Approach brood", careFeeding: "Feed brood", careContact: "Contact nestmate",
   careApproachNestmate: "Approach nestmate", careTransfer: "Transfer nutrients",
   observedOpportunity: "opportunity", observedSelected: "selected", observedStarted: "started",
@@ -64,9 +71,9 @@ const english = {
   reviewWick: "Wick in mouth reach", reviewWickStep: "Local route toward wick", reviewNoWick: "No immediate wick action recorded",
   reviewCrop: "Crop at this request", reviewOmitted: "other decision contexts omitted by the recording limit",
 };
-const intents = ["intentRest", "intentForage", "intentExchange", "intentExcavate", "intentBrood", "intentDrink", "intentEat"];
+const intents = ["intentRest", "intentForage", "intentExchange", "intentExcavate", "intentBrood", "intentDrink", "intentEat", "intentSearchWater"];
 const programs = ["intentPaused", "intentRest", "intentBrood", "intentForage", "intentExcavate"];
-const observations = {2: "careApproach", 7: "careFeeding", 8: "careContact", 12: "careTransfer", 21: "careApproachNestmate"};
+const observations = {2: "careApproach", 7: "careFeeding", 8: "careContact", 12: "careTransfer", 19: "careScout", 20: "careDepot", 21: "careApproachNestmate"};
 const phases = ["observedOpportunity", "observedSelected", "observedStarted", "observedCompleted", "observedInterrupted"];
 const reviewBlocks = ["reviewTransit", "reviewOwnership", "reviewUpkeep", "reviewTraffic", "reviewCommitment"];
 let labels = english;
@@ -135,7 +142,7 @@ function normalized(value, name) {
     const audit = value.provisionAudit?.[key];
     const reviews = audit?.requests ?? decisions.flatMap(row => row.provision_review || []);
     const reviewCount = Array.isArray(audit?.request_counts) ? audit.request_counts.reduce((a, b) => a + Number(b), 0) : 0;
-    return {key, label: arm.label || key, frames, events: indexedEvents, motionByActor, omitted: arm.omitted_events,
+    return {key, label: arm.label || key, waterPolicy: arm.water_policy, frames, events: indexedEvents, motionByActor, omitted: arm.omitted_events,
       firstIntent: arm.first_intent, decisions, reviews: Array.isArray(reviews) ? ordered(reviews.filter(safeTime)) : [],
       omittedReviews: Math.max(0, reviewCount - (reviews?.length ?? 0)), omittedCare: arm.omitted_care ?? 0, omittedChoices: arm.omitted_decisions ?? 0};
   });
@@ -158,7 +165,7 @@ function eventLabel(event) {
   if (event.kind === "AntDied") return t("dead");
   if (replay?.relay) {
     const label = {FoodCollected: "relayCollection", CargoIngested: "relayCargo", FoodDelivered: "relayDeposit",
-      StageChanged: "relayStage", AntBorn: "relayBirth", NutrientsAbsorbed: "relayNutrients"}[event.kind];
+      StageChanged: "relayStage", AntBorn: "relayBirth", NutrientsAbsorbed: "relayNutrients", AutonomyReviewed: "autonomyReviewed"}[event.kind];
     if (label) return event.stage ? `${t(label)} · ${t(event.stage.toLowerCase())}` : t(label);
     if (event.kind === "CareObservation")
       return `${t(observations[event.act] || "relayObservation")} · ${t(phases[event.phase] || "relayObservation")}`;
@@ -185,6 +192,7 @@ function eventDose(event) {
   return parts.length ? parts.join(" + ") : Number.isFinite(amount) && amount > 0 ? `${amount} µg` : "";
 }
 function armLabel(arm) {
+  if (arm.waterPolicy === "priority") return t("priorityWater");
   return intents[arm.firstIntent] ? t(intents[arm.firstIntent]) : english[arm.key] ? t(arm.key) : arm.label;
 }
 function applyLanguage(selected) {
@@ -245,10 +253,11 @@ function describe() {
   wick.textContent = t(replay.events.some((event) => event.kind === "WorkerWaterIngested" && event.own_deficit_ug > 0) ? "firstOwnWick" : "firstWick");
   const note = node("relay-note");
   note.hidden = !replay.relay;
-  note.textContent = t(replay.paired_decision ? "relayPairNote" : "relayNote");
+  note.textContent = t(replay.water_search_study ? "waterStudyNote" : replay.paired_decision ? "relayPairNote" : "relayNote");
   if (replay.peak_live_larvae && Object.values(replay.peak_live_larvae).every(value => value === 0))
     note.textContent += ` ${t("relayNoLarvae")}`;
-  const group = replay.provisionAudit || replay.switch_category ? ["nutrition-switch", "NUTRITION_SWITCH_RESULTS"] :
+  const group = replay.water_search_study ? ["local-water-search", "LOCAL_WATER_SEARCH_RESULTS"] :
+    replay.provisionAudit || replay.switch_category ? ["nutrition-switch", "NUTRITION_SWITCH_RESULTS"] :
     replay.relay ? ["nutrition-relay", "NUTRITION_RELAY_RESULTS"] : ["native-renewal", "RENEWAL_CONTINUATION_RESULTS"];
   node("replay-report").href =
     `https://github.com/Aquaticfuller/AntWorld/blob/codex/neural-worker-${group[0]}/research/neural_worker/native_nest/${group[1]}.md`;
@@ -860,7 +869,11 @@ async function boot() {
   const bundled = [["east", "east.json"], ["north", "north.json"], ["cycle", "cycle.json"],
     ["relay63", "relay-63.json.gz"], ["relay69", "relay-69.json.gz"], ["relay-choice", "relay-choice.json.gz"],
     ["relay-brood", "relay-brood.json.gz"], ["switch-pair", "switch-pair.json.gz"],
-    ["switch-early", "switch-early.json.gz"], ["switch-late", "switch-late.json.gz"]];
+    ["switch-early", "switch-early.json.gz"], ["switch-late", "switch-late.json.gz"],
+    ["water-nursery-onset", "water-nursery-onset.json.gz"], ["water-eclosion-onset", "water-eclosion-onset.json.gz"],
+    ["water-eclosion-contact", "water-eclosion-contact.json.gz"],
+    ["water-directional-nursery-onset", "water-directional-nursery-onset.json.gz"],
+    ["water-directional-eclosion-onset", "water-directional-eclosion-onset.json.gz"]];
   const [locale, overlay, ...results] = await Promise.allSettled([jsonFile("zh-CN.json"), jsonFile("cycle-review.json"),
     ...bundled.map(([, path]) => jsonFile(path))]);
   if (locale.status === "fulfilled") chinese = locale.value;

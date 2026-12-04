@@ -764,7 +764,7 @@ std::optional<PositionM> WorldRuntime::worker_depot_step(const AntState& ant,std
     return {};
 }
 
-std::optional<PositionM> WorldRuntime::local_scout_step(const AntState& ant) const {
+std::optional<PositionM> WorldRuntime::local_scout_step(const AntState& ant,bool directional) const {
     const auto& s=*state_;
     const auto actor=s.autonomy.find(ant.id);
     if (ant.stage!=LifeStage::Adult || ant.caste!=Caste::Worker || actor==s.autonomy.end() ||
@@ -780,8 +780,15 @@ std::optional<PositionM> WorldRuntime::local_scout_step(const AntState& ant) con
         for (const auto turn : {0,1,-1,2,-2,3,-3,4}) {
             const auto direction=static_cast<std::uint8_t>(1+(origin+side*turn+8)%8);
             const auto site=snap_micro(translated(ant.position,scale(body_heading(direction),length)));
-            if (within_distance(ant.position,site,s.care_profile->perception_radius_m,true) &&
-                clear_worker_site(ant,site)) return site;
+            if (!within_distance(ant.position,site,s.care_profile->perception_radius_m,true) ||
+                !clear_worker_site(ant,site)) continue;
+            if (directional) {
+                // A safe backward translation can leave the mouth facing the
+                // same scene. Skip it for this experimental sensory probe.
+                const auto next=segment_heading(s,ant.id,ant.position,site);
+                if (std::llround(1e6*dot(displacement(site,ant.position),body_heading(next))) < 0) continue;
+            }
+            return site;
         }
     }
     return {};

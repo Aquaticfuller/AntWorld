@@ -73,6 +73,8 @@ jobs:
           python -B -m tools.verify_native_worker_relay --core $core
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -B -m tools.verify_native_worker_switching --core $core
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B -m tools.run_native_worker_water_search verify
       - name: Exercise the native live clock, save and restore
         if: matrix.configuration == 'Release'
         shell: pwsh

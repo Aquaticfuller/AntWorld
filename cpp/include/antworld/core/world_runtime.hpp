@@ -226,7 +226,7 @@ private:
     [[nodiscard]] bool local_space_demand(AntRef, std::size_t contacts) const;
     [[nodiscard]] bool clear_resting_site(const AntState&, PositionM) const;
     [[nodiscard]] std::optional<PositionM> local_resting_site(const AntState&) const;
-    [[nodiscard]] std::optional<PositionM> local_scout_step(const AntState&) const;
+    [[nodiscard]] std::optional<PositionM> local_scout_step(const AntState&, bool directional=false) const;
     bool start_resting_move(Transaction&, const AntState&, PositionM, ScheduledId, CareAct = CareAct::NestReposition,
                             EntityId target = {}, std::uint8_t remaining = 0, bool continuation = false);
     [[nodiscard]] bool clear_worker_site(const AntState&, PositionM, bool approach_depot = false) const;

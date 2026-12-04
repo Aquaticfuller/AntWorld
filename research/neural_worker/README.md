@@ -10,6 +10,8 @@ The [hydration and provisioning follow-up](native_nest/COUPLED_RESULTS.md) expan
 
 The [native renewal results](native_nest/RENEWAL_RESULTS.md) test recurrent own thirst and paid brood care in naturally founded single nests. The [renewal protocol](native_nest/RENEWAL_PROTOCOL.md) defines what counts as a recovery, a nutrient payment and a trainable decision.
 
+The [local water search assessment](native_nest/LOCAL_WATER_SEARCH_RESULTS.md) follows paired workers through a successful early wick approach and a failed series of short probes. It includes both browser replays, the directional follow-up and the admission decision.
+
 ## Watch the native nest comparison
 
 On Windows, open [`tools/start_native_renewal_view.cmd`](../../tools/start_native_renewal_view.cmd) from the repository. It opens the [local replay viewer](http://127.0.0.1:8767/) with three small, bundled C++ Core recordings. The viewer also works at [the native nest viewer path](http://127.0.0.1:8766/native_nest/viewer/) when the broader Neural Worker file server is already running there. No Core process is required for this playback.

@@ -1512,7 +1512,7 @@ void WorldRuntime::resolve_autonomy_wakes(
       if (native_policy->water_search_ && provision_review && local.local_water_deficit>0 &&
           !local.allows(NativeWorkerIntent::Drink) && p.crop.total_ug()<p.config.crop_capacity_ug &&
           sustained_supply(s) && s.ecological->water_sip_ug && local_founding_provisioning(s,ant.id)) {
-        if (const auto site=local_scout_step(ant)) {
+        if (const auto site=local_scout_step(ant,native_policy->directional_probe_)) {
           auto& plan=offer(NativeWorkerIntent::SearchWater);
           plan.resting_site=*site;
           plan.water_search=true;

@@ -26,7 +26,10 @@ STUDY = {
 }
 REFERENCE = EVIDENCE / "nutrition_switch/development.json"
 PROTOCOL = EVIDENCE / "LOCAL_WATER_SEARCH_PROTOCOL.md"
+DIRECTION_PROTOCOL = EVIDENCE / "LOCAL_WATER_PROBE_DIRECTION_PROTOCOL.md"
 WORK = ROOT / "out/native-worker-water-search"
+RECEIPTS = EVIDENCE / "local_water_search"
+VIEWER = EVIDENCE / "viewer"
 
 
 def read(path):
@@ -100,18 +103,20 @@ def audit(core, worker, folder):
                                      core_sha256=digest(core), worker_sha256=digest(worker), cases=cases))
 
 
-def capture_case(core, worker, folder, name):
+def capture_case(core, worker, folder, name, directional):
     receipt = read(folder / f"{name}.json")
     cut = folder / f"{name}.awstate"
     args = (cut, receipt["world"], receipt["worker"])
     require(digest(cut) == receipt["cut_sha256"], "The study snapshot has changed")
     started = perf_counter()
-    result = dict(case=name, cut_sha256=receipt["cut_sha256"], wall_limit_s=600, launch_times_s={})
+    result = dict(case=name, cut_sha256=receipt["cut_sha256"], wall_limit_s=600, launch_times_s={},
+                  core_sha256=digest(core), worker_sha256=digest(worker))
+    options = ("directional",) if directional else ()
 
     def launch(command, span):
         start = perf_counter()
         try:
-            return json.loads(run(worker, *args, span, command, timeout=600))
+            return json.loads(run(worker, *args, span, command, *options, timeout=600))
         finally:
             result["launch_times_s"][command] = round(perf_counter() - start, 3)
 
@@ -131,8 +136,9 @@ def capture_case(core, worker, folder, name):
             result["restore"] = restore
         require(digest(cut) == receipt["cut_sha256"], "The experiment altered its input snapshot")
         replay.update(seed=receipt["seed"], layout="east", water_access="open", snapshot_sha256=receipt["cut_sha256"],
-                      eclosion_ms=receipt["eclosion"]["time_ms"], core_sha256=digest(core), worker_sha256=digest(worker))
-        path = folder / f"water-{name}.json.gz"
+                      eclosion_ms=receipt["eclosion"]["time_ms"],
+                      core_sha256=result["core_sha256"], worker_sha256=result["worker_sha256"])
+        path = folder / replay_name(name, directional)
         pack(path, replay)
         result.update(status="COMPLETED", echo_exact=True, replay_sha256=digest(path), replay_bytes=path.stat().st_size,
                       echo=[echo["arms"][role]["state"] for role in ("native", "rule")])
@@ -141,14 +147,22 @@ def capture_case(core, worker, folder, name):
     except (ValueError, KeyError, IndexError) as error:
         result.update(status="CHECK_FAILED", reason=str(error))
     result["wall_s"] = round(perf_counter() - started, 3)
-    write(folder / f"result-{name}.json", result)
+    write(folder / result_name(name, directional), result)
     print(f"{name}: {result['status']} in {result['wall_s']} s", flush=True)
     return result
 
 
-def capture(core, worker, folder):
+def replay_name(name, directional):
+    return f"water-{'directional-' if directional else ''}{name}.json.gz"
+
+
+def result_name(name, directional):
+    return f"result-{'directional-' if directional else ''}{name}.json"
+
+
+def capture(core, worker, folder, directional):
     with ThreadPoolExecutor(max_workers=2) as pool:
-        tasks = [pool.submit(capture_case, core, worker, folder, name) for name in STUDY]
+        tasks = [pool.submit(capture_case, core, worker, folder, name, directional) for name in STUDY]
         result = [task.result() for task in tasks]
     require(all(case["status"] == "COMPLETED" for case in result), "The registered study contains incomplete comparisons")
 
@@ -215,44 +229,86 @@ def measure_arm(view, arm):
                 **{key: arm["frames"][-1][key] - arm["frames"][0][key] for key in measurements})
 
 
-def analysis(folder):
+def checked_measures(case, capture, path):
+    replay = read_pack(path)
+    check_view(replay)
+    require(capture["status"] == "COMPLETED" and capture["echo_exact"] and
+            digest(path) == capture["replay_sha256"] and path.stat().st_size == capture["replay_bytes"] and
+            replay["snapshot_sha256"] == case["cut_sha256"] == capture["cut_sha256"] and
+            replay["world"] == case["world"] and replay["worker"] == int(case["worker"]) and
+            replay["begin_ms"] == case["cut_ms"] and replay["end_ms"] == case["cut_ms"] + case["span_ms"],
+            "The replay differs from its registered study window")
+    for arm in replay["arms"].values():
+        require(arm["decisions"][0]["scheduled"] == case["registered"]["scheduled"] and
+                arm["decisions"][0]["time_ms"] == case["registered"]["time_ms"], "Wrong saved decision for the arm")
+    require(capture["echo"] == [replay["arms"]["native"]["state"]] * 2, "Echo changed the original state")
+    measures = {role: measure_arm(replay, arm) for role, arm in replay["arms"].items()}
+    require(measures["native"]["rejected_blind_drink"] == measures["rule"]["rejected_blind_drink"],
+            "The policy changed blind Drink eligibility")
+    if case["case"] == "eclosion-contact":
+        require(measures["native"] == measures["rule"] and measures["rule"]["settled_water"],
+                "The control no longer executes the same payable wick approach")
+    return measures
+
+
+def analysis(folder, directional):
     audit = read(folder / "audit.json")
     require(audit["protocol_sha256"] == digest(PROTOCOL) and audit["reference_sha256"] == digest(REFERENCE),
             "The saved audit describes a different protocol or reference")
     records = []
     for case in audit["cases"]:
         name = case["case"]
-        run_result = read(folder / f"result-{name}.json")
+        run_result = read(folder / result_name(name, directional))
         row = dict(input=case, capture=run_result)
         if run_result["status"] == "COMPLETED":
-            path = folder / f"water-{name}.json.gz"
-            replay = read_pack(path)
-            check_view(replay)
-            require(digest(path) == run_result["replay_sha256"] and replay["snapshot_sha256"] == case["cut_sha256"] and
-                    replay["world"] == case["world"] and replay["end_ms"] == case["cut_ms"] + case["span_ms"],
-                    "The replay differs from its registered study window")
-            row["arms"] = {role: measure_arm(replay, arm) for role, arm in replay["arms"].items()}
+            row["arms"] = checked_measures(case, run_result, folder / replay_name(name, directional))
         records.append(row)
-    return dict(schema="antworld.native-worker-local-water-search.v1", protocol_sha256=digest(PROTOCOL),
-                cases=records, training_scope="DEVELOPMENT_REPLAYS_ONLY", training_gate="TRAINING_NO_GO")
+    record = dict(schema="antworld.native-worker-local-water-search.v1", protocol_sha256=digest(PROTOCOL),
+                  cases=records, training_scope="DEVELOPMENT_REPLAYS_ONLY", training_gate="TRAINING_NO_GO")
+    if directional:
+        record.update(direction_protocol_sha256=digest(DIRECTION_PROTOCOL), scout_receipt_sha256=digest(RECEIPTS / "scout.json"))
+    return record
+
+
+def verify():
+    scout = read(RECEIPTS / "scout.json")
+    for directional, file_name in ((False, "scout.json"), (True, "directional.json")):
+        record = read(RECEIPTS / file_name)
+        require(record["protocol_sha256"] == digest(PROTOCOL) and record["training_gate"] == "TRAINING_NO_GO" and
+                [row["input"]["case"] for row in record["cases"]] == list(STUDY), "The registered roster or gate changed")
+        if directional:
+            require(record["direction_protocol_sha256"] == digest(DIRECTION_PROTOCOL) and
+                    record["scout_receipt_sha256"] == digest(RECEIPTS / "scout.json"), "The follow-up lost its original comparison")
+        for row, original in zip(record["cases"], scout["cases"], strict=True):
+            case = row["input"]
+            require(case == original["input"] and row["arms"]["native"] == original["arms"]["native"],
+                    "The follow-up changed the saved input or ordinary Native outcome")
+            require(row["arms"] == checked_measures(case, row["capture"], VIEWER / replay_name(case["case"], directional)),
+                    "The replay no longer reproduces the published endpoints")
+    print("Water search receipts, movements, debits, recovery and frozen comparisons verified")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("prepare", "audit", "capture", "analyze"))
+    parser.add_argument("operation", choices=("prepare", "audit", "capture", "analyze", "verify"))
     parser.add_argument("--core", type=Path, default=core_path())
     parser.add_argument("--worker", type=Path)
+    parser.add_argument("--directional", action="store_true")
     args = parser.parse_args()
+    if args.operation == "verify":
+        verify()
+        return
+    if args.operation == "analyze":
+        write(WORK / ("directional.json" if args.directional else "study.json"), analysis(WORK, args.directional))
+        return
     core = args.core.resolve(strict=True)
     worker = (args.worker or core.with_name("antworld_native_worker" + core.suffix)).resolve(strict=True)
     if args.operation == "prepare":
         prepare(core, worker, WORK)
     elif args.operation == "audit":
         audit(core, worker, WORK)
-    elif args.operation == "capture":
-        capture(core, worker, WORK)
     else:
-        write(WORK / "study.json", analysis(WORK))
+        capture(core, worker, WORK, args.directional)
 
 
 if __name__ == "__main__":

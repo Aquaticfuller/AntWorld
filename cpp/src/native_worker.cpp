@@ -13,6 +13,9 @@ struct DecisionBoundary { NativeWorkerRequest request; };
 // when the next policy request interrupts an advance transaction.
 constexpr std::int64_t maximum_probe_ms=300000;
 constexpr std::size_t maximum_queued_water_payments=8192;
+constexpr bool searches_water(NativeWorkerMode mode) {
+    return mode==NativeWorkerMode::WaterSearch || mode==NativeWorkerMode::DirectionalWaterSearch;
+}
 }
 
 thread_local NativeWorkerSession* NativeWorkerSession::active_{};
@@ -29,10 +32,10 @@ struct NativeWorkerSession::AdvanceScope {
 
 NativeWorkerSession::NativeWorkerSession(WorldRuntime&& world, AntRef worker, NativeWorkerMode mode)
     : world_(std::move(world)), worker_(worker),
-      expanded_(mode==NativeWorkerMode::LocalNeeds || mode==NativeWorkerMode::Renewal || mode==NativeWorkerMode::WaterSearch),
+      expanded_(mode==NativeWorkerMode::LocalNeeds || mode==NativeWorkerMode::Renewal || searches_water(mode)),
       capacity_guard_(mode==NativeWorkerMode::CapacityGuard),
-      renewal_(mode==NativeWorkerMode::Renewal || mode==NativeWorkerMode::WaterSearch),
-      water_search_(mode==NativeWorkerMode::WaterSearch) {
+      renewal_(mode==NativeWorkerMode::Renewal || searches_water(mode)), water_search_(searches_water(mode)),
+      directional_probe_(mode==NativeWorkerMode::DirectionalWaterSearch) {
     const auto ant=world_.query_ant(worker_);
     const auto body=world_.query_physiology(worker_);
     const auto autonomy=world_.query_autonomy(worker_);

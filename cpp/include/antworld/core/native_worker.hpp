@@ -6,7 +6,7 @@ namespace antworld {
 
 enum class NativeWorkerIntent : std::uint8_t { Rest, Forage, Exchange, Excavate, BroodCare, Drink, Eat, SearchWater };
 enum class NativeWorkerSite : std::uint8_t { GeneralWork, RefillOrShare, LocalNeeds };
-enum class NativeWorkerMode : std::uint8_t { LegacyBridge, LocalNeeds, CapacityGuard, Renewal, WaterSearch };
+enum class NativeWorkerMode : std::uint8_t { LegacyBridge, LocalNeeds, CapacityGuard, Renewal, WaterSearch, DirectionalWaterSearch };
 // Published policy weights retain the original seven outputs. The additional
 // response is available only in the experimental WaterSearch session.
 inline constexpr std::size_t native_worker_intent_count = 7;
@@ -103,6 +103,7 @@ private:
     bool capacity_guard_{};
     bool renewal_{};
     bool water_search_{};
+    bool directional_probe_{};
     std::vector<NativeWorkerWaterPayment> water_payments_;
     std::optional<NativeWorkerRequest> pending_;
     std::optional<NativeWorkerIntent> response_;
