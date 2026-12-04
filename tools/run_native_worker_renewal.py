@@ -53,7 +53,7 @@ def verified_progress(data, receipt):
     return best
 
 
-def run_case(name, scenario, span, core_binary, worker_binary, scratch, warmup=0, *, relay=False):
+def run_case(name, scenario, span, core_binary, worker_binary, scratch, warmup=0, *, relay=False, switching=False):
     began = perf_counter()
     deadline = began + TRIAL_LIMIT_S
     receipt = dict(case=name, horizon_ms=span, wall_limit_s=TRIAL_LIMIT_S)
@@ -66,9 +66,9 @@ def run_case(name, scenario, span, core_binary, worker_binary, scratch, warmup=0
                 if cut is None:
                     return receipt
                 receipt["initial_worker_balance"] = recorded_balance(core, receipt["worker_id"])
-            command = [str(worker_binary), str(cut), receipt["world"], receipt["worker_id"], str(span),
-                       "renewal-relay" if relay else "renewal"]
-            if relay:
+            mode = "renewal-switch" if switching else "renewal-relay" if relay else "renewal"
+            command = [str(worker_binary), str(cut), receipt["world"], receipt["worker_id"], str(span), mode]
+            if relay or switching:
                 command.append(str(folder))
             start = perf_counter()
             if start >= deadline:
@@ -90,7 +90,7 @@ def run_case(name, scenario, span, core_binary, worker_binary, scratch, warmup=0
                     and result["begin_ms"] == receipt["cut_time_ms"] and result["end_ms"] == result["begin_ms"] + span,
                     "Invalid paired and authority receipt")
             receipt.update(status="COMPLETED", result=result)
-            if relay:
+            if relay or switching:
                 for rewind in result["relay_rewinds"]:
                     name = f"{rewind['paired']['scheduled']}.awstate"
                     require(rewind["cut_file"] == name, "rewind leaf does not match its actual request")

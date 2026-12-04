@@ -1331,10 +1331,12 @@ void WorldRuntime::resolve_autonomy_wakes(
                (!choice.resting_site || choice.transit==CareAct::NestReposition))
         native_local_plan=NativeWorkerIntent::Rest;
     }
-    const bool provision_review=expanded_policy && (stationary || returned) && can_switch &&
-        !(renewal_policy ? needs_immediate_upkeep : urgent) && free_for_traffic && !giving_way && !retreat && !intake_yield &&
-        !choice.recruited && !choice.solicitation.value &&
-        !((choice.drink || choice.worker_meal) && choice.contact_target.value);
+    const bool review_in_place=stationary || returned;
+    const bool review_upkeep=renewal_policy ? needs_immediate_upkeep : urgent;
+    const bool review_clear=free_for_traffic && !giving_way && !retreat && !intake_yield;
+    const bool review_committed=choice.recruited || choice.solicitation.value ||
+        ((choice.drink || choice.worker_meal) && choice.contact_target.value);
+    const bool provision_review=expanded_policy && review_in_place && can_switch && !review_upkeep && review_clear && !review_committed;
     // A native draw can be the only safe plan even when a blocked departure or
     // short-horizon upkeep excludes alternative work. Keep its local receipt.
     const bool native_wick=renewal_policy && native_local_plan==NativeWorkerIntent::Drink &&
@@ -1349,6 +1351,17 @@ void WorldRuntime::resolve_autonomy_wakes(
       const auto native=*native_local_plan;
       auto local=native_worker_body(p,s.founding->profile,s.founding_reserves.at(ant.id));
       local.legal=intent_bit(native);
+      if (renewal_policy) {
+        using Block=NativeWorkerReviewBlock;
+        const auto bit=[](bool held,Block reason) { return held ? static_cast<std::uint8_t>(reason) : std::uint8_t{0}; };
+        auto& review=local.provision_review.emplace();
+        review.crop=p.crop;
+        review.body_water_ug=p.hydration_ug;
+        review.own_deficit_ug=wick_shortfall(s.founding->profile,p,false);
+        review.blocked=static_cast<std::uint8_t>(bit(!review_in_place,Block::Transit) |
+            bit(!can_switch,Block::SwitchOwnership) | bit(review_upkeep,Block::ImmediateUpkeep) |
+            bit(!review_clear,Block::Traffic) | bit(review_committed,Block::CommittedPlan));
+      }
       if (choice.drink || choice.worker_meal ||
           (native==NativeWorkerIntent::Exchange && food_offer && food_offer->first==ant.position))
         local.contact_ready=intent_bit(native);
@@ -1380,6 +1393,10 @@ void WorldRuntime::resolve_autonomy_wakes(
           }
         }
       }
+      if (local.provision_review) {
+        local.provision_review->wick_contact=drink_here;
+        local.provision_review->wick_approach=drink_step.has_value();
+      }
       if (provision_review && native!=NativeWorkerIntent::Drink && (drink_here || drink_step)) {
         auto& plan=offer(NativeWorkerIntent::Drink);
         plan.behavior=IndividualBehavior::Rest;
@@ -1401,6 +1418,8 @@ void WorldRuntime::resolve_autonomy_wakes(
           }
         }
         if (renewal_policy && integrated_care(s) && anatomical_nest(s) && config.exchange_enabled) {
+          auto& review=*local.provision_review;
+          review.brood_examined=true;
           const auto ref=AntRef{s.world,ant.id};
           const auto supply=founding_gift_supply(s.founding->profile,p);
           const auto mouth=query_body(ref)->mouth_m;
@@ -1414,6 +1433,7 @@ void WorldRuntime::resolve_autonomy_wakes(
             if (larva.stage!=LifeStage::Larva || larva.colony!=ant.colony || s.care_locks.contains(larva.id) ||
                 !surface_care_clear(s,ant.position,larva.position) || !within_distance(mouth,larva.position,range,true) ||
                 !spatially_clear(mouth,larva.position)) continue;
+            ++review.visible_unlocked_brood;
             const auto receiver=query_physiology(target);
             const auto reserve=query_founding(target);
             if (!receiver || !reserve || receiver->crop.total_ug()>=receiver->config.crop_capacity_ug) continue;

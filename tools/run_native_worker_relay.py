@@ -132,13 +132,13 @@ def trace(core, worker, scratch, output):
                                                core_sha256=digest(core), worker_sha256=digest(worker)))
 
 
-def development_gate(panel):
+def development_gate(panel, roster=CASES, *, ordered=False):
     cases = {row["case"]: row for row in panel["cases"]}
     evidence = {}
     qualified = set()
     choices = set()
     complete = 0
-    for name, (scenario, span) in CASES.items():
+    for name, (scenario, span) in roster.items():
         if scenario.water != "open" or name.startswith("known"):
             continue
         case = cases[name]
@@ -162,11 +162,12 @@ def development_gate(panel):
         if admitted:
             qualified.add((scenario.seed, case["world"]))
             choices.update((case["world"], item) for item in best)
-            complete += any(result[arm]["complete"] and links[arm] for arm in ARMS)
+            complete += any(result[arm]["complete"] and links[arm] and
+                            (not ordered or result[arm]["brood_between_recoveries"]) for arm in ARMS)
         evidence[name] = dict(qualified=admitted, linked={arm: sorted(keys) for arm, keys in links.items()},
                               selected_wakes=sorted(best), joint=sorted(joint))
-    clean_barriers = all(integrity(cases[name], 2 * DAY) and cases[name].get("barrier_no_debit") is True
-                         for name in ("barrier-81", "barrier-82"))
+    clean_barriers = all(integrity(cases[name], span) and cases[name].get("barrier_no_debit") is True
+                         for name, (scenario, span) in roster.items() if scenario.water == "barrier")
     # The archival control comes from its sealed native audit, with input identity taken from that receipt.
     social = panel["social_control"]
     clean_social = (integrity(social, DAY // 8) and all(
@@ -174,7 +175,7 @@ def development_gate(panel):
         not social["result"][arm]["recoveries"] for arm in ARMS))
     known = cases["known-cycle-11"]
     known_cycle = bool(integrity(known, 6 * DAY) and known["result"]["native"]["complete"])
-    checks = dict(roster=tuple(cases) == tuple(CASES), qualified_worlds=len(qualified), qualifying_complete_cycles=complete,
+    checks = dict(roster=tuple(cases) == tuple(roster), qualified_worlds=len(qualified), qualifying_complete_cycles=complete,
                   distinct_owned_choices=len(choices), clean_barriers=clean_barriers, clean_social=clean_social,
                   reproduced_positive_control=known_cycle)
     go = (checks["roster"] and len(qualified) >= 2 and complete >= 1 and len(choices) >= 4 and
@@ -260,12 +261,7 @@ def choose_brood_showcase(cases):
     return case, rewind
 
 
-def branch(core, worker, scratch, output, panel_path, theme):
-    panel = json.loads(panel_path.read_bytes())
-    require(panel["schema"] == SCHEMA and panel["gate"] == development_gate(panel), "panel does not match the declared gate")
-    select = choose_brood_showcase if theme == "brood" else choose_showcase
-    case, rewind = select(panel["cases"])
-    scenario, _ = CASES[case["case"]]
+def observed_pair(core, worker, scratch, scenario, case, rewind):
     rebuilt = {}
     with closing(NativeCore(core, scratch)) as host:
         initial = prepare_renewal_cut(host, scratch, scenario, rebuilt)
@@ -287,13 +283,23 @@ def branch(core, worker, scratch, output, panel_path, theme):
                 all(arm[key] == row[name][key] for key in ("state", "trace")), "showcase differs from its scored branch")
         require(arm["ledgers_checked"] and not arm["omitted_events"], "showcase has incomplete authoritative payments")
     replay.update(seed=case["seed"], layout=case["layout"], snapshot_sha256=digest(cut), relay_case=case["case"])
+    return replay
+
+
+def branch(core, worker, scratch, output, panel_path, theme):
+    panel = json.loads(panel_path.read_bytes())
+    require(panel["schema"] == SCHEMA and panel["gate"] == development_gate(panel), "panel does not match the declared gate")
+    select = choose_brood_showcase if theme == "brood" else choose_showcase
+    case, rewind = select(panel["cases"])
+    scenario, _ = CASES[case["case"]]
+    replay = observed_pair(core, worker, scratch, scenario, case, rewind)
     path = output / f"relay-{theme}.json.gz"
     pack(path, replay)
     receipt = "brood_showcase.json" if theme == "brood" else "showcase.json"
-    write(output / receipt, dict(schema=SCHEMA, case=case["case"], cut_sha256=digest(cut),
-                                          paired_scheduled=row["scheduled"], replay_sha256=digest(path),
+    write(output / receipt, dict(schema=SCHEMA, case=case["case"], cut_sha256=replay["snapshot_sha256"],
+                                          paired_scheduled=replay["paired_decision"], replay_sha256=digest(path),
                                           publication="Selected for explanation from the full registered panel"))
-    print(f"showcase {case['case']} wake {row['scheduled']} with intents {[action for _, action in ordered]}")
+    print(f"showcase {case['case']} wake {replay['paired_decision']} with intents {[action for _, action in rewind_arms(rewind)]}")
 
 
 def main():

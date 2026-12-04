@@ -10,6 +10,21 @@ enum class NativeWorkerMode : std::uint8_t { LegacyBridge, LocalNeeds, CapacityG
 inline constexpr std::size_t native_worker_intent_count = 7;
 inline constexpr std::size_t native_worker_site_count = 3;
 
+enum class NativeWorkerReviewBlock : std::uint8_t {
+    Transit=1, SwitchOwnership=2, ImmediateUpkeep=4, Traffic=8, CommittedPlan=16
+};
+
+// Diagnostics from the actual local review. These values are not serialized
+// or included in the controller's feature vector.
+struct NativeWorkerProvisionReview {
+    FoodMass crop;
+    std::uint64_t body_water_ug{}, own_deficit_ug{};
+    std::uint32_t visible_unlocked_brood{};
+    std::uint8_t blocked{};
+    bool wick_contact{}, wick_approach{}, brood_examined{};
+    bool operator==(const NativeWorkerProvisionReview&) const = default;
+};
+
 struct NativeWorkerObservation {
     float energy{}, water{}, crop_carbs{}, crop_protein{}, crop_water{};
     float local_water_deficit{};
@@ -18,6 +33,7 @@ struct NativeWorkerObservation {
     bool depot_contact{}, low_local_pantry{}, local_exchange{}, local_shortfall{}, own_hunger{};
     std::uint8_t legal{};
     std::uint8_t contact_ready{}; // Subset of payable intake and exchange candidates at current mouth reach.
+    std::optional<NativeWorkerProvisionReview> provision_review;
     [[nodiscard]] constexpr bool allows(NativeWorkerIntent intent) const {
         const auto index=static_cast<unsigned>(intent);
         return index<native_worker_intent_count && (legal & (1U<<index));

@@ -338,7 +338,8 @@ int main(int argc, char** argv) {
         const bool coupled=argc==6 && std::string_view(argv[5])=="coupled";
         const bool capacity=argc==6 && std::string_view(argv[5])=="capacity";
         const bool renewal=argc==6 && std::string_view(argv[5])=="renewal";
-        const bool relay=argc==7 && std::string_view(argv[5])=="renewal-relay";
+        const bool switching=argc==7 && std::string_view(argv[5])=="renewal-switch";
+        const bool relay=switching || (argc==7 && std::string_view(argv[5])=="renewal-relay");
         const bool visual=argc==6 && std::string_view(argv[5])=="renewal-view";
         const bool relay_visual=argc==6 && std::string_view(argv[5])=="renewal-relay-view";
         const bool choice_visual=argc==9 && std::string_view(argv[5])=="renewal-choice-view";
@@ -413,7 +414,7 @@ int main(int argc, char** argv) {
         }
         if (relay) {
             native_renewal::evaluate_relay(input.bytes,input.worker,{static_cast<std::int64_t>(horizon)},argv[6],
-                                          std::cout,&std::cerr);
+                                          std::cout,&std::cerr,switching);
             return 0;
         }
         if (relay_cut) {
