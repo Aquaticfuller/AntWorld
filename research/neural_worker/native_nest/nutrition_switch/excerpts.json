@@ -1,0 +1,26 @@
+{
+  "schema": "antworld.native-worker-nutrition-switch.v1",
+  "case": "open-21007",
+  "eclosion_sha256": "67fb49b8edbccb18f1e973dad5a4c3b9da009c47df06a893c142d4ce461d51bd",
+  "clips": [
+    {
+      "name": "early",
+      "cut_sha256": "5e8c22db10aaa8e18865addbb8db2d29809c9225328183fc8a2da7a6f7880d4f",
+      "replay_sha256": "f10f1d978eb726e45a3b64208ccbe045fc067a9318931d9f27a70a1c0bb85811",
+      "scheduled": 5715,
+      "anchor_events": [
+        13841
+      ]
+    },
+    {
+      "name": "late",
+      "cut_sha256": "ee954d83a01115bf7cc33dffdb10cb9dac3ae7eda819f4b4210d84cf937cce9d",
+      "replay_sha256": "b543529e248e494c25e8055836ec9b8fd54a77c266fd355b49a131ddd1d06171",
+      "scheduled": 119887,
+      "anchor_events": [
+        413060,
+        414173
+      ]
+    }
+  ]
+}

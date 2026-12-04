@@ -84,10 +84,10 @@ main { max-width: 1400px; padding: clamp(1.35rem, 3.25vw, 3.5rem) clamp(1rem, 4v
 .measurements div { padding: .35rem .34rem; }
 .measurements dt { color: var(--muted); font-size: .77rem; }
 .measurements dd { margin: .18rem 0 0; font-size: 1.14rem; font-weight: 660; font-variant-numeric: tabular-nums; }
-.relay-readout { padding: .7rem 1.03rem .85rem; border-top: 1px solid var(--line); }
-.relay-readout h3 { font-size: .9rem; margin: 0 0 .2rem; }
-.relay-readout p { margin: .22rem 0; font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.relay-readout .relay-choice { color: #284e3b; font-weight: 650; }
+.relay-readout, .provision-review { padding: .7rem 1.03rem .85rem; border-top: 1px solid var(--line); }
+.relay-readout h3, .provision-review h3 { font-size: .9rem; margin: 0 0 .2rem; }
+.relay-readout p, .provision-review p { margin: .22rem 0; font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.relay-readout .relay-choice, .provision-review .provision-response { color: #284e3b; font-weight: 650; }
 .relay-payments { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .38rem; margin: .64rem 0 0; }
 .relay-payments dt { color: var(--muted); font-size: .74rem; }
 .relay-payments dd { margin: .1rem 0 0; font-weight: 660; font-variant-numeric: tabular-nums; }

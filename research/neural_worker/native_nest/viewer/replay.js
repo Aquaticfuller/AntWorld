@@ -54,11 +54,21 @@ const english = {
   careApproachNestmate: "Approach nestmate", careTransfer: "Transfer nutrients",
   observedOpportunity: "opportunity", observedSelected: "selected", observedStarted: "started",
   observedCompleted: "completed", observedInterrupted: "interrupted",
+  "switch-pair": "Switching nutrition tasks", "switch-early": "Early larval meals", "switch-late": "Later own-water recovery",
+  reviewExcerptStart: "Age since eclosion at excerpt start", provisionReview: "Focal worker's last recorded options",
+  firstThirstReview: "First decision while thirsty", nextThirstReview: "Next decision while thirsty",
+  onlyResponse: "Only legal response", reviewDeficit: "Own water deficit", reviewHeld: "Care review held by",
+  reviewTransit: "current journey", reviewOwnership: "action or cargo ownership", reviewUpkeep: "immediate physiological needs",
+  reviewTraffic: "handling or traffic", reviewCommitment: "existing local commitment", reviewClear: "Free to review alternatives",
+  reviewBroodUnknown: "Brood not examined at this request", reviewBroodSeen: "Visible unlocked larvae",
+  reviewWick: "Wick in mouth reach", reviewWickStep: "Local route toward wick", reviewNoWick: "No immediate wick action recorded",
+  reviewCrop: "Crop at this request", reviewOmitted: "other decision contexts omitted by the recording limit",
 };
 const intents = ["intentRest", "intentForage", "intentExchange", "intentExcavate", "intentBrood", "intentDrink", "intentEat"];
 const programs = ["intentPaused", "intentRest", "intentBrood", "intentForage", "intentExcavate"];
 const observations = {2: "careApproach", 7: "careFeeding", 8: "careContact", 12: "careTransfer", 21: "careApproachNestmate"};
 const phases = ["observedOpportunity", "observedSelected", "observedStarted", "observedCompleted", "observedInterrupted"];
+const reviewBlocks = ["reviewTransit", "reviewOwnership", "reviewUpkeep", "reviewTraffic", "reviewCommitment"];
 let labels = english;
 let language = "en";
 let chinese = null;
@@ -121,9 +131,13 @@ function normalized(value, name) {
     }
     for (const motions of motionByActor.values()) motions.sort((a, b) => a.start_ms - b.start_ms);
     const indexedEvents = ordered(events).map((item) => ({...item, arm: key, uid: eventCount++}));
+    const decisions = Array.isArray(arm.decisions) ? ordered(arm.decisions.filter(safeTime)) : [];
+    const audit = value.provisionAudit?.[key];
+    const reviews = audit?.requests ?? decisions.flatMap(row => row.provision_review || []);
+    const reviewCount = Array.isArray(audit?.request_counts) ? audit.request_counts.reduce((a, b) => a + Number(b), 0) : 0;
     return {key, label: arm.label || key, frames, events: indexedEvents, motionByActor, omitted: arm.omitted_events,
-      firstIntent: arm.first_intent, decisions: Array.isArray(arm.decisions) ? ordered(arm.decisions.filter(safeTime)) : [],
-      omittedCare: arm.omitted_care ?? 0, omittedChoices: arm.omitted_decisions ?? 0};
+      firstIntent: arm.first_intent, decisions, reviews: Array.isArray(reviews) ? ordered(reviews.filter(safeTime)) : [],
+      omittedReviews: Math.max(0, reviewCount - (reviews?.length ?? 0)), omittedCare: arm.omitted_care ?? 0, omittedChoices: arm.omitted_decisions ?? 0};
   });
   return {...value, name, studyArms, events: ordered(studyArms.flatMap((arm) => arm.events))};
 }
@@ -217,6 +231,8 @@ function describe() {
   const fields = [`${t("physics")} ${replay.physics ?? "—"}`, `${t("focus")} #${replay.worker}`];
   if (replay.seed != null) fields.splice(1, 0, `${t("seed")} ${replay.seed}`);
   if (replay.layout) fields.push(t(replay.layout));
+  if (Number.isSafeInteger(replay.eclosion_ms))
+    fields.push(`${t("reviewExcerptStart")} ${timeCode(replay.begin_ms - replay.eclosion_ms)}`);
   if (replay.world) fields.push(replay.world);
   node("case-details").textContent = fields.join(" · ");
   for (const entry of arms) {
@@ -232,7 +248,8 @@ function describe() {
   note.textContent = t(replay.paired_decision ? "relayPairNote" : "relayNote");
   if (replay.peak_live_larvae && Object.values(replay.peak_live_larvae).every(value => value === 0))
     note.textContent += ` ${t("relayNoLarvae")}`;
-  const group = replay.relay ? ["nutrition-relay", "NUTRITION_RELAY_RESULTS"] : ["native-renewal", "RENEWAL_CONTINUATION_RESULTS"];
+  const group = replay.provisionAudit || replay.switch_category ? ["nutrition-switch", "NUTRITION_SWITCH_RESULTS"] :
+    replay.relay ? ["nutrition-relay", "NUTRITION_RELAY_RESULTS"] : ["native-renewal", "RENEWAL_CONTINUATION_RESULTS"];
   node("replay-report").href =
     `https://github.com/Aquaticfuller/AntWorld/blob/codex/neural-worker-${group[0]}/research/neural_worker/native_nest/${group[1]}.md`;
 }
@@ -262,6 +279,9 @@ function open(data) {
       intakes: card.querySelector(".recovery-count"), provisions: card.querySelector(".brood-count"),
     };
     card.querySelector(".relay-readout").hidden = !replay.relay;
+    card.querySelector(".provision-review").hidden = !dataArm.reviews.length;
+    if (dataArm.reviews.length) entry.review = Object.fromEntries(["response", "context", "blocks", "omissions"]
+      .map(name => [name, card.querySelector(`.provision-${name}`)]));
     if (replay.relay) {
       entry.relay = Object.fromEntries(["choice", "local", "omissions", "collected", "delivered", "queen", "larvae"]
         .map(name => [name, card.querySelector(`.relay-${name}`)]));
@@ -302,17 +322,27 @@ function open(data) {
     node(id).hidden = !event;
     node(id).onclick = event ? () => { setFilters(kind(event)); jump(event); } : null;
   }
-  const firstChoice = replay.relay && replay.studyArms[0].decisions[0];
-  node("jump-relay-choice").hidden = !firstChoice;
-  node("jump-relay-choice").onclick = firstChoice ? () => {
+  const seekRequest = (request) => {
     pause();
     walk = null;
     activeEvent = null;
-    position = firstChoice.time_ms;
+    node("events").querySelector('[aria-current="true"]')?.removeAttribute("aria-current");
+    position = request.time_ms;
     for (const entry of arms) entry.selected = String(replay.worker);
     paint(true);
-  } : null;
-  node("highlights").hidden = !firstChoice && presets.every(([, event]) => !event);
+  };
+  const firstChoice = replay.relay && replay.studyArms[0].decisions[0];
+  node("jump-relay-choice").hidden = !firstChoice;
+  node("jump-relay-choice").onclick = firstChoice ? () => seekRequest(firstChoice) : null;
+  const thirstReviews = replay.studyArms[0].reviews.filter(row => row.own_deficit_ug > 0);
+  node("jump-first-thirst-review").hidden = !thirstReviews.length;
+  node("jump-next-thirst-review").hidden = thirstReviews.length < 2;
+  node("jump-first-thirst-review").onclick = () => seekRequest(thirstReviews[0]);
+  node("jump-next-thirst-review").onclick = () => {
+    const request = thirstReviews.find(row => row.time_ms > position);
+    if (request) seekRequest(request);
+  };
+  node("highlights").hidden = !firstChoice && !thirstReviews.length && presets.every(([, event]) => !event);
   const ticks = node("ticks");
   ticks.replaceChildren();
   const seen = new Set();
@@ -630,6 +660,31 @@ function stepSize(scale) {
   return meters * scale;
 }
 function formatMass(value) { return Number.isFinite(value) ? `${value} µg` : "—"; }
+function paintProvisionReview(entry) {
+  const review = entry.data.reviews[lowerIndex(entry.data.reviews, position)];
+  const fields = entry.review;
+  fields.omissions.hidden = !(entry.data.omittedReviews > 0);
+  if (!fields.omissions.hidden) fields.omissions.textContent = `${entry.data.omittedReviews} ${t("reviewOmitted")}`;
+  if (!review) {
+    fields.response.textContent = t("relayWaiting");
+    fields.context.textContent = "";
+    fields.blocks.textContent = "";
+    return;
+  }
+  const options = intents.filter((_, index) => review.legal & (1 << index)).map(t);
+  fields.response.textContent = `${t("focus")} #${replay.worker} · ${t(intents[review.selected])} · ${timeCode(review.time_ms - replay.begin_ms, true)} · #${review.scheduled}`;
+  fields.context.textContent = [
+    `${t(options.length === 1 ? "onlyResponse" : "relayLegal")} ${options.join(", ")}`,
+    `${t("bodyWater")} ${formatMass(review.body_water_ug)}`,
+    `${t("reviewDeficit")} ${formatMass(review.own_deficit_ug)}`,
+    t(review.wick_contact ? "reviewWick" : review.wick_approach ? "reviewWickStep" : "reviewNoWick"),
+    `${t("reviewCrop")} ${formatMass(review.crop_ug?.[0])} ${t("carbs")} / ${formatMass(review.crop_ug?.[1])} ${t("protein")}`,
+  ].join(" · ");
+  const holds = reviewBlocks.filter((_, index) => review.blocked & (1 << index)).map(t);
+  const brood = review.brood_examined
+    ? `${t("reviewBroodSeen")} ${review.visible_unlocked_brood} · ${t("relayPayable")} ${review.payable_brood}` : t("reviewBroodUnknown");
+  fields.blocks.textContent = `${holds.length ? `${t("reviewHeld")} ${holds.join(", ")}` : t("reviewClear")} · ${brood}`;
+}
 function paintRelay(entry) {
   const data = entry.data;
   const choice = data.decisions[lowerIndex(data.decisions, position)];
@@ -693,6 +748,7 @@ function paint(force = false) {
   node("clock").textContent = timeCode(offset, Boolean(walk));
   node("play").textContent = t(playing && !walk ? "pause" : "play");
   node("play").setAttribute("aria-pressed", String(playing && !walk));
+  node("jump-next-thirst-review").disabled = !replay.studyArms[0].reviews.some(row => row.own_deficit_ug > 0 && row.time_ms > position);
   describeWalk();
   for (const entry of arms) {
     const frame = frameAt(entry.data, position);
@@ -707,6 +763,7 @@ function paint(force = false) {
     entry.intakes.textContent = recorded.filter((event) => kind(event) === "intake").length;
     entry.provisions.textContent = recorded.filter(isLarvalTransfer).length;
     if (entry.relay) paintRelay(entry);
+    if (entry.review) paintProvisionReview(entry);
     draw(entry, frame);
   }
 }
@@ -802,12 +859,19 @@ async function jsonFile(path) {
 async function boot() {
   const bundled = [["east", "east.json"], ["north", "north.json"], ["cycle", "cycle.json"],
     ["relay63", "relay-63.json.gz"], ["relay69", "relay-69.json.gz"], ["relay-choice", "relay-choice.json.gz"],
-    ["relay-brood", "relay-brood.json.gz"]];
-  const [locale, ...results] = await Promise.allSettled([jsonFile("zh-CN.json"), ...bundled.map(([, path]) => jsonFile(path))]);
+    ["relay-brood", "relay-brood.json.gz"], ["switch-pair", "switch-pair.json.gz"],
+    ["switch-early", "switch-early.json.gz"], ["switch-late", "switch-late.json.gz"]];
+  const [locale, overlay, ...results] = await Promise.allSettled([jsonFile("zh-CN.json"), jsonFile("cycle-review.json"),
+    ...bundled.map(([, path]) => jsonFile(path))]);
   if (locale.status === "fulfilled") chinese = locale.value;
   for (const [i, [name]] of bundled.entries()) {
     const result = results[i];
     if (result.status !== "fulfilled") continue;
+    const review = overlay.value;
+    if (name === "cycle" && review?.schema === "antworld.native-worker-nutrition-switch.v1" &&
+        review.world === result.value.world && review.begin_ms === result.value.begin_ms && review.end_ms === result.value.end_ms) {
+      result.value.provisionAudit = review.audit;
+    }
     try { recordings.set(name, normalized(result.value, name)); } catch { /* Leave invalid bundled cases out of the selector. */ }
   }
   applyLanguage(chinese ? "zh-CN" : "en");

@@ -1,0 +1,8 @@
+{
+  "schema": "antworld.native-worker-nutrition-switch.v1",
+  "case": "open-21001",
+  "category": "brood",
+  "cut_sha256": "59380350f767d759d8839263436906dc7e0c1839f0c38c027c0e854c97698535",
+  "paired_scheduled": 8751,
+  "replay_sha256": "7298878f25a57fec4de14b2bc48ab8cf8075d27c0b79b539f51f10ccf6d054f8"
+}

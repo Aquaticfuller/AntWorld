@@ -2,19 +2,22 @@
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import closing
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from op0 import DAY
-from op0.codec import require
-from op0.live import ROOT, core_path
+from op0.codec import checkpoint, require
+from op0.live import ROOT, NativeCore, core_path
 from tools.run_native_worker_nest import digest
 from tools.run_native_worker_nursery import WickCase
+from tools.run_native_worker_opportunities import prepare_renewal_cut
 from tools.run_native_worker_relay import (
     ARMS, EVIDENCE, development_gate, observed_pair, owned_outcome, pack, rewind_arms, write,
 )
 from tools.run_native_worker_renewal import run_case
+from tools.run_native_worker_steering import run
 from tools.train_native_worker_renewal import integrity, joint_rewind
 
 
@@ -136,7 +139,10 @@ def exemplar(cases):
             elif (category.startswith("brood") and 4 in (action_a, action_b) and
                   row[a]["paid_brood"] != row[b]["paid_brood"]):
                 rank = 1 if category == "brood-after-recovery" else 2
-            elif category.startswith("drink") and any(owned_outcome(rewind, arm, action) for arm, action in ((a, action_a), (b, action_b))):
+            elif (category.startswith("drink") and
+                  any(owned_outcome(rewind, arm, action) for arm, action in ((a, action_a), (b, action_b))) and
+                  [(w["time_ms"], w["source"], w["dose_ug"]) for w in row[a]["recovery_examples"]] !=
+                  [(w["time_ms"], w["source"], w["dose_ug"]) for w in row[b]["recovery_examples"]]):
                 rank = 1 if category == "drink-after-brood" else 2
             else:
                 continue
@@ -160,7 +166,7 @@ def publish_pair(core, worker, scratch, output, source):
                     if row["scheduled"] == replay["paired_decision"]), None)
     if request:
         for arm in replay["arms"].values():
-            arm["decisions"][0]["provision_review"] = request
+            arm["decisions"][0]["provision_review"] = {**request, "selected": arm["first_intent"]}
     path = output / "switch-pair.json.gz"
     pack(path, replay)
     write(output / "showcase.json", dict(schema=SCHEMA, case=case["case"], category=rewind["category"],
@@ -169,15 +175,75 @@ def publish_pair(core, worker, scratch, output, source):
     print(f"Published {case['case']} {rewind['category']} at request {replay['paired_decision']}", flush=True)
 
 
+def dual_endpoint_case(record):
+    return next((case for case in record["cases"] if case["case"].startswith("open-") and case["status"] == "COMPLETED" and
+                 len(endpoint_clips(case)) == 2), None)
+
+
+def endpoint_clips(case):
+    native = case["result"]["native"]
+    requests = case["result"]["provision_audit"]["native"]["requests"]
+    clips = []
+    for name, intent, facts in (("early", 4, native["brood_examples"]),
+                                ("late", 5, [w for w in native["recovery_examples"] if w["wick"]])):
+        for fact in facts:
+            start = fact.get("reconciled_ms", fact["time_ms"]) - DAY // 12
+            request = next((req for req in reversed(requests) if req["selected"] == intent and
+                            start <= req["time_ms"] <= fact["time_ms"]), None)
+            if request:
+                anchors = ({fact["fact"]: "BroodFed"} if name == "early" else
+                           {fact["intake"]: "WorkerWaterIngested", fact["uptake"]: "WaterAbsorbed"})
+                clips.append((name, request, anchors))
+                break
+    return clips
+
+
+def publish_excerpts(core, worker, scratch, output, source):
+    record = json.loads(source.read_bytes())
+    verify_panel(record)
+    case = dual_endpoint_case(record)
+    if case is None:
+        print("No fresh Native trajectory has both bounded transaction excerpts", flush=True)
+        return
+    rebuilt = {}
+    with closing(NativeCore(core, scratch)) as host:
+        initial = prepare_renewal_cut(host, scratch, CASES[case["case"]][0], rebuilt)
+    require(initial and rebuilt["snapshot_sha256"] == case["snapshot_sha256"], "Excerpt changed the eclosion cut")
+    clips = []
+    for name, request, anchors in endpoint_clips(case):
+        cut = scratch / f"{name}.awstate"
+        run(worker, initial, case["world"], case["worker_id"], request["time_ms"]-case["cut_time_ms"],
+            "renewal-cut-at", request["scheduled"], cut, timeout=600)
+        start = checkpoint(cut.read_bytes())["time_ms"]
+        end = min(case["result"]["end_ms"], request["time_ms"] + DAY // 12)
+        replay = json.loads(run(worker, cut, case["world"], case["worker_id"], end-start, "renewal-relay-view"))
+        lane = replay["arms"]["native"]
+        first = lane["decisions"][0]
+        require(first["scheduled"] == request["scheduled"] and first["time_ms"] == request["time_ms"] and
+                first["legal"] == request["legal"] and first["selected"] == request["selected"] and
+                lane["ledgers_checked"] and not lane["omitted_events"], "Excerpt differs from the actual decision")
+        require({event["id"]: event["kind"] for event in lane["events"] if event["id"] in anchors and
+                 event["actor"] == replay["worker"]} == anchors, "Excerpt lost the registered transaction")
+        first["provision_review"] = request
+        replay.update(seed=case["seed"], layout=case["layout"], snapshot_sha256=digest(cut), switch_category="observed-excerpt",
+                      eclosion_ms=case["cut_time_ms"], relay_case=case["case"])
+        path = output / f"switch-{name}.json.gz"
+        pack(path, replay)
+        clips.append(dict(name=name, cut_sha256=replay["snapshot_sha256"], replay_sha256=digest(path),
+                          scheduled=request["scheduled"], anchor_events=list(anchors)))
+        print(f"Published {case['case']} excerpt {name} at request {request['scheduled']}", flush=True)
+    write(output / "excerpts.json", dict(schema=SCHEMA, case=case["case"], eclosion_sha256=case["snapshot_sha256"], clips=clips))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("panel", "pair"))
+    parser.add_argument("phase", choices=("panel", "pair", "excerpts"))
     parser.add_argument("--core", type=Path, default=core_path())
     parser.add_argument("--worker", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--development", type=Path)
     args = parser.parse_args()
-    require(args.phase != "pair" or args.development, "A pair needs the registered development receipt")
+    require(args.phase == "panel" or args.development, "A recording needs the registered development receipt")
     core = args.core.resolve(strict=True)
     worker = (args.worker or core.with_name("antworld_native_worker" + core.suffix)).resolve(strict=True)
     scratch = (ROOT / "out").resolve()
@@ -188,8 +254,10 @@ def main():
     with TemporaryDirectory(dir=scratch, prefix="native-switch-") as tmp:
         if args.phase == "panel":
             panel(core, worker, Path(tmp), output)
-        else:
+        elif args.phase == "pair":
             publish_pair(core, worker, Path(tmp), output, args.development.resolve(strict=True))
+        else:
+            publish_excerpts(core, worker, Path(tmp), output, args.development.resolve(strict=True))
 
 
 if __name__ == "__main__":

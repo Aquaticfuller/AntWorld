@@ -92,6 +92,8 @@
           <button id="jump-cycle-first" type="button" data-text="cycleFirst" hidden>First recovery</button>
           <button id="jump-cycle-feed" type="button" data-text="cycleFeed" hidden>Feeding after recovery</button>
           <button id="jump-cycle-second" type="button" data-text="cycleSecond" hidden>Second recovery</button>
+          <button id="jump-first-thirst-review" type="button" data-text="firstThirstReview" hidden>First decision while thirsty</button>
+          <button id="jump-next-thirst-review" type="button" data-text="nextThirstReview" hidden>Next decision while thirsty</button>
           <button id="jump-relay-choice" type="button" data-text="relayChoiceJump" hidden>First recorded choice</button>
           <button id="jump-relay-food" type="button" data-text="relayFoodJump" hidden>First collection</button>
           <button id="jump-relay-crop" type="button" data-text="relayCropJump" hidden>First crop intake</button>
@@ -126,6 +128,13 @@
         <div><dt data-text="recoveries">Water intakes</dt><dd class="recovery-count"></dd></div>
         <div><dt data-text="broodPayments">Larval transfers</dt><dd class="brood-count"></dd></div>
       </dl>
+      <section class="provision-review" hidden>
+        <h3 data-text="provisionReview">Focal worker's last recorded options</h3>
+        <p class="provision-response"></p>
+        <p class="provision-context"></p>
+        <p class="provision-blocks"></p>
+        <p class="provision-omissions" hidden></p>
+      </section>
       <section class="relay-readout" hidden>
         <h3 data-text="relayChoiceHeading">Latest focal-worker choice</h3>
         <p class="relay-choice"></p>

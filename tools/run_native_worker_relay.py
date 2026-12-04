@@ -157,6 +157,12 @@ def development_gate(panel, roster=CASES, *, ordered=False):
                 links[arm] = linked_decisions(value) | joint
             else:
                 links[arm] = set()
+        if ordered:
+            for item in result["relay_rewinds"]:
+                if item["category"] != "joint":
+                    pair = item["paired"]
+                    if all(pair["native"][key] == pair["alternate"][key] for key in ("state", "trace")):
+                        links["native"].discard(pair["scheduled"])
         best = max(links.values(), key=lambda entries: (len(entries), sorted(entries)))
         admitted = bool(best)
         if admitted:

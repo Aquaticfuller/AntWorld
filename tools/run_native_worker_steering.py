@@ -32,8 +32,8 @@ LOCAL_DEADLINE_MS = 45_000
 RANK_UPDATES = 256
 
 
-def run(exe, *args, data=None):
-    result = subprocess.run([exe, *map(str, args)], input=data, capture_output=True, timeout=180)
+def run(exe, *args, data=None, timeout=180):
+    result = subprocess.run([exe, *map(str, args)], input=data, capture_output=True, timeout=timeout)
     if result.returncode:
         raise ValueError(result.stderr.decode(errors="replace").strip() or f"failed native exit {result.returncode}")
     return result.stdout.replace(b"\r\n", b"\n")

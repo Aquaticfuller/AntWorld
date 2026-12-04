@@ -22,6 +22,8 @@ The [shared short-step replay](http://127.0.0.1:8767/steering.html?study=shared&
 
 The [nutrition relay results](native_nest/NUTRITION_RELAY_RESULTS.md) follow collected crop food to its actual recipients and compare single choices from the same saved request. Watch [seed 63 feed the queen](http://127.0.0.1:8767/?case=relay63&arm=native&event=20910), [seed 87 take water](http://127.0.0.1:8767/?case=relay-choice&arm=native&event=56890), or [seed 85 feed a larva](http://127.0.0.1:8767/?case=relay-brood&arm=rule&event=13295). **First recorded choice** and **Watch the worker walk** return to the recorded decision and motion. The eight new founded worlds were insufficient to admit high-level policy training.
 
+The [nutrition switching study](native_nest/NUTRITION_SWITCH_RESULTS.md) adds the actual eligibility checks to the [seed 11 cycle](http://127.0.0.1:8767/?case=cycle). Use **First decision while thirsty** and **Next decision while thirsty** to inspect the legal response, local wick access and payable larvae. In the [seed 21001 same-cut pair](http://127.0.0.1:8767/?case=switch-pair&arm=native&event=27366), a changed first response alters later larval payments. The [early feeding](http://127.0.0.1:8767/?case=switch-early&arm=native&event=13993) and [late uptake](http://127.0.0.1:8767/?case=switch-late&arm=native&event=414173) excerpts retain the same seed 21007 worker and its actual age since eclosion. The fresh panel leaves high-level training gated.
+
 ## Watch the same world under two policies
 
 From the repository root with Python 3.11 or later, start the local read-only file server:
