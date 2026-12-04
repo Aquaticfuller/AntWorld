@@ -339,6 +339,7 @@ void WorldRuntime::resolve_autonomy_wakes(
     CareAct transit{CareAct::NestReposition};
     std::uint8_t meal_steps{};
     bool queen_meal{}, drink{}, worker_meal{};
+    bool water_search{};
     EntityId solicitation;
     EntityId provision_target;
   };
@@ -1347,7 +1348,7 @@ void WorldRuntime::resolve_autonomy_wakes(
       const auto intent_bit=[](NativeWorkerIntent intent) {
         return static_cast<std::uint8_t>(1U<<static_cast<unsigned>(intent));
       };
-      std::array<std::optional<Choice>,native_worker_intent_count> plans{};
+      std::array<std::optional<Choice>,native_worker_search_intent_count> plans{};
       const auto native=*native_local_plan;
       auto local=native_worker_body(p,s.founding->profile,s.founding_reserves.at(ant.id));
       local.legal=intent_bit(native);
@@ -1508,14 +1509,24 @@ void WorldRuntime::resolve_autonomy_wakes(
         if (refill_trip || refill_approach) plan_refill(offer(NativeWorkerIntent::Forage));
         else if (foraging_home && can_forage(ant)) offer(NativeWorkerIntent::Forage).behavior=IndividualBehavior::Forage;
       }
+      if (native_policy->water_search_ && provision_review && local.local_water_deficit>0 &&
+          !local.allows(NativeWorkerIntent::Drink) && p.crop.total_ug()<p.config.crop_capacity_ug &&
+          sustained_supply(s) && s.ecological->water_sip_ug && local_founding_provisioning(s,ant.id)) {
+        if (const auto site=local_scout_step(ant)) {
+          auto& plan=offer(NativeWorkerIntent::SearchWater);
+          plan.resting_site=*site;
+          plan.water_search=true;
+        }
+      }
       // Keep ordinary work arbitration native unless this review offers
-      // actual own-water access or a locally payable larval ration.
+      // actual own-water access, an opted-in local probe or a payable larval ration.
       const bool renewal_choice=(local.allows(NativeWorkerIntent::Drink) && local.local_water_deficit>0) ||
-          (local.allows(NativeWorkerIntent::BroodCare) && local.reachable_brood);
+          (local.allows(NativeWorkerIntent::BroodCare) && local.reachable_brood) || local.allows(NativeWorkerIntent::SearchWater);
       // A payable native plan can still be observed when no branch is safe.
       const bool payable_singleton=renewal_policy && (native_wick || (native==NativeWorkerIntent::Exchange && choice.contact_target.value) ||
           (native==NativeWorkerIntent::BroodCare && local.reachable_brood));
       const bool offer_alternatives=std::popcount(local.legal)>1 && (!renewal_policy || renewal_choice);
+      if (local.provision_review) local.provision_review->before_filter=local.legal;
       if (offer_alternatives || payable_singleton) {
         if (!offer_alternatives) {
           local.legal=intent_bit(native);
@@ -1555,9 +1566,18 @@ void WorldRuntime::resolve_autonomy_wakes(
     }
     if (choice.care)
       start_autonomous_care(tx,{s.world,id},choice.event.id,{},choice.provision_target);
-    else if (choice.resting_site)
-      start_resting_move(tx,s.ants.get(s.ants.index.at(id)),*choice.resting_site,choice.event.id,choice.transit,
-                         choice.contact_target,choice.meal_steps);
+    else if (choice.resting_site) {
+      const auto ant=s.ants.get(s.ants.index.at(id));
+      if (start_resting_move(tx,ant,*choice.resting_site,choice.event.id,choice.transit,choice.contact_target,choice.meal_steps) &&
+          choice.water_search) {
+        // CareBegin is one millisecond after this wake. Review after the
+        // timed leg using the ordinary persisted autonomy queue, even if
+        // the stance becomes blocked between selection and execution.
+        const auto duration=care_duration(*s.care_profile,s.config,ant.caste,choice.transit,ant.position,
+                                          *choice.resting_site,portable_care(s));
+        schedule_autonomy(tx,id,after(with_worker_turn(s,id,ant.position,*choice.resting_site,duration),2));
+      }
+    }
     else if (choice.behavior != s.physiology.at(id).behavior ||
              (local_founding_feeding(s) && choice.contact_target.value && choice.behavior==IndividualBehavior::Nurse))
       change_behavior(tx, {s.world, id}, choice.behavior, choice.event.id,false,choice.contact_target);

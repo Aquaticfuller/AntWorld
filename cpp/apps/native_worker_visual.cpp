@@ -15,6 +15,7 @@ using wp6b::require;
 constexpr std::int64_t frame_ms=900000;
 constexpr std::size_t max_motions=18000, max_events=1800;
 constexpr std::size_t max_relay_observations=512;
+constexpr std::size_t search_budget=8;
 constexpr std::uint64_t fact_batch=100000;
 constexpr std::array stage_names{"Egg","Larva","Pupa","Adult","Dead"};
 
@@ -23,11 +24,14 @@ void mass(std::ostream& out, FoodMass m) {
     out << '[' << m.carbs_ug << ',' << m.protein_ug << ',' << m.water_ug << ',' << m.other_ug << ']';
 }
 
-void frame(std::ostream& out,const WorldRuntime& world,AntRef worker,bool relay) {
+void frame(std::ostream& out,const WorldRuntime& world,AntRef worker,bool relay,bool water_study) {
     constexpr std::array castes{"Worker","Queen","Male"};
     const auto p=world.query_physiology(worker).value();
     out << "{\"time_ms\":" << world.summary().now.milliseconds << ",\"worker_water_ug\":" << p.hydration_ug
-        << ",\"worker_crop_water_ug\":" << p.crop.water_ug << ",\"ants\":[";
+        << ",\"worker_crop_water_ug\":" << p.crop.water_ug;
+    if (water_study) out << ",\"worker_energy_spent_nj\":" << p.dissipated_energy_nj
+        << ",\"worker_water_lost_ug\":" << p.lost_water_ug;
+    out << ",\"ants\":[";
     const char* comma="";
     for (const auto& ant:world.ant_states()) {
         if (!ant.alive() && ant.id!=worker.id) continue;
@@ -51,7 +55,7 @@ void frame(std::ostream& out,const WorldRuntime& world,AntRef worker,bool relay)
     out << "]}";
 }
 
-void environment(std::ostream& out,const WorldRuntime& world,AntRef worker) {
+void environment(std::ostream& out,const WorldRuntime& world,AntRef worker,bool water_study) {
     const auto ant=world.query_ant(worker).value();
     const auto nest=world.query_colony({worker.world,ant.colony}).value().nest_position;
     const auto g=world.geometry_snapshot().config;
@@ -88,7 +92,9 @@ void environment(std::ostream& out,const WorldRuntime& world,AntRef worker) {
         const auto kind=water ? (source.position.y<0 ? "wick" : "water") : "food";
         out << comma << "{\"id\":" << source.id.value << ",\"kind\":\"" << kind << "\",\"position_m\":";
         position(out,source.position);
-        out << ",\"initial_water_ug\":" << source.initial.water_ug << '}'; comma=",";
+        out << ",\"initial_water_ug\":" << source.initial.water_ug;
+        if (water_study) out << ",\"remaining_water_ug\":" << source.remaining.water_ug;
+        out << '}'; comma=",";
     }
     out << ']';
 }
@@ -109,13 +115,14 @@ const char* event_kind(const WorldEvent& f,bool larva) {
     }
 }
 
-const char* relay_kind(const WorldEvent& fact) {
+const char* relay_kind(const WorldEvent& fact,bool water_study) {
     switch (fact.kind) {
     case FactKind::AntBorn: return "AntBorn";
     case FactKind::StageChanged: return "StageChanged";
     case FactKind::BehaviorChanged: return "BehaviorChanged";
     case FactKind::NestIngested: return "NestIngested";
     case FactKind::ProteinRecycled: return "ProteinRecycled";
+    case FactKind::AutonomyDecision: return water_study ? "AutonomyReviewed" : nullptr;
     case FactKind::PhysiologyUpdated: case FactKind::FoundingBoundaryUptake:
         return fact.transferred.total_ug() && !fact.transferred.water_ug ? "NutrientsAbsorbed" : nullptr;
     case FactKind::BiologicalObservation:
@@ -123,6 +130,8 @@ const char* relay_kind(const WorldEvent& fact) {
         case CareAct::ApproachBrood: case CareAct::FeedBrood: case CareAct::CloseWorkerContact:
         case CareAct::ApproachNestmate: case CareAct::TransferNutrition:
             return "CareObservation";
+        case CareAct::NestReposition: case CareAct::DepotApproach:
+            return water_study ? "CareObservation" : nullptr;
         default: return nullptr;
         }
     default: return nullptr;
@@ -142,17 +151,40 @@ void relay_choice(std::ostream& out,const NativeWorkerSession& session,AntRef wo
         << ",\"legal\":" << static_cast<unsigned>(local.legal) << ",\"contact_ready\":" << static_cast<unsigned>(local.contact_ready)
         << ",\"local_contacts\":" << local.local_contacts << ",\"payable_brood\":" << local.payable_brood
         << ",\"reachable_brood\":" << local.reachable_brood << ",\"selected\":" << static_cast<unsigned>(selected)
-        << ",\"native\":" << static_cast<unsigned>(request.native_rule) << '}';
+        << ",\"native\":" << static_cast<unsigned>(request.native_rule);
+    if (const auto& review=local.provision_review) {
+        out << ",\"before_filter\":" << static_cast<unsigned>(review->before_filter)
+            << ",\"review_blocked\":" << static_cast<unsigned>(review->blocked)
+            << ",\"review_deficit_ug\":" << review->own_deficit_ug
+            << ",\"wick_contact\":" << review->wick_contact << ",\"wick_approach\":" << review->wick_approach;
+    }
+    out << '}';
 }
+
+enum class WaterArm { None, Reference, Echo, Priority };
 
 struct VisualArm {
     bool rule{}, relay{};
     ScheduledId forced_source;
     std::optional<NativeWorkerIntent> forced_intent;
+    WaterArm water{};
 };
 
+void verify_rejection(NativeWorkerSession& session,SimTime next,const NativeWorkerRequest& request,
+                      NativeWorkerIntent invalid) {
+    const auto before=session.world().resume_snapshot(2048);
+    bool rejected=false;
+    try { session.respond(invalid); }
+    catch (const std::invalid_argument&) { rejected=true; }
+    require(rejected && session.world().resume_snapshot(2048)==before && session.next(next)==request,
+            "ineligible visual response changed the saved decision");
+}
+
 void arm(std::ostream& out,WorldRuntime&& world,AntRef worker,SimTime end,VisualArm options,std::int64_t sample_ms) {
-    NativeWorkerSession session(std::move(world),worker,NativeWorkerMode::Renewal);
+    const bool water_study=options.water!=WaterArm::None;
+    const bool priority=options.water==WaterArm::Priority;
+    const bool echo=options.water==WaterArm::Echo;
+    NativeWorkerSession session(std::move(world),worker,priority || echo ? NativeWorkerMode::WaterSearch : NativeWorkerMode::Renewal);
     std::ostringstream events,motions,decisions;
     events << std::setprecision(17); motions << std::setprecision(17);
     decisions << std::setprecision(17);
@@ -160,15 +192,18 @@ void arm(std::ostream& out,WorldRuntime&& world,AntRef worker,SimTime end,Visual
     auto cursor=EventId{begin.committed_events};
     auto trim=cursor;
     std::map<EntityId,LifeStage> stages;
+    std::map<ResourceId,std::uint64_t> water_debits;
     auto from=session.world().query_ant(worker).value().position;
     for (const auto& ant:session.world().ant_states()) stages.emplace(ant.id,ant.stage);
     std::size_t event_count=0,motion_count=0,omitted_events=0,omitted_motions=0;
     std::size_t care_count=0,omitted_care=0,decision_count=0,omitted_decisions=0;
-    bool forced=false;
+    std::size_t searched=0;
+    bool forced=false, refused_drink=false;
     out << "{\"label\":\"" << (options.rule ? "Rule" : "Native") << '\"';
+    if (priority) out << ",\"water_policy\":\"priority\"";
     if (options.forced_intent) out << ",\"first_intent\":" << static_cast<unsigned>(*options.forced_intent);
     out << ",\"frames\":[";
-    frame(out,session.world(),worker,options.relay);
+    frame(out,session.world(),worker,options.relay,water_study);
     auto now=begin.now;
     while (now<end) {
         const auto next=SimTime{now.milliseconds+std::min(frame_ms,end.milliseconds-now.milliseconds)};
@@ -177,14 +212,20 @@ void arm(std::ostream& out,WorldRuntime&& world,AntRef worker,SimTime end,Visual
             if (options.forced_intent)
                 require(intervene==!forced,"visual fork did not start at its registered choice");
             auto selected=options.rule ? rule_action(*request) : request->native_rule;
+            if (water_study && !decision_count && !request->local.allows(NativeWorkerIntent::Drink)) {
+                verify_rejection(session,next,*request,NativeWorkerIntent::Drink);
+                refused_drink=true;
+            }
+            if (priority && request->local.local_water_deficit>0) {
+                if (request->local.allows(NativeWorkerIntent::Drink)) selected=NativeWorkerIntent::Drink;
+                else if (searched<search_budget && request->local.allows(NativeWorkerIntent::SearchWater)) {
+                    selected=NativeWorkerIntent::SearchWater;
+                    ++searched;
+                }
+            }
             if (intervene) {
                 selected=*options.forced_intent;
-                const auto before=session.world().resume_snapshot(2048);
-                bool rejected=false;
-                try { session.respond(static_cast<NativeWorkerIntent>(255)); }
-                catch (const std::invalid_argument&) { rejected=true; }
-                require(rejected && session.world().resume_snapshot(2048)==before && session.next(next)==request,
-                        "ineligible visual fork action changed the shared cut");
+                verify_rejection(session,next,*request,static_cast<NativeWorkerIntent>(255));
                 forced=true;
             }
             if (options.relay) {
@@ -204,6 +245,10 @@ void arm(std::ostream& out,WorldRuntime&& world,AntRef worker,SimTime end,Visual
             for (const auto& fact:facts) {
                 require(fact.id.value==cursor.value+1,"visual fact cursor gap");
                 cursor=fact.id;
+                if (water_study && fact.resource.value && fact.transferred.water_ug &&
+                    (fact.kind==FactKind::FoodCollected || fact.kind==FactKind::WorkerWaterIngested ||
+                     fact.kind==FactKind::FoundressWaterIngested))
+                    water_debits[fact.resource]+=fact.transferred.water_ug;
                 if (fact.kind==FactKind::StageChanged || fact.kind==FactKind::AntBorn || fact.kind==FactKind::AntDied)
                     stages[fact.actor]=fact.kind==FactKind::AntDied ? LifeStage::Dead : fact.stage;
                 if (fact.actor==worker.id && fact.kind==FactKind::Moved) {
@@ -217,7 +262,9 @@ void arm(std::ostream& out,WorldRuntime&& world,AntRef worker,SimTime end,Visual
                         // A segment crossing the input cut or lacking a clock is an exact endpoint only.
                         position(motions,duration>turn && fact.time.milliseconds-duration>=begin.now.milliseconds ? from : fact.position);
                         motions << ",\"to_m\":"; position(motions,fact.position);
-                        motions << ",\"fact_id\":" << fact.id.value << '}';
+                        motions << ",\"fact_id\":" << fact.id.value;
+                        if (water_study) motions << ",\"source\":" << fact.source.value;
+                        motions << '}';
                     } else ++omitted_motions;
                     from=fact.position;
                 }
@@ -236,7 +283,7 @@ void arm(std::ostream& out,WorldRuntime&& world,AntRef worker,SimTime end,Visual
                 }
                 const auto target=stages.find(related);
                 auto type=event_kind(fact,target!=stages.end() && target->second==LifeStage::Larva);
-                if (!type && options.relay) type=relay_kind(fact);
+                if (!type && options.relay) type=relay_kind(fact,water_study);
                 if (!type) continue;
                 const bool care=fact.kind==FactKind::BiologicalObservation;
                 const bool observation=care || fact.kind==FactKind::BehaviorChanged;
@@ -257,6 +304,7 @@ void arm(std::ostream& out,WorldRuntime&& world,AntRef worker,SimTime end,Visual
                 if (fact.kind==FactKind::AntDied) events << ",\"death_cause\":" << fact.payload;
                 if (prepayment) events << ",\"own_deficit_ug\":" << prepayment->own_deficit_ug
                     << ",\"prepayment_body_water_ug\":" << prepayment->body_water_ug;
+                if (prepayment && water_study) events << ",\"prepayment_crop_water_ug\":" << prepayment->crop_water_ug;
                 if (options.relay) {
                     if (target!=stages.end()) events << ",\"related_stage\":\"" << stage_names.at(static_cast<std::size_t>(target->second)) << '\"';
                     if (life) events << ",\"stage\":\"" << stage_names.at(static_cast<std::size_t>(fact.stage)) << '\"';
@@ -265,6 +313,11 @@ void arm(std::ostream& out,WorldRuntime&& world,AntRef worker,SimTime end,Visual
                     if (fact.kind==FactKind::ActionRejected) events << ",\"outcome\":" << static_cast<unsigned>(fact.outcome);
                     if (care) events << ",\"phase\":" << static_cast<unsigned>(fact.observation.phase)
                         << ",\"act\":" << static_cast<unsigned>(fact.observation.act) << ",\"bout\":" << fact.observation.bout.value;
+                    if (care && water_study) {
+                        events << ",\"destination_m\":";
+                        position(events,fact.observation.destination);
+                        events << ",\"outcome\":" << static_cast<unsigned>(fact.outcome);
+                    }
                 }
                 events << '}';
             }
@@ -272,7 +325,7 @@ void arm(std::ostream& out,WorldRuntime&& world,AntRef worker,SimTime end,Visual
         require(next_payment==payments.size(),"visual replay has unmatched prepayment readings");
         if (next==end || (next.milliseconds-begin.now.milliseconds)%sample_ms==0) {
             out << ',';
-            frame(out,session.world(),worker,options.relay);
+            frame(out,session.world(),worker,options.relay,water_study);
         }
         if (cursor.value-trim.value>=fact_batch) { session.trim_history(2048); trim=cursor; }
         now=tip.now;
@@ -286,18 +339,31 @@ void arm(std::ostream& out,WorldRuntime&& world,AntRef worker,SimTime end,Visual
         << "\",\"trace\":\"" << hex64(tip.trace_hash) << '\"';
     if (options.relay) out << ",\"decisions\":[" << decisions.str() << "],\"omitted_decisions\":" << omitted_decisions
         << ",\"omitted_care\":" << omitted_care << ",\"forced_exact\":" << forced;
+    if (water_study) {
+        out << ",\"rejected_blind_drink\":" << refused_drink << ",\"search_responses\":" << searched << ",\"water_ledger\":[";
+        const char* comma="";
+        for (const auto& source:session.world().food_sources()) {
+            const auto removed=water_debits[source.id];
+            out << comma << "{\"id\":" << source.id.value << ",\"remaining_ug\":" << source.remaining.water_ug
+                << ",\"debited_ug\":" << removed << '}';
+            comma=",";
+        }
+        out << ']';
+    }
     out << '}';
 }
 }
 
+static WorldRuntime open_cut(std::span<const std::uint8_t> bytes,AntRef worker) {
+    RuntimeLimits limits; limits.committed_events=1000000;
+    WorldRuntime world(worker.world,0,{},limits); world.restore_snapshot(bytes);
+    require(world.summary().world==worker.world,"visual input world differs");
+    return world;
+}
+
 static void export_study(std::span<const std::uint8_t> bytes,AntRef worker,SimTime span,std::ostream& out,
-                         bool relay,std::optional<VisualChoice> pair) {
-    const auto open=[&] {
-        RuntimeLimits limits; limits.committed_events=1000000;
-        WorldRuntime world(worker.world,0,{},limits); world.restore_snapshot(bytes);
-        require(world.summary().world==worker.world,"visual input world differs");
-        return world;
-    };
+                         bool relay,std::optional<VisualChoice> pair,WaterArm water=WaterArm::None) {
+    const auto open=[&] { return open_cut(bytes,worker); };
     auto world=open();
     const auto begin=world.summary().now;
     require(span.milliseconds>0 && span.milliseconds<=6*86400000 &&
@@ -307,15 +373,17 @@ static void export_study(std::span<const std::uint8_t> bytes,AntRef worker,SimTi
     out << std::setprecision(17) << "{\"schema\":\"antworld.native-renewal.replay.v1\",\"world\":\"" << worker.world.str()
         << "\",\"physics\":157,\"worker\":" << worker.id.value << ",\"begin_ms\":" << begin.milliseconds
         << ",\"end_ms\":" << end.milliseconds << ",\"frame_interval_ms\":" << sample_ms << ',';
-    environment(out,world,worker);
+    const bool water_study=water!=WaterArm::None;
+    environment(out,world,worker,water_study);
     if (relay) out << ",\"relay\":true";
     if (pair) out << ",\"paired_decision\":" << pair->source.value;
+    if (water_study) out << ",\"water_search_study\":true";
     out << ",\"arms\":{\"native\":";
     arm(out,std::move(world),worker,end,{false,relay,pair ? pair->source : ScheduledId{},
-        pair ? std::optional{pair->intents[0]} : std::nullopt},sample_ms);
+        pair ? std::optional{pair->intents[0]} : std::nullopt,water_study?WaterArm::Reference:WaterArm::None},sample_ms);
     out << ",\"rule\":";
-    arm(out,open(),worker,end,{!pair,relay,pair ? pair->source : ScheduledId{},
-        pair ? std::optional{pair->intents[1]} : std::nullopt},sample_ms);
+    arm(out,open(),worker,end,{!water_study && !pair,relay,pair ? pair->source : ScheduledId{},
+        pair ? std::optional{pair->intents[1]} : std::nullopt,water},sample_ms);
     out << "}}\n";
 }
 
@@ -326,5 +394,44 @@ void export_visual(std::span<const std::uint8_t> bytes,AntRef worker,SimTime spa
 void export_relay_visual(std::span<const std::uint8_t> bytes,AntRef worker,SimTime span,std::ostream& out,
                          std::optional<VisualChoice> pair) {
     export_study(bytes,worker,span,out,true,pair);
+}
+
+void export_water_search_visual(std::span<const std::uint8_t> bytes,AntRef worker,SimTime span,std::ostream& out,bool echo) {
+    export_study(bytes,worker,span,out,true,{},echo?WaterArm::Echo:WaterArm::Priority);
+}
+
+void check_water_search_restore(std::span<const std::uint8_t> bytes,AntRef worker,SimTime span,std::ostream& out) {
+    using Intent=NativeWorkerIntent;
+    constexpr auto mode=NativeWorkerMode::WaterSearch;
+    NativeWorkerSession original(open_cut(bytes,worker),worker,mode);
+    const auto begin=original.world().summary().now;
+    require(span.milliseconds>0 && span.milliseconds<=900000 && begin.milliseconds<=INT64_MAX-span.milliseconds,
+            "search restore check requires a bounded window");
+    const auto end=SimTime{begin.milliseconds+span.milliseconds};
+    const auto request=original.next(end);
+    require(request && request->local.allows(Intent::SearchWater) && !request->local.allows(Intent::Drink),
+            "restore check requires a legal blind exploration step");
+    verify_rejection(original,end,*request,Intent::Drink);
+    original.respond(Intent::SearchWater);
+    const auto care=original.world().query_care(worker);
+    require(care && care->enabled && care->act==CareAct::NestReposition && care->pending.value,
+            "selected exploration did not schedule its native move");
+    const auto input=original.world().resume_snapshot(2048);
+    NativeWorkerSession restored(open_cut(input,worker),worker,mode);
+    const auto check=[&] {
+        require(original.world().resume_snapshot(2048)==restored.world().resume_snapshot(2048),
+                "search restoration changed the state or committed history");
+    };
+    check();
+    while (const auto next=original.next(end)) {
+        require(restored.next(end)==next,"search restoration changed a follow-up decision");
+        original.respond(next->native_rule);
+        restored.respond(next->native_rule);
+    }
+    require(!restored.next(end),"search restoration exposed an extra decision");
+    check();
+    wp6b::check_ledgers(restored.world());
+    out << "{\"request\":" << request->source.value << ",\"bout\":" << care->bout.value
+        << ",\"resume_exact\":true,\"rejected_blind_drink\":true}\n";
 }
 }

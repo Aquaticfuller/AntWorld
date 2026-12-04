@@ -343,17 +343,22 @@ int main(int argc, char** argv) {
         const bool visual=argc==6 && std::string_view(argv[5])=="renewal-view";
         const bool relay_visual=argc==6 && std::string_view(argv[5])=="renewal-relay-view";
         const bool choice_visual=argc==9 && std::string_view(argv[5])=="renewal-choice-view";
+        const bool water_visual=argc==6 && std::string_view(argv[5])=="water-search-view";
+        const bool water_echo=argc==6 && std::string_view(argv[5])=="water-search-echo-view";
+        const bool water_restore=argc==6 && std::string_view(argv[5])=="water-search-restore-check";
         const bool relay_cut=argc==8 && std::string_view(argv[5])=="renewal-cut-at";
         const bool steering_plan=argc==7 && std::string_view(argv[5])=="steering-plan";
         const bool steering_release=argc==7 && std::string_view(argv[5])=="steering-release";
         const bool steering=argc>=8 && argc<=10 && std::string_view(argv[5])=="steering";
         require(steering_plan || steering_release || steering || model || relay || relay_cut || choice_visual || argc==5 ||
-            (argc==6 && (std::string_view(argv[5])=="qualify" || coupled || capacity || renewal || visual || relay_visual)),
+            (argc==6 && (std::string_view(argv[5])=="qualify" || coupled || capacity || renewal || visual || relay_visual ||
+                        water_visual || water_echo || water_restore)),
             "usage: antworld_native_worker COMPACT_SNAPSHOT WORLD_ID WORKER_ID HORIZON_MS [qualify|coupled|renewal|renewal-view|renewal-policy WEIGHTS SEED]; "
-            "or use steering-plan OUT or steering PLACEMENT CONTROLLER [WEIGHTS SEED]; "
+            "or use water-search-view, water-search-echo-view, steering-plan OUT or steering PLACEMENT CONTROLLER [WEIGHTS SEED]; "
             "use ABSOLUTE_CUT_MS capacity for the one-hour capacity assay");
         const auto horizon=number(argv[4]);
-        const auto limit=capacity ? INT64_MAX : (model || renewal || relay || relay_cut || visual || relay_visual || choice_visual)
+        const auto limit=capacity ? INT64_MAX : (model || renewal || relay || relay_cut || visual || relay_visual || choice_visual ||
+                                                water_visual || water_echo)
             ? native_renewal::horizon_limit_ms :
             coupled ? native_study::max_span_ms : max_qualification_horizon;
         require(horizon && horizon<=static_cast<std::uint64_t>((steering || steering_release) ? 600000 : limit),
@@ -426,6 +431,14 @@ int main(int argc, char** argv) {
         }
         if (visual) {
             native_renewal::export_visual(input.bytes,input.worker,{static_cast<std::int64_t>(horizon)},std::cout);
+            return 0;
+        }
+        if (water_visual || water_echo) {
+            native_renewal::export_water_search_visual(input.bytes,input.worker,{static_cast<std::int64_t>(horizon)},std::cout,water_echo);
+            return 0;
+        }
+        if (water_restore) {
+            native_renewal::check_water_search_restore(input.bytes,input.worker,{static_cast<std::int64_t>(horizon)},std::cout);
             return 0;
         }
         if (relay_visual || choice_visual) {

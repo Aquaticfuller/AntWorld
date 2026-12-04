@@ -4,10 +4,13 @@
 
 namespace antworld {
 
-enum class NativeWorkerIntent : std::uint8_t { Rest, Forage, Exchange, Excavate, BroodCare, Drink, Eat };
+enum class NativeWorkerIntent : std::uint8_t { Rest, Forage, Exchange, Excavate, BroodCare, Drink, Eat, SearchWater };
 enum class NativeWorkerSite : std::uint8_t { GeneralWork, RefillOrShare, LocalNeeds };
-enum class NativeWorkerMode : std::uint8_t { LegacyBridge, LocalNeeds, CapacityGuard, Renewal };
+enum class NativeWorkerMode : std::uint8_t { LegacyBridge, LocalNeeds, CapacityGuard, Renewal, WaterSearch };
+// Published policy weights retain the original seven outputs. The additional
+// response is available only in the experimental WaterSearch session.
 inline constexpr std::size_t native_worker_intent_count = 7;
+inline constexpr std::size_t native_worker_search_intent_count = native_worker_intent_count+1;
 inline constexpr std::size_t native_worker_site_count = 3;
 
 enum class NativeWorkerReviewBlock : std::uint8_t {
@@ -20,7 +23,7 @@ struct NativeWorkerProvisionReview {
     FoodMass crop;
     std::uint64_t body_water_ug{}, own_deficit_ug{};
     std::uint32_t visible_unlocked_brood{};
-    std::uint8_t blocked{};
+    std::uint8_t blocked{}, before_filter{};
     bool wick_contact{}, wick_approach{}, brood_examined{};
     bool operator==(const NativeWorkerProvisionReview&) const = default;
 };
@@ -36,7 +39,7 @@ struct NativeWorkerObservation {
     std::optional<NativeWorkerProvisionReview> provision_review;
     [[nodiscard]] constexpr bool allows(NativeWorkerIntent intent) const {
         const auto index=static_cast<unsigned>(intent);
-        return index<native_worker_intent_count && (legal & (1U<<index));
+        return index<native_worker_search_intent_count && (legal & (1U<<index));
     }
     bool operator==(const NativeWorkerObservation&) const = default;
 };
@@ -99,6 +102,7 @@ private:
     bool expanded_{};
     bool capacity_guard_{};
     bool renewal_{};
+    bool water_search_{};
     std::vector<NativeWorkerWaterPayment> water_payments_;
     std::optional<NativeWorkerRequest> pending_;
     std::optional<NativeWorkerIntent> response_;

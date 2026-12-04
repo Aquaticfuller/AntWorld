@@ -28,8 +28,11 @@ struct NativeWorkerSession::AdvanceScope {
 };
 
 NativeWorkerSession::NativeWorkerSession(WorldRuntime&& world, AntRef worker, NativeWorkerMode mode)
-    : world_(std::move(world)), worker_(worker), expanded_(mode==NativeWorkerMode::LocalNeeds || mode==NativeWorkerMode::Renewal),
-      capacity_guard_(mode==NativeWorkerMode::CapacityGuard), renewal_(mode==NativeWorkerMode::Renewal) {
+    : world_(std::move(world)), worker_(worker),
+      expanded_(mode==NativeWorkerMode::LocalNeeds || mode==NativeWorkerMode::Renewal || mode==NativeWorkerMode::WaterSearch),
+      capacity_guard_(mode==NativeWorkerMode::CapacityGuard),
+      renewal_(mode==NativeWorkerMode::Renewal || mode==NativeWorkerMode::WaterSearch),
+      water_search_(mode==NativeWorkerMode::WaterSearch) {
     const auto ant=world_.query_ant(worker_);
     const auto body=world_.query_physiology(worker_);
     const auto autonomy=world_.query_autonomy(worker_);
